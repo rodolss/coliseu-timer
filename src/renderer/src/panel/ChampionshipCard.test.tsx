@@ -182,5 +182,5 @@ describe('print on the TV', () => {
 test('the card says when the print leaves the TV', () => {
   const c = makeChampionship({ name: 'MAGIC', snapshot: 'print-1.png', snapshotUntil: NOW + 6 * 60_000 + 10_000 })
   renderCard(c)
-  expect(screen.getByText('sai em 7 min')).toBeInTheDocument()
+  expect(screen.getByText('sai em 06:10')).toBeInTheDocument()
 })

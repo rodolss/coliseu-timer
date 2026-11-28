@@ -7,6 +7,8 @@ export interface Store {
   dispatch(cmd: Command): void
   tick(): void
   flush(): void
+  /** Saves the current state now, pending change or not. */
+  saveNow(): void
 }
 
 export interface StoreOptions {
@@ -43,6 +45,11 @@ export function createStore(opts: StoreOptions): Store {
     getState: () => state,
     dispatch: (cmd) => commit(applyCommand(state, cmd, opts.now(), opts.newId)),
     tick: () => commit(tickState(state, opts.now())),
-    flush
+    flush,
+    saveNow: () => {
+      if (pendingSave !== null) clearTimeout(pendingSave)
+      pendingSave = null
+      opts.save(state)
+    }
   }
 }

@@ -72,3 +72,10 @@ describe('createStore', () => {
     expect(save).toHaveBeenCalledTimes(1)
   })
 })
+
+test('saveNow writes the state right away, even with nothing pending', () => {
+  const { store, save } = setup()
+  store.saveNow()
+  expect(save).toHaveBeenCalledTimes(1)
+  expect(save.mock.calls[0]![0]).toBe(store.getState())
+})

@@ -61,6 +61,9 @@ function start(): void {
     }
   })
   previous = store.getState()
+  // Loading may upgrade saved data (e.g. a print's leave time, game logos): save it, so a restart
+  // does not start those over.
+  store.saveNow()
   windows = createWindowManager(store)
 
   handleMediaProtocol(mediaDir)

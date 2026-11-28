@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { roundLabel, visualState } from '@shared/format'
+import { formatTime, roundLabel, visualState } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
@@ -106,7 +106,7 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
           <>
             <img className="champ-card__print-thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
             <span className="champ-card__print-label">
-              {c.snapshotUntil !== null && `sai em ${Math.max(1, Math.ceil((c.snapshotUntil - now) / 60_000))} min`}
+              {c.snapshotUntil !== null && `sai em ${formatTime(Math.max(0, c.snapshotUntil - now))}`}
             </span>
             <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
               Trocar Conteúdo
