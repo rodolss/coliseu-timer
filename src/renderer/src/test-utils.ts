@@ -1,0 +1,67 @@
+import { vi } from 'vitest'
+import type { ColiseuApi } from '@shared/api'
+import type { Command } from '@shared/commands'
+import type { AppState, Championship, Tv } from '@shared/model'
+import { defaultState } from '@shared/persistence'
+import { createTimer } from '@shared/timer'
+
+let seq = 0
+
+export function makeChampionship(partial: Partial<Championship> = {}): Championship {
+  const durationMs = partial.durationMs ?? 3000000
+  return {
+    id: `c${++seq}`,
+    presetId: null,
+    name: 'MAGIC',
+    color: '#d97706',
+    image: null,
+    round: 1,
+    timer: createTimer(durationMs, { overtimeEnabled: true, overtimeDurationMs: 300000 }),
+    pausedByPauseAll: false,
+    durationMs,
+    overtimeEnabled: true,
+    overtimeDurationMs: 300000,
+    totalRounds: 4,
+    endMessage: 'TEMPO! 5 turnos extras',
+    sound: { kind: 'builtin', id: 'classic' },
+    volume: 1,
+    ...partial
+  }
+}
+
+export function makeTv(partial: Partial<Tv> = {}): Tv {
+  return {
+    id: `tv${++seq}`,
+    name: 'TV Entrada',
+    display: null,
+    layout: 1,
+    slots: [null],
+    message: '',
+    alarmOnTv: true,
+    audioDeviceId: '',
+    ...partial
+  }
+}
+
+export function makeState(partial: Partial<AppState> = {}): AppState {
+  let n = 0
+  return { ...defaultState(() => `p${++n}`), ...partial }
+}
+
+export function installFakeApi(state: AppState) {
+  const dispatch = vi.fn<(cmd: Command) => void>()
+  const listeners = new Set<(s: AppState) => void>()
+  const api: ColiseuApi = {
+    getState: () => Promise.resolve(state),
+    onState: (cb) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
+    dispatch,
+    listDisplays: vi.fn(() => Promise.resolve([])),
+    identifyDisplays: vi.fn(),
+    pickMedia: vi.fn(() => Promise.resolve(null))
+  }
+  window.coliseu = api
+  return { api, dispatch, emit: (next: AppState) => listeners.forEach((cb) => cb(next)) }
+}

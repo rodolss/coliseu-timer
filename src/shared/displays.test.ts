@@ -79,3 +79,10 @@ test('displayDescription is human readable', () => {
   expect(displayDescription(tvB, 2)).toBe('Tela 3 — LG TV (3840×2160)')
   expect(displayDescription({ ...notebook, label: '' }, 0)).toBe('Tela 1 — principal (1920×1080)')
 })
+
+test('hasTaskbar spots a display whose work area is smaller than its bounds', async () => {
+  const { hasTaskbar } = await import('./displays')
+  const bounds = { x: -1080, y: 95, width: 1080, height: 1920 }
+  expect(hasTaskbar(bounds, { ...bounds, height: 1872 })).toBe(true)
+  expect(hasTaskbar(bounds, { ...bounds })).toBe(false)
+})

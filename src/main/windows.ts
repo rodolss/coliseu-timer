@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, screen } from 'electron'
-import { planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
+import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
 import type { Store } from './store'
 
 const BACKGROUND = '#050505'
@@ -44,7 +44,8 @@ export function createWindowManager(store: Store): WindowManager {
       id: d.id,
       label: d.label,
       primary: d.id === primaryId,
-      bounds: { ...d.bounds }
+      bounds: { ...d.bounds },
+      taskbar: hasTaskbar(d.bounds, d.workArea)
     }))
   }
 
@@ -116,8 +117,9 @@ export function createWindowManager(store: Store): WindowManager {
     win.setBounds(bounds)
     win.showInactive()
     win.setFullScreen(true)
-    // A TV display shows only the timer: keep it above anything else dragged onto it.
-    win.setAlwaysOnTop(true)
+    // A TV display shows only the timer: keep it above other windows dragged onto it.
+    // (A Windows taskbar on that display can still draw on top; Settings warns about it.)
+    win.setAlwaysOnTop(true, 'screen-saver')
     win.moveTop()
   }
 

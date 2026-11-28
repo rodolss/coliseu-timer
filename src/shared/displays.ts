@@ -12,6 +12,12 @@ export interface DisplayInfo {
   label: string
   primary: boolean
   bounds: Bounds
+  /** A Windows taskbar takes part of this display (it can draw over a TV). */
+  taskbar?: boolean
+}
+
+export function hasTaskbar(bounds: Bounds, workArea: Bounds): boolean {
+  return workArea.width < bounds.width || workArea.height < bounds.height
 }
 
 export interface TvWindowPlan {

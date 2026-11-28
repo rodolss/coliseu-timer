@@ -1,0 +1,191 @@
+.tv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100vh;
+  padding: 1.2vmin;
+  gap: 1.2vmin;
+  cursor: none;
+  user-select: none;
+}
+
+.tv--blank {
+  background: var(--bg);
+}
+
+.tv__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: 1.2vmin;
+  min-height: 0;
+}
+
+/* On a portrait TV, stack the slots instead of placing them side by side. */
+@media (orientation: portrait) {
+  .tv__grid {
+    grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
+  }
+}
+
+.tv-slot {
+  container-type: size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 2.2cqmin;
+  border: 1px solid var(--line);
+  border-top: 0.9cqmin solid var(--c, var(--red));
+  border-radius: 2.4cqmin;
+  background: linear-gradient(145deg, #191919, #0b0b0b);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.tv-slot[data-state='overtime'] {
+  border-color: var(--ot);
+}
+
+.tv-slot--alert {
+  border-color: var(--red);
+  animation: finish-pulse 1.1s ease-in-out infinite alternate;
+}
+
+.tv-slot--empty {
+  place-items: center;
+  grid-template-rows: 1fr;
+  border-top-width: 1px;
+  border-style: dashed;
+  background: #0a0a0a;
+}
+
+.tv-slot__ghost {
+  width: 38cqmin;
+  opacity: 0.16;
+  filter: grayscale(1);
+}
+
+.tv-slot__head {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqmin;
+  min-width: 0;
+  font-size: 6.2cqmin;
+}
+
+.tv-slot__head .color-dot {
+  width: 0.55em;
+  height: 0.55em;
+}
+
+.tv-slot__name {
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tv-slot__round {
+  margin-left: auto;
+  padding: 0.15em 0.55em;
+  border-radius: 0.4em;
+  background: color-mix(in srgb, var(--c, var(--red)) 22%, #111);
+  color: #f2f2f2;
+  font-family: var(--font-title);
+  font-size: 0.62em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.tv-slot__face {
+  min-height: 0;
+  padding: 1.5cqmin 0;
+}
+
+.tv-slot__message {
+  padding: 0.35em 0.6em;
+  border-radius: 0.5em;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 5.4cqmin;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tv-slot[data-state='overtime'] .tv-slot__message {
+  background: var(--ot);
+  color: #1a1000;
+}
+
+.tv__bar {
+  display: flex;
+  align-items: center;
+  gap: 2vmin;
+  height: 6vh;
+  padding: 0 1.5vmin;
+  border-top: 1px solid #1f1f1f;
+}
+
+.tv__bar-logo {
+  height: 70%;
+}
+
+.tv__bar-message {
+  flex: 1;
+  overflow: hidden;
+  font-family: var(--font-title);
+  font-size: 3.2vh;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tv__bar-clock {
+  color: var(--steel);
+  font-family: var(--font-num);
+  font-size: 3.6vh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tv--idle {
+  grid-template-rows: none;
+  place-content: center;
+  justify-items: center;
+  gap: 3vmin;
+}
+
+.tv-idle__logo {
+  width: min(60vw, 70vh);
+}
+
+.tv-idle__clock {
+  font-family: var(--font-num);
+  font-size: 14vmin;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tv-idle__message {
+  margin: 0;
+  max-width: 80vw;
+  font-family: var(--font-title);
+  font-size: 5vmin;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
