@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import type { SoundRef } from '@shared/model'
 import { AlarmPlayer, type AudioLike } from './AlarmPlayer'
 
-function fakeAudioFactory(playResult: () => Promise<void> = () => Promise.resolve()) {
+function fakeAudioFactory(playResult: (src: string) => Promise<void> = () => Promise.resolve()) {
   const created: (AudioLike & { play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn>; setSinkId: ReturnType<typeof vi.fn> })[] = []
   const factory = () => {
     const el = {
@@ -10,7 +10,8 @@ function fakeAudioFactory(playResult: () => Promise<void> = () => Promise.resolv
       loop: false,
       volume: 1,
       currentTime: 0,
-      play: vi.fn(playResult),
+      onerror: null as (() => void) | null,
+      play: vi.fn((): Promise<void> => playResult(el.src)),
       pause: vi.fn(),
       setSinkId: vi.fn(() => Promise.resolve())
     }
@@ -57,7 +58,7 @@ describe('AlarmPlayer', () => {
   })
 
   test('reports when the browser blocks playback', async () => {
-    const { factory } = fakeAudioFactory(() => Promise.reject(new Error('NotAllowedError')))
+    const { factory } = fakeAudioFactory(() => Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' })))
     const onBlocked = vi.fn()
     const player = new AlarmPlayer(factory, onBlocked)
     player.sync([{ id: 'a', sound: classic, volume: 1 }])
@@ -79,5 +80,52 @@ describe('AlarmPlayer', () => {
     expect(created[0]!.loop).toBe(false)
     expect(created[0]!.volume).toBe(0.3)
     expect(created[0]!.play).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AlarmPlayer — a custom sound that cannot play', () => {
+  const broken: SoundRef = { kind: 'file', file: 'sumiu.mp3', label: 'meu som.mp3' }
+
+  test('falls back to the classic alarm when the file fails to load', () => {
+    const { factory, created } = fakeAudioFactory()
+    const onBlocked = vi.fn()
+    const player = new AlarmPlayer(factory, onBlocked)
+    player.sync([{ id: 'a', sound: broken, volume: 0.7 }])
+    created[0]!.onerror?.()
+    const fallback = created[1]!
+    expect(fallback.src).toBe('./sounds/alarm.mp3')
+    expect(fallback.loop).toBe(true)
+    expect(fallback.volume).toBe(0.7)
+    expect(fallback.play).toHaveBeenCalled()
+    expect(onBlocked).not.toHaveBeenCalledWith(true)
+  })
+
+  test('falls back when play() rejects for a reason other than autoplay blocking', async () => {
+    const { factory, created } = fakeAudioFactory((src) =>
+      src.startsWith('coliseu-media:') ? Promise.reject(Object.assign(new Error('bad'), { name: 'NotSupportedError' })) : Promise.resolve()
+    )
+    const onBlocked = vi.fn()
+    const player = new AlarmPlayer(factory, onBlocked)
+    player.sync([{ id: 'a', sound: broken, volume: 1 }])
+    await vi.waitFor(() => expect(created[1]?.src).toBe('./sounds/alarm.mp3'))
+    expect(onBlocked).not.toHaveBeenCalledWith(true)
+  })
+
+  test('the next sync does not retry the broken file', () => {
+    const { factory, created } = fakeAudioFactory()
+    const player = new AlarmPlayer(factory)
+    const active = [{ id: 'a', sound: broken, volume: 1 }]
+    player.sync(active)
+    created[0]!.onerror?.()
+    player.sync(active)
+    expect(created).toHaveLength(2)
+  })
+
+  test('the classic alarm failing does not loop forever', () => {
+    const { factory, created } = fakeAudioFactory()
+    const player = new AlarmPlayer(factory)
+    player.sync([{ id: 'a', sound: classic, volume: 1 }])
+    created[0]!.onerror?.()
+    expect(created).toHaveLength(1)
   })
 })

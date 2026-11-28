@@ -1,12 +1,16 @@
 import type { SoundRef } from '@shared/model'
 import { soundUrl } from './synth'
 
+/** Used whenever a chosen sound cannot play: a time-up must never be silent. */
+const FALLBACK_URL = soundUrl({ kind: 'builtin', id: 'classic' })
+
 /** The slice of HTMLAudioElement the player uses (lets tests pass a fake). */
 export interface AudioLike {
   src: string
   loop: boolean
   volume: number
   currentTime: number
+  onerror: ((...args: any[]) => unknown) | null
   play(): Promise<void>
   pause(): void
   setSinkId?(deviceId: string): Promise<void>
@@ -54,14 +58,28 @@ export class AlarmPlayer {
       const current = this.playing.get(alarm.id)
       if (current?.key === key) continue
       if (current) current.el.pause()
-      const el = this.createAudio()
-      el.src = src
-      el.loop = true
-      el.volume = alarm.volume
-      this.route(el, this.deviceId)
-      this.playing.set(alarm.id, { el, key })
-      this.start(el)
+      this.playing.set(alarm.id, { el: this.loop(alarm.id, src, alarm.volume), key })
     }
+  }
+
+  private loop(id: string, src: string, volume: number): AudioLike {
+    const el = this.createAudio()
+    el.src = src
+    el.loop = true
+    el.volume = volume
+    el.onerror = () => this.fallBack(id, el, volume)
+    this.route(el, this.deviceId)
+    this.start(el, () => this.fallBack(id, el, volume))
+    return el
+  }
+
+  /** Replaces a sound that failed to load or play with the classic alarm, keeping its sync key. */
+  private fallBack(id: string, failed: AudioLike, volume: number): void {
+    const entry = this.playing.get(id)
+    if (!entry || entry.el !== failed || failed.src === FALLBACK_URL) return
+    failed.onerror = null
+    failed.pause()
+    this.playing.set(id, { el: this.loop(id, FALLBACK_URL, volume), key: entry.key })
   }
 
   /** Retry after the operator interacted with the page (autoplay unlock). */
@@ -95,10 +113,14 @@ export class AlarmPlayer {
     if (deviceId && el.setSinkId) el.setSinkId(deviceId).catch(() => undefined)
   }
 
-  private start(el: AudioLike): void {
+  /** NotAllowedError means autoplay was blocked (a click unlocks it); anything else means the sound itself failed. */
+  private start(el: AudioLike, onFailure: () => void = () => undefined): void {
     el.play().then(
       () => this.onBlocked(false),
-      () => this.onBlocked(true)
+      (error: unknown) => {
+        if ((error as { name?: string } | null)?.name === 'NotAllowedError') this.onBlocked(true)
+        else onFailure()
+      }
     )
   }
 }
