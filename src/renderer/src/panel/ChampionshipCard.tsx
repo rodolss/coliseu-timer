@@ -110,7 +110,7 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
               {c.snapshotUntil !== null && ` · sai em ${Math.max(1, Math.ceil((c.snapshotUntil - now) / 60_000))} min`}
             </span>
             <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
-              Trocar print
+              Trocar Conteúdo
             </button>
             <button type="button" className="btn btn--sm btn--ghost" onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}>
               Tirar print da TV

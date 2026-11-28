@@ -173,7 +173,7 @@ describe('print on the TV', () => {
   test('with a print on the TV it can be swapped or taken off', () => {
     const c = makeChampionship({ name: 'MAGIC', snapshot: 'print-1.png' })
     renderCard(c)
-    expect(screen.getByRole('button', { name: 'Trocar print' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Trocar Conteúdo' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Tirar print da TV' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setSnapshot', id: c.id, file: null })
   })
