@@ -12,7 +12,6 @@ import {
 } from '@shared/persistence'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
-import { ColorPicker } from './ColorPicker'
 import { FormatPicker } from './FormatPicker'
 import { TimerConfigFields } from './TimerConfigFields'
 
@@ -162,8 +161,6 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
             />
           </label>
         </div>
-        {/* The game logo comes from the preset (set it in Presets). */}
-        <ColorPicker value={input.color} onChange={(color) => set({ color })} />
         <TimerConfigFields
           value={input}
           onChange={(config: TimerConfig) => {
@@ -171,7 +168,11 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
             set(config)
           }}
           previewDeviceId={state.settings.panelAudioDeviceId}
+          gameSettings={false}
         />
+        <p className="field-hint">
+          Cor, logo, mensagens da TV e alarme vêm do preset do jogo. Para mudá-los, use Presets.
+        </p>
         {error && (
           <p className="form-error" role="alert">
             {error}

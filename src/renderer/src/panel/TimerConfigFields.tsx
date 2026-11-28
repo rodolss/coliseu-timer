@@ -12,6 +12,11 @@ interface Props {
   onChange: (next: TimerConfig) => void
   /** Output used by "Testar som" (the notebook's). */
   previewDeviceId?: string
+  /**
+   * Also show what belongs to the game: TV messages and the alarm (sound, volume, plays).
+   * Presets set these; a championship takes them from its preset.
+   */
+  gameSettings?: boolean
 }
 
 const num = (raw: string): number => {
@@ -26,7 +31,7 @@ function soundKey(sound: SoundRef): string {
   return sound.kind === 'builtin' ? `builtin:${sound.id}` : 'file'
 }
 
-export function TimerConfigFields({ value, onChange, previewDeviceId = '' }: Props) {
+export function TimerConfigFields({ value, onChange, previewDeviceId = '', gameSettings = true }: Props) {
   const playerRef = useRef<AlarmPlayer | null>(null)
   useEffect(() => () => playerRef.current?.dispose(), [])
 
@@ -128,25 +133,27 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '' }: Pro
           Número de rodadas
           <input className="input" type="number" min={1} max={99} value={value.totalRounds} onChange={(e) => set({ totalRounds: Math.max(1, num(e.target.value)) })} />
         </label>
-        {value.overtimeEnabled ? (
+        {gameSettings && value.overtimeEnabled && (
           <label className="field form-row__grow">
             Mensagem ao fim do tempo
             <input className="input" value={value.endMessage} placeholder="Ex.: TEMPO! 5 turnos extras" onChange={(e) => set({ endMessage: e.target.value })} />
           </label>
-        ) : (
+        )}
+        {gameSettings && !value.overtimeEnabled && (
           <label className="field form-row__grow">
             Mensagem ao zerar o tempo
             <input className="input" value={value.finalMessage} placeholder="Ex.: REPORTEM OS RESULTADOS" onChange={(e) => set({ finalMessage: e.target.value })} />
           </label>
         )}
       </div>
-      {value.overtimeEnabled && (
+      {gameSettings && value.overtimeEnabled && (
         <label className="field">
           Mensagem ao fim do tempo extra
           <input className="input" value={value.finalMessage} placeholder="Ex.: REPORTEM OS RESULTADOS" onChange={(e) => set({ finalMessage: e.target.value })} />
         </label>
       )}
 
+      {gameSettings && (
       <fieldset className="fieldset">
         <legend>Alarme</legend>
         <div className="sound-row">
@@ -193,6 +200,7 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '' }: Pro
           />
         </label>
       </fieldset>
+      )}
     </div>
   )
 }

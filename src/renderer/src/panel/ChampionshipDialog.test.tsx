@@ -24,7 +24,6 @@ describe('ChampionshipDialog — create', () => {
     fill('Preset', pokemon().id)
     expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveValue('')
     expect(screen.getByLabelText('Minutos')).toHaveValue(50)
-    expect(screen.getByLabelText('Mensagem ao fim do tempo')).toHaveValue('TEMPO! 3 turnos extras')
   })
 
   test('changes apply to this championship only, not to the preset', () => {
@@ -96,36 +95,32 @@ describe('ChampionshipDialog — edit', () => {
   })
 })
 
-describe('ChampionshipDialog — end of overtime and alarm plays', () => {
-  test('the message after overtime and the alarm play counts come from the preset and can be changed', () => {
-    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    expect(screen.getByLabelText('Mensagem ao fim do tempo extra')).toHaveValue('REPORTEM OS RESULTADOS')
-    expect(screen.getByLabelText('Toques ao fim do tempo')).toHaveValue(1)
-    expect(screen.getByLabelText('Toques ao fim do tempo extra')).toHaveValue(2)
-    fill('Toques ao fim do tempo', '3')
-    fill('Toques ao fim do tempo extra', '5')
-    fill('Mensagem ao fim do tempo extra', 'Entreguem as súmulas')
-    fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
-    const cmd = dispatch.mock.calls[0]![0]
-    if (cmd.type !== 'championship/create') throw new Error('expected create')
-    expect(cmd.input).toMatchObject({ alarmPlaysTimeUp: 3, alarmPlaysFinal: 5, finalMessage: 'Entreguem as súmulas' })
-  })
-
-  test('without overtime there is no end-of-overtime setting', () => {
-    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
-    expect(screen.queryByLabelText('Toques ao fim do tempo extra')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Mensagem ao fim do tempo extra')).not.toBeInTheDocument()
-  })
-})
-
-
-test('without overtime the form explains the wait for results and edits that message', () => {
+test('without overtime the form still explains the wait for results', () => {
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
   fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
   expect(screen.getByText(/o relógio continua contando/)).toBeInTheDocument()
-  expect(screen.getByLabelText('Mensagem ao zerar o tempo')).toHaveValue('REPORTEM OS RESULTADOS')
-  expect(screen.queryByLabelText('Mensagem ao fim do tempo')).not.toBeInTheDocument()
+})
+
+test('what belongs to the game is set in the preset only, and the championship takes it from there', () => {
+  render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+  for (const label of ['Cor', 'Mensagem ao fim do tempo', 'Mensagem ao fim do tempo extra', 'Som', 'Toques ao fim do tempo', 'Toques ao fim do tempo extra']) {
+    expect(screen.queryByLabelText(label)).not.toBeInTheDocument()
+  }
+  expect(screen.queryByText(/Volume do alarme/)).not.toBeInTheDocument()
+  fill('Preset', pokemon().id)
+  fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
+  const cmd = dispatch.mock.calls[0]![0]
+  if (cmd.type !== 'championship/create') throw new Error('expected create')
+  const p = pokemon()
+  expect(cmd.input).toMatchObject({
+    color: p.color,
+    endMessage: p.endMessage,
+    finalMessage: p.finalMessage,
+    sound: p.sound,
+    volume: p.volume,
+    alarmPlaysTimeUp: p.alarmPlaysTimeUp,
+    alarmPlaysFinal: p.alarmPlaysFinal
+  })
 })
 
 describe('tournament format', () => {

@@ -56,3 +56,32 @@ test('removing a preset asks first', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Remover preset' }))
   expect(dispatch).toHaveBeenCalledWith({ type: 'preset/remove', id: state.presets[0]!.id })
 })
+
+test('a preset sets the messages and how many times the alarm plays', () => {
+  render(<PresetsDialog state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '+ Novo preset' }))
+  fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'DIGIMON' } })
+  expect(screen.getByLabelText('Mensagem ao fim do tempo extra')).toHaveValue('REPORTEM OS RESULTADOS')
+  expect(screen.getByLabelText('Toques ao fim do tempo')).toHaveValue(1)
+  expect(screen.getByLabelText('Toques ao fim do tempo extra')).toHaveValue(2)
+  fireEvent.change(screen.getByLabelText('Toques ao fim do tempo'), { target: { value: '3' } })
+  fireEvent.change(screen.getByLabelText('Toques ao fim do tempo extra'), { target: { value: '5' } })
+  fireEvent.change(screen.getByLabelText('Mensagem ao fim do tempo extra'), { target: { value: 'Entreguem as súmulas' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar preset' }))
+  expect(dispatch).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: 'preset/create',
+      input: expect.objectContaining({ alarmPlaysTimeUp: 3, alarmPlaysFinal: 5, finalMessage: 'Entreguem as súmulas' })
+    })
+  )
+})
+
+test('without overtime the preset edits the message shown when time is up, and has no end-of-overtime settings', () => {
+  render(<PresetsDialog state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '+ Novo preset' }))
+  fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
+  expect(screen.getByLabelText('Mensagem ao zerar o tempo')).toHaveValue('REPORTEM OS RESULTADOS')
+  expect(screen.queryByLabelText('Mensagem ao fim do tempo')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Toques ao fim do tempo extra')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Mensagem ao fim do tempo extra')).not.toBeInTheDocument()
+})
