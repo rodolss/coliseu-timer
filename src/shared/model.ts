@@ -10,10 +10,17 @@ export interface TimerConfig {
   overtimeEnabled: boolean
   overtimeDurationMs: number
   totalRounds: number
+  /** Shown on the TV when the round time is up (during overtime, or at the end when there is none). */
   endMessage: string
+  /** Shown on the TV when overtime is over. */
+  finalMessage: string
   sound: SoundRef
   /** 0–1 */
   volume: number
+  /** How many times the alarm sound plays when the round time is up (0 = silent). */
+  alarmPlaysTimeUp: number
+  /** How many times the alarm sound plays when overtime is over (0 = silent). */
+  alarmPlaysFinal: number
 }
 
 export interface Preset extends TimerConfig {

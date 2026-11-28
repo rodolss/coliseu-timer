@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { activeAlarms } from '@shared/alarms'
+import { alarmEvents } from '@shared/alarms'
 import type { Championship } from '@shared/model'
 import { AlarmPlayer, type ActiveAlarm } from './AlarmPlayer'
 
 type PlayerLike = Pick<AlarmPlayer, 'sync' | 'setDevice' | 'retry' | 'dispose'>
 
-/** Plays the alarm of every given championship that should be sounding right now. */
+/** Sounds every alarm moment (time up, overtime over) of the given championships, the configured number of times. */
 export function useAlarms(
   championships: Championship[],
   now: number,
@@ -21,10 +21,9 @@ export function useAlarms(
 
   const active: ActiveAlarm[] = useMemo(() => {
     if (!enabled) return []
-    const unique = [...new Map(championships.map((c) => [c.id, c])).values()]
-    return activeAlarms(unique, now).map((c) => ({ id: c.id, sound: c.sound, volume: c.volume }))
+    return alarmEvents(championships, now).map((e) => ({ id: e.key, sound: e.sound, volume: e.volume, plays: e.plays }))
   }, [championships, now, enabled])
-  const key = active.map((a) => `${a.id}:${JSON.stringify(a.sound)}:${a.volume}`).join('|')
+  const key = active.map((a) => `${a.id}:${JSON.stringify(a.sound)}:${a.volume}:${a.plays}`).join('|')
 
   useEffect(() => player.setDevice(deviceId), [player, deviceId])
 

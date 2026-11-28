@@ -19,6 +19,9 @@ const num = (raw: string): number => {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
+/** Alarm play count typed by the operator, kept between 0 and 10. */
+const plays = (raw: string): number => Math.min(10, num(raw))
+
 function soundKey(sound: SoundRef): string {
   return sound.kind === 'builtin' ? `builtin:${sound.id}` : 'file'
 }
@@ -120,10 +123,16 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '' }: Pro
           <input className="input" type="number" min={1} max={99} value={value.totalRounds} onChange={(e) => set({ totalRounds: Math.max(1, num(e.target.value)) })} />
         </label>
         <label className="field form-row__grow">
-          Mensagem de fim
+          Mensagem ao fim do tempo
           <input className="input" value={value.endMessage} placeholder="Ex.: TEMPO! 5 turnos extras" onChange={(e) => set({ endMessage: e.target.value })} />
         </label>
       </div>
+      {value.overtimeEnabled && (
+        <label className="field">
+          Mensagem ao fim do tempo extra
+          <input className="input" value={value.finalMessage} placeholder="Ex.: REPORTEM OS RESULTADOS" onChange={(e) => set({ finalMessage: e.target.value })} />
+        </label>
+      )}
 
       <fieldset className="fieldset">
         <legend>Alarme</legend>
@@ -146,6 +155,19 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '' }: Pro
             Testar som
           </button>
         </div>
+        <div className="form-row">
+          <label className="field">
+            Toques ao fim do tempo
+            <input className="input" type="number" min={0} max={10} value={value.alarmPlaysTimeUp} onChange={(e) => set({ alarmPlaysTimeUp: plays(e.target.value) })} />
+          </label>
+          {value.overtimeEnabled && (
+            <label className="field">
+              Toques ao fim do tempo extra
+              <input className="input" type="number" min={0} max={10} value={value.alarmPlaysFinal} onChange={(e) => set({ alarmPlaysFinal: plays(e.target.value) })} />
+            </label>
+          )}
+        </div>
+        <p className="field-hint">Quantas vezes o som toca em cada fim de tempo (0 = sem som). A TV continua piscando até você confirmar o término.</p>
         <label className="field">
           Volume do alarme: {Math.round(value.volume * 100)}%
           <input

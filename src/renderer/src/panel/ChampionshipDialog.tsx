@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { championshipInputFromPreset, type ChampionshipInput, type PresetInput } from '@shared/commands'
 import type { AppState, Championship, TimerConfig } from '@shared/model'
 import { DEFAULT_COLOR } from '@shared/palette'
-import { DEFAULT_OVERTIME_MS, DEFAULT_SOUND } from '@shared/persistence'
+import {
+  DEFAULT_ALARM_PLAYS_FINAL,
+  DEFAULT_ALARM_PLAYS_TIME_UP,
+  DEFAULT_FINAL_MESSAGE,
+  DEFAULT_OVERTIME_MS,
+  DEFAULT_SOUND
+} from '@shared/persistence'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { ColorPicker } from './ColorPicker'
@@ -28,6 +34,9 @@ const BLANK: ChampionshipInput = {
   overtimeDurationMs: DEFAULT_OVERTIME_MS,
   totalRounds: 4,
   endMessage: 'TEMPO ENCERRADO',
+  finalMessage: DEFAULT_FINAL_MESSAGE,
+  alarmPlaysTimeUp: DEFAULT_ALARM_PLAYS_TIME_UP,
+  alarmPlaysFinal: DEFAULT_ALARM_PLAYS_FINAL,
   sound: DEFAULT_SOUND,
   volume: 1
 }
@@ -46,6 +55,9 @@ function initialInput(mode: ChampionshipDialogMode, state: AppState): Championsh
       overtimeDurationMs: c.overtimeDurationMs,
       totalRounds: c.totalRounds,
       endMessage: c.endMessage,
+      finalMessage: c.finalMessage,
+      alarmPlaysTimeUp: c.alarmPlaysTimeUp,
+      alarmPlaysFinal: c.alarmPlaysFinal,
       sound: c.sound,
       volume: c.volume
     }

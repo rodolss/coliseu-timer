@@ -44,3 +44,11 @@ export function visualState(t: TimerState, now: number): VisualState {
   if (remainingAt(t, now) < 0) return 'overtime'
   return t.status
 }
+
+/** The banner a TV slot shows: the game message once time is up, "Reportem os resultados" after overtime. */
+export function slotMessage(c: { timer: TimerState; endMessage: string; finalMessage: string }, now: number): string | null {
+  const state = visualState(c.timer, now)
+  const overtimeOver = state === 'finished' && c.timer.overtimeEnabled && c.timer.overtimeDurationMs > 0
+  const message = overtimeOver ? c.finalMessage : state === 'overtime' || state === 'finished' ? c.endMessage : ''
+  return message.trim() ? message : null
+}

@@ -25,6 +25,9 @@ export function makeChampionship(partial: Partial<Championship> = {}): Champions
     endMessage: 'TEMPO! 5 turnos extras',
     sound: { kind: 'builtin', id: 'classic' },
     volume: 1,
+    finalMessage: 'REPORTEM OS RESULTADOS',
+    alarmPlaysTimeUp: 1,
+    alarmPlaysFinal: 2,
     ...partial
   }
 }

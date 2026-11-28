@@ -880,3 +880,9 @@
   background: #31240b;
   color: #ffe3a2;
 }
+
+.field-hint {
+  margin: 0;
+  color: var(--steel);
+  font-size: 0.75rem;
+}

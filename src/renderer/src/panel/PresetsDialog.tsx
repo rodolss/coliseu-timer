@@ -3,7 +3,13 @@ import type { PresetInput } from '@shared/commands'
 import { formatTime } from '@shared/format'
 import type { AppState, Preset } from '@shared/model'
 import { DEFAULT_COLOR } from '@shared/palette'
-import { DEFAULT_OVERTIME_MS, DEFAULT_SOUND } from '@shared/persistence'
+import {
+  DEFAULT_ALARM_PLAYS_FINAL,
+  DEFAULT_ALARM_PLAYS_TIME_UP,
+  DEFAULT_FINAL_MESSAGE,
+  DEFAULT_OVERTIME_MS,
+  DEFAULT_SOUND
+} from '@shared/persistence'
 import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { PencilIcon, TrashIcon } from '../components/icons'
@@ -21,6 +27,9 @@ const NEW_PRESET: PresetInput = {
   overtimeDurationMs: DEFAULT_OVERTIME_MS,
   totalRounds: 4,
   endMessage: 'TEMPO ENCERRADO',
+  finalMessage: DEFAULT_FINAL_MESSAGE,
+  alarmPlaysTimeUp: DEFAULT_ALARM_PLAYS_TIME_UP,
+  alarmPlaysFinal: DEFAULT_ALARM_PLAYS_FINAL,
   sound: DEFAULT_SOUND,
   volume: 1
 }

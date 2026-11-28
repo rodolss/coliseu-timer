@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { shouldAlarm } from '@shared/alarms'
-import { roundLabel, visualState } from '@shared/format'
+import { roundLabel, slotMessage, visualState } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { TimerFace } from '../components/TimerFace'
 import { LOGO_SRC, mediaSrc } from '../media'
@@ -14,7 +14,7 @@ export function TvSlot({ championship, now }: { championship: Championship | nul
     )
   }
   const state = visualState(championship.timer, now)
-  const showMessage = state === 'overtime' || state === 'finished'
+  const message = slotMessage(championship, now)
   const alert = shouldAlarm(championship, now)
   return (
     <section
@@ -32,7 +32,7 @@ export function TvSlot({ championship, now }: { championship: Championship | nul
       <div className="tv-slot__face">
         <TimerFace championship={championship} now={now} size="tv" />
       </div>
-      {showMessage && championship.endMessage && <div className="tv-slot__message">{championship.endMessage}</div>}
+      {message && <div className="tv-slot__message">{message}</div>}
     </section>
   )
 }

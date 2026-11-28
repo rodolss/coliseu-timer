@@ -42,3 +42,36 @@ export function tvAlarmIds(state: AppState, tvId: string, deviceKey: (id: string
   }
   return ids
 }
+
+/** One moment a championship's alarm sounds: the round time is up, or the overtime is over. */
+export interface AlarmEvent {
+  /** Stable while the moment lasts, so a player sounds it once: `<championship id>:timeUp|final`. */
+  key: string
+  sound: Championship['sound']
+  volume: number
+  /** How many times the sound plays for this moment. */
+  plays: number
+}
+
+const hasOvertime = (c: Championship): boolean => c.timer.overtimeEnabled && c.timer.overtimeDurationMs > 0
+
+function alarmPhase(c: Championship, now: number): 'timeUp' | 'final' | null {
+  const t = c.timer
+  if (t.status === 'finished') return t.acknowledged ? null : hasOvertime(c) ? 'final' : 'timeUp'
+  if ((t.status === 'running' || t.status === 'paused') && remainingAt(t, now) < 0) return 'timeUp'
+  return null
+}
+
+/** The alarm moments happening now, each with its configured number of plays (0 = silent, left out). */
+export function alarmEvents(championships: Championship[], now: number): AlarmEvent[] {
+  const events = new Map<string, AlarmEvent>()
+  for (const c of championships) {
+    const phase = alarmPhase(c, now)
+    if (!phase) continue
+    const plays = phase === 'final' ? c.alarmPlaysFinal : c.alarmPlaysTimeUp
+    if (plays <= 0) continue
+    const key = `${c.id}:${phase}`
+    events.set(key, { key, sound: c.sound, volume: c.volume, plays })
+  }
+  return [...events.values()]
+}

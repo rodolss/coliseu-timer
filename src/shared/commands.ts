@@ -58,10 +58,15 @@ export function championshipInputFromPreset(p: Preset): ChampionshipInput {
     overtimeDurationMs: p.overtimeDurationMs,
     totalRounds: p.totalRounds,
     endMessage: p.endMessage,
+    finalMessage: p.finalMessage,
+    alarmPlaysTimeUp: p.alarmPlaysTimeUp,
+    alarmPlaysFinal: p.alarmPlaysFinal,
     sound: p.sound,
     volume: p.volume
   }
 }
+
+const clampPlays = (n: number): number => Math.min(10, Math.max(0, Math.floor(n) || 0))
 
 /** Normalizes the shared timer settings; null when the duration is unusable. */
 function sanitizeConfig<T extends TimerConfig & { color: string }>(value: T): T | null {
@@ -72,6 +77,8 @@ function sanitizeConfig<T extends TimerConfig & { color: string }>(value: T): T 
     overtimeDurationMs: Math.max(0, Math.floor(value.overtimeDurationMs)),
     totalRounds: Math.max(1, Math.floor(value.totalRounds) || 1),
     volume: Math.min(1, Math.max(0, value.volume)),
+    alarmPlaysTimeUp: clampPlays(value.alarmPlaysTimeUp),
+    alarmPlaysFinal: clampPlays(value.alarmPlaysFinal),
     color: isHexColor(value.color) ? value.color : DEFAULT_COLOR
   }
 }

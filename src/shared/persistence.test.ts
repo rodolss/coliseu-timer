@@ -140,3 +140,22 @@ test('a released TV is locked on top again after a restart', () => {
   s.tvs[0].released = true
   expect(parseState(s, NOW, idGen()).tvs[0]!.released).toBe(false)
 })
+
+test('presets come with the end-of-overtime message and alarm counts', () => {
+  for (const p of defaultState(idGen()).presets) {
+    expect(p.finalMessage).toBe('REPORTEM OS RESULTADOS')
+    expect(p.alarmPlaysTimeUp).toBe(1)
+    expect(p.alarmPlaysFinal).toBe(2)
+  }
+})
+
+test('older saved data gets the new fields, and counts are kept between 0 and 10', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  delete s.championships[0].finalMessage
+  delete s.presets[0].alarmPlaysFinal
+  s.championships[0].alarmPlaysTimeUp = 50
+  const parsed = parseState(s, NOW, idGen())
+  expect(parsed.championships[0]!.finalMessage).toBe('REPORTEM OS RESULTADOS')
+  expect(parsed.championships[0]!.alarmPlaysTimeUp).toBe(10)
+  expect(parsed.presets[0]!.alarmPlaysFinal).toBe(2)
+})

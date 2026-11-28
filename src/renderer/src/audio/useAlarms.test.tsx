@@ -27,7 +27,7 @@ test('syncs the alarms that should sound, once per championship', () => {
   render(<Probe championships={[c, c]} now={2000} enabled player={player} />)
   expect(player.setDevice).toHaveBeenCalledWith('dev-1')
   const last = player.sync.mock.calls.at(-1)![0]
-  expect(last).toEqual([{ id: c.id, sound: c.sound, volume: 0.4 }])
+  expect(last).toEqual([{ id: `${c.id}:timeUp`, sound: c.sound, volume: 0.4, plays: 1 }])
 })
 
 test('stays silent when disabled', () => {

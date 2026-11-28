@@ -11,15 +11,19 @@ export interface AudioLike {
   volume: number
   currentTime: number
   onerror: ((...args: any[]) => unknown) | null
+  onended: ((...args: any[]) => unknown) | null
   play(): Promise<void>
   pause(): void
   setSinkId?(deviceId: string): Promise<void>
 }
 
 export interface ActiveAlarm {
+  /** One alarm moment (see AlarmEvent.key): sounded once while it stays in the list. */
   id: string
   sound: SoundRef
   volume: number
+  /** How many times the sound plays for this moment. */
+  plays: number
 }
 
 interface Playing {
@@ -27,7 +31,7 @@ interface Playing {
   key: string
 }
 
-/** Keeps one looping audio element per active alarm, on the chosen output device. */
+/** Plays each active alarm moment its configured number of times, on the chosen output device. */
 export class AlarmPlayer {
   private playing = new Map<string, Playing>()
   private previewEl: AudioLike | null = null
@@ -54,32 +58,41 @@ export class AlarmPlayer {
     }
     for (const alarm of active) {
       const src = soundUrl(alarm.sound)
-      const key = `${src}|${alarm.volume}`
+      const key = `${src}|${alarm.volume}|${alarm.plays}`
       const current = this.playing.get(alarm.id)
       if (current?.key === key) continue
       if (current) current.el.pause()
-      this.playing.set(alarm.id, { el: this.loop(alarm.id, src, alarm.volume), key })
+      this.playing.set(alarm.id, { el: this.play(alarm.id, src, alarm.volume, alarm.plays), key })
     }
   }
 
-  private loop(id: string, src: string, volume: number): AudioLike {
+  /** Plays `src` `plays` times in a row, then goes quiet (the entry stays, so it is not restarted). */
+  private play(id: string, src: string, volume: number, plays: number): AudioLike {
     const el = this.createAudio()
     el.src = src
-    el.loop = true
+    el.loop = false
     el.volume = volume
-    el.onerror = () => this.fallBack(id, el, volume)
+    let played = 1
+    el.onended = () => {
+      if (played >= plays) return
+      played++
+      el.currentTime = 0
+      this.start(el, () => this.fallBack(id, el, volume, plays))
+    }
+    el.onerror = () => this.fallBack(id, el, volume, plays)
     this.route(el, this.deviceId)
-    this.start(el, () => this.fallBack(id, el, volume))
+    this.start(el, () => this.fallBack(id, el, volume, plays))
     return el
   }
 
   /** Replaces a sound that failed to load or play with the classic alarm, keeping its sync key. */
-  private fallBack(id: string, failed: AudioLike, volume: number): void {
+  private fallBack(id: string, failed: AudioLike, volume: number, plays: number): void {
     const entry = this.playing.get(id)
     if (!entry || entry.el !== failed || failed.src === FALLBACK_URL) return
     failed.onerror = null
+    failed.onended = null
     failed.pause()
-    this.playing.set(id, { el: this.loop(id, FALLBACK_URL, volume), key: entry.key })
+    this.playing.set(id, { el: this.play(id, FALLBACK_URL, volume, plays), key: entry.key })
   }
 
   /** Retry after the operator interacted with the page (autoplay unlock). */

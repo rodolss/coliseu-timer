@@ -15,6 +15,10 @@ import { DEFAULT_COLOR, isHexColor } from './palette'
 import { tickTimer, type TimerState, type TimerStatus } from './timer'
 
 export const DEFAULT_OVERTIME_MS = 5 * 60000
+export const DEFAULT_FINAL_MESSAGE = 'REPORTEM OS RESULTADOS'
+export const DEFAULT_ALARM_PLAYS_TIME_UP = 1
+export const DEFAULT_ALARM_PLAYS_FINAL = 2
+export const MAX_ALARM_PLAYS = 10
 export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false }
 
@@ -37,7 +41,10 @@ export function defaultPresets(newId: NewId): Preset[] {
     totalRounds: 4,
     sound: DEFAULT_SOUND,
     volume: 1,
-    image: null
+    image: null,
+    finalMessage: DEFAULT_FINAL_MESSAGE,
+    alarmPlaysTimeUp: DEFAULT_ALARM_PLAYS_TIME_UP,
+    alarmPlaysFinal: DEFAULT_ALARM_PLAYS_FINAL
   }
   return [
     { ...common, id: newId(), name: 'MAGIC', color: '#d97706', durationMs: 50 * 60000, endMessage: 'TEMPO! 5 turnos extras' },
@@ -70,7 +77,10 @@ function parseTimerConfig(raw: Raw): TimerConfig | null {
     totalRounds: isNum(raw.totalRounds) ? Math.max(1, Math.floor(raw.totalRounds)) : 1,
     endMessage: strOr(raw.endMessage, 'TEMPO ENCERRADO'),
     sound: parseSound(raw.sound),
-    volume: isNum(raw.volume) ? clamp(raw.volume, 0, 1) : 1
+    volume: isNum(raw.volume) ? clamp(raw.volume, 0, 1) : 1,
+    finalMessage: strOr(raw.finalMessage, DEFAULT_FINAL_MESSAGE),
+    alarmPlaysTimeUp: isNum(raw.alarmPlaysTimeUp) ? clamp(Math.floor(raw.alarmPlaysTimeUp), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_TIME_UP,
+    alarmPlaysFinal: isNum(raw.alarmPlaysFinal) ? clamp(Math.floor(raw.alarmPlaysFinal), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_FINAL
   }
 }
 

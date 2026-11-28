@@ -20,7 +20,10 @@ function championship(timer = createTimer(3000000, { overtimeEnabled: true, over
     totalRounds: 4,
     endMessage: 'TEMPO!',
     sound: { kind: 'builtin', id: 'classic' },
-    volume: 1
+    volume: 1,
+    finalMessage: 'REPORTEM OS RESULTADOS',
+    alarmPlaysTimeUp: 1,
+    alarmPlaysFinal: 2
   }
 }
 

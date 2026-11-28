@@ -24,7 +24,7 @@ describe('ChampionshipDialog — create', () => {
     fill('Preset', pokemon().id)
     expect(screen.getByLabelText('Nome')).toHaveValue('POKEMON')
     expect(screen.getByLabelText('Minutos')).toHaveValue(50)
-    expect(screen.getByLabelText('Mensagem de fim')).toHaveValue('TEMPO! 3 turnos extras')
+    expect(screen.getByLabelText('Mensagem ao fim do tempo')).toHaveValue('TEMPO! 3 turnos extras')
   })
 
   test('changes apply to this championship only, not to the preset', () => {
@@ -93,5 +93,28 @@ describe('ChampionshipDialog — edit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
     const cmd = dispatch.mock.calls[0]![0]
     expect(cmd).toMatchObject({ type: 'championship/update', id: c.id, patch: { round: 3, name: 'MAGIC' } })
+  })
+})
+
+describe('ChampionshipDialog — end of overtime and alarm plays', () => {
+  test('the message after overtime and the alarm play counts come from the preset and can be changed', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Mensagem ao fim do tempo extra')).toHaveValue('REPORTEM OS RESULTADOS')
+    expect(screen.getByLabelText('Toques ao fim do tempo')).toHaveValue(1)
+    expect(screen.getByLabelText('Toques ao fim do tempo extra')).toHaveValue(2)
+    fill('Toques ao fim do tempo', '3')
+    fill('Toques ao fim do tempo extra', '5')
+    fill('Mensagem ao fim do tempo extra', 'Entreguem as súmulas')
+    fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
+    const cmd = dispatch.mock.calls[0]![0]
+    if (cmd.type !== 'championship/create') throw new Error('expected create')
+    expect(cmd.input).toMatchObject({ alarmPlaysTimeUp: 3, alarmPlaysFinal: 5, finalMessage: 'Entreguem as súmulas' })
+  })
+
+  test('without overtime there is no end-of-overtime setting', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
+    expect(screen.queryByLabelText('Toques ao fim do tempo extra')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Mensagem ao fim do tempo extra')).not.toBeInTheDocument()
   })
 })
