@@ -69,6 +69,8 @@ export interface Settings {
   openAtLogin: boolean
   panelAudioDeviceId: string
   testMode: boolean
+  /** The shipped game logos were added to the presets (done once, so deleted games stay deleted). */
+  gameLogosAdded: boolean
 }
 
 export interface AppState {

@@ -10,7 +10,7 @@ let base: AppState
 beforeEach(() => {
   let n = 0
   newId = () => `id${++n}`
-  base = defaultState(newId) // presets id1 (MAGIC), id2 (POKEMON), id3 (ONE PIECE)
+  base = defaultState(newId) // presets id1..id8 (MAGIC, POKEMON, ONE PIECE, …)
 })
 
 function run(state: AppState, cmds: Command[], now = NOW): AppState {
@@ -196,7 +196,7 @@ describe('tvs', () => {
   test('create gives a single empty slot with alarm on', () => {
     const s = run(base, [{ type: 'tv/create', name: 'TV Entrada', display: null }])
     expect(s.tvs[0]).toEqual({
-      id: 'id4',
+      id: 'id9',
       name: 'TV Entrada',
       display: null,
       layout: 1,
@@ -250,17 +250,18 @@ describe('tvs', () => {
 describe('presets and settings', () => {
   test('create, update and remove presets', () => {
     let s = run(base, [{ type: 'preset/create', input: { ...magic(), name: 'LORCANA' } as never }])
-    const created = s.presets[3]!
+    const created = s.presets.at(-1)!
     expect(created.name).toBe('LORCANA')
     expect(created.id).not.toBe(magic().id)
     s = run(s, [{ type: 'preset/update', id: created.id, patch: { durationMs: 1800000 } }])
-    expect(s.presets[3]!.durationMs).toBe(1800000)
+    expect(s.presets.at(-1)!.durationMs).toBe(1800000)
   })
 
   test('removing a preset detaches championships made from it', () => {
     let s = withChampionship()
     s = run(s, [{ type: 'preset/remove', id: magic().id }])
-    expect(s.presets.map((p) => p.name)).toEqual(['POKEMON', 'ONE PIECE'])
+    expect(s.presets.map((p) => p.name)).not.toContain('MAGIC')
+    expect(s.presets).toHaveLength(7)
     expect(s.championships[0]!.presetId).toBeNull()
   })
 
@@ -270,7 +271,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true })
   })
 })
 

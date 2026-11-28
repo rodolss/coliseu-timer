@@ -3,7 +3,7 @@ import { shouldAlarm } from '@shared/alarms'
 import { roundLabel, slotMessage, visualState } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { TimerFace } from '../components/TimerFace'
-import { LOGO_SRC, mediaSrc } from '../media'
+import { LOGO_SRC } from '../media'
 
 export function TvSlot({ championship, now }: { championship: Championship | null; now: number }) {
   if (!championship) {
@@ -25,7 +25,6 @@ export function TvSlot({ championship, now }: { championship: Championship | nul
     >
       <header className="tv-slot__head">
         <span className="color-dot" />
-        {championship.image && <img className="badge-image" src={mediaSrc(championship.image)} alt="" />}
         <h2 className="tv-slot__name">{championship.name}</h2>
         <span className="tv-slot__round">{roundLabel(championship.round, championship.totalRounds)}</span>
       </header>

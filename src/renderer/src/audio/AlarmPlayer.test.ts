@@ -167,3 +167,19 @@ describe('AlarmPlayer — counted plays', () => {
     expect(created).toHaveLength(2)
   })
 })
+
+describe('AlarmPlayer — progress for the panel', () => {
+  test('reports which play is sounding and when it is done', () => {
+    const { factory, created } = fakeAudioFactory()
+    const progress = vi.fn()
+    const player = new AlarmPlayer(factory, undefined, progress)
+    player.sync([{ id: 'c1:final', sound: classic, volume: 1, plays: 2 }])
+    expect(progress).toHaveBeenLastCalledWith('c1:final', { played: 1, plays: 2, done: false })
+    created[0]!.onended?.()
+    expect(progress).toHaveBeenLastCalledWith('c1:final', { played: 2, plays: 2, done: false })
+    created[0]!.onended?.()
+    expect(progress).toHaveBeenLastCalledWith('c1:final', { played: 2, plays: 2, done: true })
+    player.sync([])
+    expect(progress).toHaveBeenLastCalledWith('c1:final', null)
+  })
+})

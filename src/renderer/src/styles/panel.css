@@ -743,6 +743,7 @@
 }
 
 .media-picker__thumb {
+  max-width: 9rem;
   width: 2.6rem;
   height: 2.6rem;
   border-radius: 0.4rem;
@@ -885,4 +886,24 @@
   margin: 0;
   color: var(--steel);
   font-size: 0.75rem;
+}
+
+.alarm-count {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0.15rem 0.5rem;
+  white-space: nowrap;
+  border-radius: 0.5rem;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  animation: finish-pulse 1.1s ease-in-out infinite alternate;
+}
+
+.alarm-count--done {
+  background: #2a2a2a;
+  color: #cfcfcf;
+  animation: none;
 }

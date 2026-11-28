@@ -49,3 +49,13 @@ test('marks a finished timer', () => {
   expect(screen.getByTestId('timer-face')).toHaveAttribute('data-state', 'finished')
   expect(screen.getByText('Tempo encerrado')).toBeInTheDocument()
 })
+
+test('the game logo is the background of the ring', () => {
+  render(<TimerFace championship={{ ...championship(), image: 'logo:magic' }} now={0} size="tv" />)
+  expect(screen.getByTestId('timer-face-logo')).toHaveAttribute('src', './logos/magic.png')
+})
+
+test('no logo layer without an image', () => {
+  render(<TimerFace championship={championship()} now={0} size="tv" />)
+  expect(screen.queryByTestId('timer-face-logo')).not.toBeInTheDocument()
+})

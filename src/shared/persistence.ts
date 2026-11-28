@@ -12,6 +12,7 @@ import type {
   Tv
 } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
+import { logoRef, type GameLogoId } from './game-logos'
 import { tickTimer, type TimerState, type TimerStatus } from './timer'
 
 export const DEFAULT_OVERTIME_MS = 5 * 60000
@@ -20,7 +21,7 @@ export const DEFAULT_ALARM_PLAYS_TIME_UP = 1
 export const DEFAULT_ALARM_PLAYS_FINAL = 2
 export const MAX_ALARM_PLAYS = 10
 export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -46,10 +47,24 @@ export function defaultPresets(newId: NewId): Preset[] {
     alarmPlaysTimeUp: DEFAULT_ALARM_PLAYS_TIME_UP,
     alarmPlaysFinal: DEFAULT_ALARM_PLAYS_FINAL
   }
+  const game = (name: string, logo: GameLogoId, color: string, minutes: number, endMessage: string): Preset => ({
+    ...common,
+    id: newId(),
+    name,
+    color,
+    image: logoRef(logo),
+    durationMs: minutes * 60000,
+    endMessage
+  })
   return [
-    { ...common, id: newId(), name: 'MAGIC', color: '#d97706', durationMs: 50 * 60000, endMessage: 'TEMPO! 5 turnos extras' },
-    { ...common, id: newId(), name: 'POKEMON', color: '#2563eb', durationMs: 50 * 60000, endMessage: 'TEMPO! 3 turnos extras' },
-    { ...common, id: newId(), name: 'ONE PIECE', color: '#e10613', durationMs: 35 * 60000, endMessage: 'TEMPO ENCERRADO' }
+    game('MAGIC', 'magic', '#d97706', 50, 'TEMPO! 5 turnos extras'),
+    game('POKEMON', 'pokemon', '#2563eb', 50, 'TEMPO! 3 turnos extras'),
+    game('ONE PIECE', 'one-piece', '#e10613', 35, 'TEMPO ENCERRADO'),
+    game('RIFTBOUND', 'riftbound', '#ea580c', 50, 'TEMPO ENCERRADO'),
+    game('YU-GI-OH!', 'yu-gi-oh', '#ca8a04', 40, 'TEMPO ENCERRADO'),
+    game('LORCANA', 'lorcana', '#7c3aed', 50, 'TEMPO ENCERRADO'),
+    game('FLESH AND BLOOD', 'flesh-and-blood', '#b91c1c', 50, 'TEMPO ENCERRADO'),
+    game('STAR WARS: UNLIMITED', 'star-wars-unlimited', '#0891b2', 50, 'TEMPO ENCERRADO')
   ]
 }
 
@@ -165,7 +180,9 @@ function parseSettings(raw: unknown): Settings {
   return {
     openAtLogin: boolOr(raw.openAtLogin, DEFAULT_SETTINGS.openAtLogin),
     panelAudioDeviceId: strOr(raw.panelAudioDeviceId, ''),
-    testMode: boolOr(raw.testMode, DEFAULT_SETTINGS.testMode)
+    testMode: boolOr(raw.testMode, DEFAULT_SETTINGS.testMode),
+    // Missing in data saved before the logos shipped: those get them once, below.
+    gameLogosAdded: boolOr(raw.gameLogosAdded, false)
   }
 }
 
@@ -190,5 +207,27 @@ export function parseState(raw: unknown, now: number, newId: NewId): AppState {
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  return { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings) }
+  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings) }
+  return state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
+}
+
+/**
+ * One-time upgrade of data saved before the game logos shipped: presets of a known game get its
+ * logo (custom images are kept), the games missing from the list are added, and championships
+ * made from those presets get the logo too.
+ */
+function addGameLogos(state: AppState, newId: NewId): AppState {
+  const key = (name: string) => name.trim().toUpperCase()
+  const presets = state.presets.slice()
+  for (const game of defaultPresets(newId)) {
+    const index = presets.findIndex((p) => key(p.name) === key(game.name))
+    if (index < 0) presets.push(game)
+    else if (!presets[index]!.image) presets[index] = { ...presets[index]!, image: game.image }
+  }
+  const imageOf = new Map(presets.map((p) => [p.id, p.image]))
+  const byName = new Map(presets.map((p) => [key(p.name), p.image]))
+  const championships = state.championships.map((c) =>
+    c.image ? c : { ...c, image: (c.presetId ? imageOf.get(c.presetId) : null) ?? byName.get(key(c.name)) ?? null }
+  )
+  return { ...state, presets, championships, settings: { ...state.settings, gameLogosAdded: true } }
 }

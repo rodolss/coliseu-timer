@@ -44,10 +44,10 @@ function sampleState(): AppState {
 describe('defaultState', () => {
   const s = defaultState(idGen())
 
-  test('ships the three example presets', () => {
-    expect(s.presets.map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE'])
-    expect(s.presets.map((p) => p.durationMs)).toEqual([3000000, 3000000, 2100000])
-    expect(s.presets.map((p) => p.endMessage)).toEqual([
+  test('ships a preset for each game', () => {
+    expect(s.presets.map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE', 'RIFTBOUND', 'YU-GI-OH!', 'LORCANA', 'FLESH AND BLOOD', 'STAR WARS: UNLIMITED'])
+    expect(s.presets.map((p) => p.durationMs)).toEqual([3000000, 3000000, 2100000, 3000000, 2400000, 3000000, 3000000, 3000000])
+    expect(s.presets.slice(0, 3).map((p) => p.endMessage)).toEqual([
       'TEMPO! 5 turnos extras',
       'TEMPO! 3 turnos extras',
       'TEMPO ENCERRADO'
@@ -58,14 +58,14 @@ describe('defaultState', () => {
       expect(p.overtimeDurationMs).toBe(300000)
       expect(p.sound).toEqual({ kind: 'builtin', id: 'classic' })
       expect(p.volume).toBe(1)
-      expect(p.image).toBeNull()
+      expect(p.image).toMatch(/^logo:/)
     }
   })
 
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true })
     expect(s.version).toBe(1)
   })
 })
@@ -73,7 +73,7 @@ describe('defaultState', () => {
 describe('parseState', () => {
   test.each([null, 'lixo', 42, { version: 2 }, { version: 1 }])('falls back to defaults for %j', (raw) => {
     const s = parseState(raw, NOW, idGen())
-    expect(s.presets.map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE'])
+    expect(s.presets.slice(0, 3).map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE'])
     expect(s.championships).toEqual([])
   })
 

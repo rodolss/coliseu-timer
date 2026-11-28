@@ -28,7 +28,7 @@ export function PanelView() {
   const now = useNow()
   const displays = useDisplays()
   const [dialog, setDialog] = useState<PanelDialog>(null)
-  const { blocked } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true)
+  const { blocked, progress } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true)
 
   if (!state) return <main className="panel panel--loading">Carregando…</main>
 
@@ -88,6 +88,7 @@ export function PanelView() {
           now={now}
           onCreate={() => setDialog({ kind: 'create' })}
           onEdit={(id) => setDialog({ kind: 'edit', id })}
+          alarms={progress}
         />
       </div>
       <PanelDialogs dialog={dialog} state={state} onClose={() => setDialog(null)} />

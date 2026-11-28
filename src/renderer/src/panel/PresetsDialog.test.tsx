@@ -16,7 +16,7 @@ test('lists the presets with their duration and rounds', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
   expect(screen.getByText('MAGIC')).toBeInTheDocument()
   expect(screen.getByText('ONE PIECE')).toBeInTheDocument()
-  expect(screen.getAllByText('50 min · 4 rodadas')).toHaveLength(2)
+  expect(screen.getAllByText('50 min · 4 rodadas')).toHaveLength(6)
   expect(screen.getByText('35 min · 4 rodadas')).toBeInTheDocument()
 })
 

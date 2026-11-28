@@ -17,6 +17,13 @@ export interface AudioLike {
   setSinkId?(deviceId: string): Promise<void>
 }
 
+/** Where an alarm moment is: which play is sounding, and whether all plays are over. */
+export interface AlarmProgress {
+  played: number
+  plays: number
+  done: boolean
+}
+
 export interface ActiveAlarm {
   /** One alarm moment (see AlarmEvent.key): sounded once while it stays in the list. */
   id: string
@@ -39,7 +46,8 @@ export class AlarmPlayer {
 
   constructor(
     private readonly createAudio: () => AudioLike = () => new Audio(),
-    private readonly onBlocked: (blocked: boolean) => void = () => undefined
+    private readonly onBlocked: (blocked: boolean) => void = () => undefined,
+    private readonly onProgress: (id: string, progress: AlarmProgress | null) => void = () => undefined
   ) {}
 
   setDevice(deviceId: string): void {
@@ -54,6 +62,7 @@ export class AlarmPlayer {
       if (!wanted.has(id)) {
         el.pause()
         this.playing.delete(id)
+        this.onProgress(id, null)
       }
     }
     for (const alarm of active) {
@@ -73,9 +82,14 @@ export class AlarmPlayer {
     el.loop = false
     el.volume = volume
     let played = 1
+    this.onProgress(id, { played, plays, done: false })
     el.onended = () => {
-      if (played >= plays) return
+      if (played >= plays) {
+        this.onProgress(id, { played, plays, done: true })
+        return
+      }
       played++
+      this.onProgress(id, { played, plays, done: false })
       el.currentTime = 0
       this.start(el, () => this.fallBack(id, el, volume, plays))
     }

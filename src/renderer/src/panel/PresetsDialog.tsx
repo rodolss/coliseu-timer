@@ -13,7 +13,7 @@ import {
 import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { PencilIcon, TrashIcon } from '../components/icons'
-import { mediaSrc } from '../media'
+import { imageSrc } from '../media'
 import { ColorPicker } from './ColorPicker'
 import { MediaPicker } from './MediaPicker'
 import { TimerConfigFields } from './TimerConfigFields'
@@ -71,7 +71,7 @@ export function PresetsDialog({ state, onClose }: { state: AppState; onClose: ()
         {state.presets.map((p) => (
           <li key={p.id} className="preset-item" style={{ '--c': p.color } as CSSProperties}>
             <span className="color-dot" />
-            {p.image && <img className="badge-image" src={mediaSrc(p.image)} alt="" />}
+            {p.image && <img className="badge-image" src={imageSrc(p.image)} alt="" />}
             <span className="preset-item__name">{p.name}</span>
             <span className="preset-item__meta">
               {durationLabel(p.durationMs)} · {p.totalRounds} {p.totalRounds === 1 ? 'rodada' : 'rodadas'}

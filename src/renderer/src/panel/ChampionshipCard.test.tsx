@@ -132,3 +132,24 @@ describe('ChampionshipCard', () => {
     expect(screen.getByText('Fora das TVs')).toBeInTheDocument()
   })
 })
+
+describe('alarm play counter', () => {
+  test('shows which play of the alarm is sounding', () => {
+    const c = makeChampionship()
+    render(
+      <ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} alarm={{ played: 1, plays: 2, done: false }} />
+    )
+    expect(screen.getByText('Alarme tocando: 1 de 2')).toBeInTheDocument()
+  })
+
+  test('says when all plays are done', () => {
+    const c = makeChampionship()
+    render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} alarm={{ played: 2, plays: 2, done: true }} />)
+    expect(screen.getByText('Alarme tocou 2 de 2')).toBeInTheDocument()
+  })
+
+  test('nothing when no alarm is sounding', () => {
+    renderCard(makeChampionship())
+    expect(screen.queryByText(/Alarme to/)).not.toBeInTheDocument()
+  })
+})

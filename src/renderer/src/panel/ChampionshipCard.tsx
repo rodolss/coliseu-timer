@@ -5,7 +5,7 @@ import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
 import { PencilIcon, TrashIcon } from '../components/icons'
 import { TimerFace } from '../components/TimerFace'
-import { mediaSrc } from '../media'
+import type { AlarmProgress } from '../audio/AlarmPlayer'
 import { TimerControls } from './TimerControls'
 import { DRAG_TYPE } from './TvCard'
 
@@ -14,9 +14,11 @@ interface Props {
   now: number
   tvNames: string[]
   onEdit: () => void
+  /** The alarm sounding for this championship now, if any (which play of how many). */
+  alarm?: AlarmProgress | null
 }
 
-export function ChampionshipCard({ championship: c, now, tvNames, onEdit }: Props) {
+export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -40,7 +42,6 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit }: Prop
     >
       <header className="champ-card__head">
         <span className="color-dot" />
-        {c.image && <img className="badge-image" src={mediaSrc(c.image)} alt="" />}
         {editing ? (
           <input
             className="input champ-card__name-input"
@@ -87,6 +88,11 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit }: Prop
         <span className={`champ-card__tvs${tvNames.length ? '' : ' champ-card__tvs--none'}`}>
           {tvNames.length ? tvNames.join(' · ') : 'Fora das TVs'}
         </span>
+        {alarm && (
+          <span className={`alarm-count${alarm.done ? ' alarm-count--done' : ''}`} role="status">
+            {alarm.done ? `Alarme tocou ${alarm.played} de ${alarm.plays}` : `Alarme tocando: ${alarm.played} de ${alarm.plays}`}
+          </span>
+        )}
       </div>
 
       <TimerFace championship={c} now={now} size="card" />

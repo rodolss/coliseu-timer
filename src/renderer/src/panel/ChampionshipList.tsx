@@ -1,4 +1,5 @@
 import type { AppState } from '@shared/model'
+import type { AlarmProgress } from '../audio/AlarmPlayer'
 import { ChampionshipCard } from './ChampionshipCard'
 
 interface Props {
@@ -6,9 +7,11 @@ interface Props {
   now: number
   onCreate: () => void
   onEdit: (id: string) => void
+  /** Alarm progress per moment key (`<championship id>:timeUp|final`). */
+  alarms?: ReadonlyMap<string, AlarmProgress>
 }
 
-export function ChampionshipList({ state, now, onCreate, onEdit }: Props) {
+export function ChampionshipList({ state, now, onCreate, onEdit, alarms }: Props) {
   return (
     <aside className="champ-list" aria-label="Campeonatos">
       <header className="champ-list__head">
@@ -35,6 +38,7 @@ export function ChampionshipList({ state, now, onCreate, onEdit }: Props) {
             now={now}
             tvNames={state.tvs.filter((tv) => tv.slots.includes(c.id)).map((tv) => tv.name)}
             onEdit={() => onEdit(c.id)}
+            alarm={alarms?.get(`${c.id}:final`) ?? alarms?.get(`${c.id}:timeUp`) ?? null}
           />
         ))}
       </div>
