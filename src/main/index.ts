@@ -1,38 +1,37 @@
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, screen } from 'electron'
+import { app, Menu, powerSaveBlocker } from 'electron'
 import { IPC } from '@shared/api'
-import type { DisplayInfo } from '@shared/displays'
+import { toDisplayRef, unassignedSecondaryDisplays } from '@shared/displays'
+import type { AppState } from '@shared/model'
 import { parseState } from '@shared/persistence'
 import { registerIpc } from './ipc'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { readStateFile, writeStateFileAtomic } from './state-file'
 import { createStore } from './store'
+import { createWindowManager, type WindowManager } from './windows'
 
-registerMediaScheme()
-
-function createWindow(): void {
-  const win = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    backgroundColor: '#050505',
-    title: 'ColiseuTCG Timer',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false
-    }
-  })
-  const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (devUrl) void win.loadURL(`${devUrl}?view=panel`)
-  else void win.loadFile(join(__dirname, '../renderer/index.html'), { query: { view: 'panel' } })
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  registerMediaScheme()
+  void app.whenReady().then(start)
 }
 
-void app.whenReady().then(() => {
+function applyLoginItem(openAtLogin: boolean): void {
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin })
+}
+
+function start(): void {
+  Menu.setApplicationMenu(null)
   const userData = app.getPath('userData')
   const statePath = join(userData, 'state.json')
   const mediaDir = join(userData, 'media')
+  const firstRun = !existsSync(statePath)
+
+  let windows: WindowManager | null = null
+  let previous: AppState | null = null
 
   const store = createStore({
     initial: parseState(readStateFile(statePath), Date.now(), randomUUID),
@@ -46,28 +45,38 @@ void app.whenReady().then(() => {
       }
     },
     broadcast: (state) => {
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.stateChanged, state)
+      if (!windows) return
+      for (const win of windows.allWindows()) win.webContents.send(IPC.stateChanged, state)
+      if (!previous || previous.tvs !== state.tvs || previous.settings.testMode !== state.settings.testMode) {
+        windows.syncTvWindows()
+      }
+      if (previous && previous.settings.openAtLogin !== state.settings.openAtLogin) {
+        applyLoginItem(state.settings.openAtLogin)
+      }
+      previous = state
     }
   })
-  setInterval(() => store.tick(), 250)
-  app.on('before-quit', () => store.flush())
+  previous = store.getState()
+  windows = createWindowManager(store)
 
   handleMediaProtocol(mediaDir)
-  registerIpc(
-    store,
-    {
-      listDisplays: (): DisplayInfo[] =>
-        screen.getAllDisplays().map((d) => ({
-          id: d.id,
-          label: d.label,
-          primary: d.id === screen.getPrimaryDisplay().id,
-          bounds: d.bounds
-        })),
-      identify: () => undefined
-    },
-    mediaDir
-  )
-  createWindow()
-})
+  registerIpc(store, windows, mediaDir)
+
+  if (firstRun) {
+    unassignedSecondaryDisplays([], windows.listDisplays()).forEach((display, i) => {
+      store.dispatch({ type: 'tv/create', name: `TV ${i + 1}`, display: toDisplayRef(display) })
+    })
+    store.flush()
+  }
+
+  windows.openPanel()
+  windows.syncTvWindows()
+  applyLoginItem(store.getState().settings.openAtLogin)
+  powerSaveBlocker.start('prevent-display-sleep')
+
+  setInterval(() => store.tick(), 250)
+  app.on('second-instance', () => windows?.focusPanel())
+  app.on('before-quit', () => store.flush())
+}
 
 app.on('window-all-closed', () => app.quit())

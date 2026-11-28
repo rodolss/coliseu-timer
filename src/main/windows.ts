@@ -1,0 +1,195 @@
+import { join } from 'node:path'
+import { app, BrowserWindow, screen } from 'electron'
+import { planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
+import type { Store } from './store'
+
+const BACKGROUND = '#050505'
+const IDENTIFY_MS = 4000
+
+export interface WindowManager {
+  openPanel(): void
+  focusPanel(): void
+  syncTvWindows(): void
+  identify(): void
+  listDisplays(): DisplayInfo[]
+  allWindows(): BrowserWindow[]
+}
+
+interface TvWindow {
+  win: BrowserWindow
+  framed: boolean
+  applied: string
+}
+
+export function createWindowManager(store: Store): WindowManager {
+  const preload = join(__dirname, '../preload/index.js')
+  const devUrl = process.env['ELECTRON_RENDERER_URL']
+  let panel: BrowserWindow | null = null
+  const tvWindows = new Map<string, TvWindow>()
+  let quitting = false
+  app.on('before-quit', () => {
+    quitting = true
+  })
+
+  const webPreferences = { preload, contextIsolation: true, sandbox: true, nodeIntegration: false }
+
+  function load(win: BrowserWindow, query: Record<string, string>): void {
+    if (devUrl) void win.loadURL(`${devUrl}?${new URLSearchParams(query).toString()}`)
+    else void win.loadFile(join(__dirname, '../renderer/index.html'), { query })
+  }
+
+  function listDisplays(): DisplayInfo[] {
+    const primaryId = screen.getPrimaryDisplay().id
+    return screen.getAllDisplays().map((d) => ({
+      id: d.id,
+      label: d.label,
+      primary: d.id === primaryId,
+      bounds: { ...d.bounds }
+    }))
+  }
+
+  function openPanel(): void {
+    const work = screen.getPrimaryDisplay().workArea
+    panel = new BrowserWindow({
+      ...work,
+      show: false,
+      title: 'ColiseuTCG Timer',
+      backgroundColor: BACKGROUND,
+      autoHideMenuBar: true,
+      webPreferences
+    })
+    panel.once('ready-to-show', () => {
+      panel?.maximize()
+      panel?.show()
+    })
+    panel.on('closed', () => {
+      panel = null
+      app.quit()
+    })
+    load(panel, { view: 'panel' })
+  }
+
+  function focusPanel(): void {
+    if (!panel) return
+    if (panel.isMinimized()) panel.restore()
+    panel.focus()
+  }
+
+  function createTvWindow(tvId: string, framed: boolean): TvWindow {
+    const win = new BrowserWindow({
+      width: 1280,
+      height: 720,
+      show: false,
+      frame: framed,
+      autoHideMenuBar: true,
+      backgroundColor: BACKGROUND,
+      title: 'ColiseuTCG Timer — TV',
+      webPreferences
+    })
+    win.on('close', (event) => {
+      if (quitting) return
+      event.preventDefault()
+      win.hide()
+    })
+    load(win, { view: 'tv', id: tvId })
+    return { win, framed, applied: '' }
+  }
+
+  function apply(entry: TvWindow, plan: TvWindowPlan): void {
+    const key = JSON.stringify(plan)
+    if (entry.applied === key) return
+    entry.applied = key
+    const { win } = entry
+    if (plan.mode !== 'fullscreen') win.setAlwaysOnTop(false)
+    if (plan.mode === 'hidden') {
+      win.setFullScreen(false)
+      win.hide()
+      return
+    }
+    if (plan.mode === 'windowed') {
+      win.setFullScreen(false)
+      win.showInactive()
+      return
+    }
+    const bounds = plan.bounds!
+    if (win.isFullScreen()) win.setFullScreen(false)
+    win.setBounds(bounds)
+    win.showInactive()
+    win.setFullScreen(true)
+    // A TV display shows only the timer: keep it above anything else dragged onto it.
+    win.setAlwaysOnTop(true)
+    win.moveTop()
+  }
+
+  function syncTvWindows(): void {
+    const state = store.getState()
+    const plans = planTvWindows(state.tvs, listDisplays(), state.settings.testMode)
+    const wanted = new Set(plans.map((p) => p.tvId))
+
+    for (const [tvId, entry] of tvWindows) {
+      if (!wanted.has(tvId)) {
+        entry.win.destroy()
+        tvWindows.delete(tvId)
+      }
+    }
+
+    for (const plan of plans) {
+      const framed = plan.mode === 'windowed'
+      let entry = tvWindows.get(plan.tvId)
+      if (entry && entry.framed !== framed && plan.mode !== 'hidden') {
+        entry.win.destroy()
+        entry = undefined
+      }
+      if (!entry) {
+        entry = createTvWindow(plan.tvId, framed)
+        tvWindows.set(plan.tvId, entry)
+      }
+      const tv = state.tvs.find((t) => t.id === plan.tvId)
+      entry.win.setTitle(`ColiseuTCG Timer — ${tv?.name ?? 'TV'}`)
+      apply(entry, plan)
+    }
+  }
+
+  function identify(): void {
+    listDisplays().forEach((display, index) => {
+      const width = Math.min(720, display.bounds.width)
+      const height = Math.min(420, display.bounds.height)
+      const win = new BrowserWindow({
+        x: Math.round(display.bounds.x + (display.bounds.width - width) / 2),
+        y: Math.round(display.bounds.y + (display.bounds.height - height) / 2),
+        width,
+        height,
+        frame: false,
+        resizable: false,
+        movable: false,
+        alwaysOnTop: true,
+        skipTaskbar: true,
+        focusable: false,
+        show: false,
+        backgroundColor: BACKGROUND,
+        webPreferences
+      })
+      win.setAlwaysOnTop(true, 'screen-saver')
+      win.once('ready-to-show', () => win.showInactive())
+      load(win, { view: 'identify', n: String(index + 1), label: display.label, primary: display.primary ? '1' : '0' })
+      setTimeout(() => {
+        if (!win.isDestroyed()) win.destroy()
+      }, IDENTIFY_MS)
+    })
+  }
+
+  for (const event of ['display-added', 'display-removed', 'display-metrics-changed'] as const) {
+    screen.on(event as 'display-added', () => {
+      syncTvWindows()
+    })
+  }
+
+  return {
+    openPanel,
+    focusPanel,
+    syncTvWindows,
+    identify,
+    listDisplays,
+    allWindows: () => BrowserWindow.getAllWindows()
+  }
+}
