@@ -6,6 +6,8 @@ import { ConfirmDialog } from '../components/Dialog'
 import { PencilIcon, TrashIcon } from '../components/icons'
 import { TimerFace } from '../components/TimerFace'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
+import { mediaSrc } from '../media'
+import { SnapshotDialog } from './SnapshotDialog'
 import { TimerControls } from './TimerControls'
 import { DRAG_TYPE } from './TvCard'
 
@@ -22,6 +24,7 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [picking, setPicking] = useState(false)
 
   const save = () => {
     const name = draft.trim()
@@ -97,6 +100,26 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
 
       <TimerFace championship={c} now={now} size="card" />
       <TimerControls championship={c} />
+
+      <div className="champ-card__print">
+        {c.snapshot ? (
+          <>
+            <img className="champ-card__print-thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
+            <span className="champ-card__print-label">Print na TV</span>
+            <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
+              Trocar print
+            </button>
+            <button type="button" className="btn btn--sm btn--ghost" onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}>
+              Tirar print da TV
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
+            Mostrar print na TV
+          </button>
+        )}
+      </div>
+      {picking && <SnapshotDialog championship={c} onClose={() => setPicking(false)} />}
 
       {confirmRemove && (
         <ConfirmDialog

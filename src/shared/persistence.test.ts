@@ -22,7 +22,8 @@ function sampleState(): AppState {
         presetId: preset.id,
         round: 2,
         timer: createTimer(preset.durationMs, preset),
-        pausedByPauseAll: false
+        pausedByPauseAll: false,
+        snapshot: null
       }
     ],
     tvs: [
@@ -186,4 +187,12 @@ test('empty slots between championships are closed when loading', () => {
   const tv = parseState(s, NOW, idGen()).tvs[0]!
   expect(tv.layout).toBe(1)
   expect(tv.slots).toEqual(['c1'])
+})
+
+test('the print of a championship is kept; anything that is not a plain file name is dropped', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.championships[0].snapshot = '3f2b0c1e-1111-2222-3333-444455556666.png'
+  expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBe('3f2b0c1e-1111-2222-3333-444455556666.png')
+  s.championships[0].snapshot = '../state.json'
+  expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBeNull()
 })

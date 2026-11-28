@@ -147,6 +147,7 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     round: isNum(raw.round) ? Math.max(1, Math.floor(raw.round)) : 1,
     timer: tickTimer(timer, now),
     pausedByPauseAll: boolOr(raw.pausedByPauseAll, false),
+    snapshot: typeof raw.snapshot === 'string' && /^[\w-]+\.png$/i.test(raw.snapshot) ? raw.snapshot : null,
     ...config
   }
 }

@@ -12,7 +12,9 @@ const api: ColiseuApi = {
   dispatch: (cmd) => ipcRenderer.send(IPC.command, cmd),
   listDisplays: () => ipcRenderer.invoke(IPC.listDisplays),
   identifyDisplays: () => ipcRenderer.send(IPC.identify),
-  pickMedia: (kind) => ipcRenderer.invoke(IPC.pickMedia, kind)
+  pickMedia: (kind) => ipcRenderer.invoke(IPC.pickMedia, kind),
+  listWindows: () => ipcRenderer.invoke(IPC.listWindows),
+  captureWindow: (id) => ipcRenderer.invoke(IPC.captureWindow, id)
 }
 
 contextBridge.exposeInMainWorld('coliseu', api)

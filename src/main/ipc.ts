@@ -1,9 +1,10 @@
 import { basename } from 'node:path'
-import { BrowserWindow, dialog, ipcMain, type FileFilter, type OpenDialogOptions } from 'electron'
-import { IPC, type PickedMedia } from '@shared/api'
+import { BrowserWindow, desktopCapturer, dialog, ipcMain, type FileFilter, type OpenDialogOptions } from 'electron'
+import { IPC, type PickedMedia, type WindowSource } from '@shared/api'
 import type { Command } from '@shared/commands'
 import type { DisplayInfo } from '@shared/displays'
 import { importMediaFile } from './media-files'
+import { pickableWindows, savePrint } from './window-capture'
 import type { Store } from './store'
 
 export interface DisplayControls {
@@ -24,6 +25,20 @@ export function registerIpc(store: Store, displays: DisplayControls, mediaDir: s
     }
   })
   ipcMain.handle(IPC.listDisplays, () => displays.listDisplays())
+  ipcMain.handle(IPC.listWindows, async (): Promise<WindowSource[]> => {
+    const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 480, height: 300 }, fetchWindowIcons: true })
+    return pickableWindows(
+      sources.map((s) => ({ id: s.id, name: s.name, thumbnail: s.thumbnail.toDataURL(), icon: s.appIcon?.isEmpty() === false ? s.appIcon.toDataURL() : null }))
+    )
+  })
+  ipcMain.handle(IPC.captureWindow, async (_event, id: unknown): Promise<string | null> => {
+    if (typeof id !== 'string') return null
+    // Ask for a large thumbnail: Windows returns the window at up to this size, keeping its proportions.
+    const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 2560, height: 1600 } })
+    const source = sources.find((s) => s.id === id)
+    if (!source || source.thumbnail.isEmpty()) return null
+    return savePrint(mediaDir, source.thumbnail.toPNG())
+  })
   ipcMain.on(IPC.identify, () => displays.identify())
   ipcMain.handle(IPC.pickMedia, async (event, kind: unknown): Promise<PickedMedia | null> => {
     if (kind !== 'image' && kind !== 'sound') return null

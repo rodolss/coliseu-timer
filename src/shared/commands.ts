@@ -33,6 +33,7 @@ export type Command =
   | { type: 'championship/update'; id: string; patch: Partial<ChampionshipInput> }
   | { type: 'championship/remove'; id: string }
   | { type: 'championship/nextRound'; id: string }
+  | { type: 'championship/setSnapshot'; id: string; file: string | null }
   | { type: 'timer/toggle'; id: string }
   | { type: 'timer/add'; id: string; ms: number }
   | { type: 'timer/reset'; id: string }
@@ -146,7 +147,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         id: newId(),
         round: Math.max(1, Math.floor(input.round) || 1),
         timer: createTimer(input.durationMs, input),
-        pausedByPauseAll: false
+        pausedByPauseAll: false,
+        snapshot: null
       }
       return { ...state, championships: [...state.championships, championship] }
     }
@@ -162,6 +164,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         )
       }
     }
+    case 'championship/setSnapshot':
+      return mapChampionship(state, cmd.id, (c) => (c.snapshot === cmd.file ? null : { ...c, snapshot: cmd.file }))
     case 'championship/nextRound':
       return mapChampionship(state, cmd.id, (c) => ({
         ...c,

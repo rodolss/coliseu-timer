@@ -15,6 +15,7 @@ function champ(partial: Partial<Championship> = {}, overtime = true): Championsh
     round: 1,
     timer: createTimer(durationMs, { overtimeEnabled: overtime, overtimeDurationMs: overtime ? 60000 : 0 }),
     pausedByPauseAll: false,
+    snapshot: null,
     durationMs,
     overtimeEnabled: overtime,
     overtimeDurationMs: overtime ? 60000 : 0,

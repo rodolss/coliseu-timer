@@ -161,3 +161,20 @@ test('Próxima rodada goes straight on while waiting for results (no overtime, p
   fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
   expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
 })
+
+describe('print on the TV', () => {
+  test('Mostrar print na TV opens the window list', async () => {
+    const c = makeChampionship({ name: 'MAGIC' })
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar print na TV' }))
+    expect(await screen.findByRole('dialog', { name: 'Print para MAGIC' })).toBeInTheDocument()
+  })
+
+  test('with a print on the TV it can be swapped or taken off', () => {
+    const c = makeChampionship({ name: 'MAGIC', snapshot: 'print-1.png' })
+    renderCard(c)
+    expect(screen.getByRole('button', { name: 'Trocar print' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar print da TV' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setSnapshot', id: c.id, file: null })
+  })
+})

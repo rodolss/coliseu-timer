@@ -88,3 +88,17 @@ describe('rotation', () => {
     expect(screen.getByTestId('tv-rotor')).toHaveAttribute('data-rotation', String(rotation))
   })
 })
+
+describe('print on the TV', () => {
+  test('the print fills the slot and the timer becomes a strip with name, round and time', () => {
+    const base = makeChampionship({ name: 'MAGIC', round: 3, totalRounds: 5, durationMs: 125000, snapshot: 'print-1.png' })
+    const c = { ...base, timer: startTimer(base.timer, NOW) }
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(screen.getByTestId('tv-slot-print')).toHaveAttribute('src', 'coliseu-media://media/print-1.png')
+    expect(screen.queryByTestId('timer-face')).not.toBeInTheDocument()
+    const strip = screen.getByTestId('tv-slot-strip')
+    expect(strip).toHaveTextContent('MAGIC')
+    expect(strip).toHaveTextContent('RODADA 3 DE 5')
+    expect(strip).toHaveTextContent('02:05')
+  })
+})

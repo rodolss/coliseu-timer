@@ -39,6 +39,8 @@ export interface Championship extends TimerConfig {
   round: number
   timer: TimerState
   pausedByPauseAll: boolean
+  /** Print of a window (pairings, standings) shown big on the TV, with the timer as a strip on top. */
+  snapshot: string | null
 }
 
 export type TvLayout = 1 | 2 | 3 | 4

@@ -382,3 +382,20 @@ describe('adding championships to a TV', () => {
     expect(s.tvs[0]).toMatchObject({ layout: 1, slots: [b] })
   })
 })
+
+describe('print on the TV', () => {
+  test('a championship gets a print and loses it again', () => {
+    let s = withChampionship()
+    const id = s.championships[0]!.id
+    expect(s.championships[0]!.snapshot).toBeNull()
+    s = run(s, [{ type: 'championship/setSnapshot', id, file: 'abc.png' }])
+    expect(s.championships[0]!.snapshot).toBe('abc.png')
+    s = run(s, [{ type: 'championship/setSnapshot', id, file: null }])
+    expect(s.championships[0]!.snapshot).toBeNull()
+  })
+
+  test('an unknown championship is left alone', () => {
+    const s = withChampionship()
+    expect(applyCommand(s, { type: 'championship/setSnapshot', id: 'nope', file: 'abc.png' }, NOW, newId)).toBe(s)
+  })
+})

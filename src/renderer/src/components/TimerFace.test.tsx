@@ -14,6 +14,7 @@ function championship(timer = createTimer(3000000, { overtimeEnabled: true, over
     round: 1,
     timer,
     pausedByPauseAll: false,
+    snapshot: null,
     durationMs: 3000000,
     overtimeEnabled: true,
     overtimeDurationMs: 300000,

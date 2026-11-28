@@ -18,6 +18,7 @@ export function makeChampionship(partial: Partial<Championship> = {}): Champions
     round: 1,
     timer: createTimer(durationMs, { overtimeEnabled: true, overtimeDurationMs: 300000 }),
     pausedByPauseAll: false,
+    snapshot: null,
     durationMs,
     overtimeEnabled: true,
     overtimeDurationMs: 300000,
@@ -65,7 +66,9 @@ export function installFakeApi(state: AppState) {
     dispatch,
     listDisplays: vi.fn(() => Promise.resolve([])),
     identifyDisplays: vi.fn(),
-    pickMedia: vi.fn(() => Promise.resolve(null))
+    pickMedia: vi.fn(() => Promise.resolve(null)),
+    listWindows: vi.fn(() => Promise.resolve([])),
+    captureWindow: vi.fn(() => Promise.resolve(null))
   }
   window.coliseu = api
   return { api, dispatch, emit: (next: AppState) => listeners.forEach((cb) => cb(next)) }

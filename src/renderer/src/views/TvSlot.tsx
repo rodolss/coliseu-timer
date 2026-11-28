@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react'
 import { shouldAlarm } from '@shared/alarms'
-import { roundLabel, slotMessage, visualState } from '@shared/format'
+import { formatTime, roundLabel, slotMessage, visualState } from '@shared/format'
+import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
 import { TimerFace } from '../components/TimerFace'
-import { LOGO_SRC } from '../media'
+import { LOGO_SRC, mediaSrc } from '../media'
 
 export function TvSlot({ championship, now }: { championship: Championship | null; now: number }) {
   if (!championship) {
@@ -23,14 +24,20 @@ export function TvSlot({ championship, now }: { championship: Championship | nul
       data-testid="tv-slot"
       style={{ '--c': championship.color } as CSSProperties}
     >
-      <header className="tv-slot__head">
+      <header className="tv-slot__head" data-testid={championship.snapshot ? 'tv-slot-strip' : undefined}>
         <span className="color-dot" />
         <h2 className="tv-slot__name">{championship.name}</h2>
         <span className="tv-slot__round">{roundLabel(championship.round, championship.totalRounds)}</span>
+        {championship.snapshot && <time className="tv-slot__strip-time">{formatTime(remainingAt(championship.timer, now))}</time>}
       </header>
-      <div className="tv-slot__face">
-        <TimerFace championship={championship} now={now} size="tv" />
-      </div>
+      {championship.snapshot ? (
+        // A print (pairings, standings) takes the slot; the timer stays visible in the strip above.
+        <img className="tv-slot__print" src={mediaSrc(championship.snapshot)} alt="" data-testid="tv-slot-print" />
+      ) : (
+        <div className="tv-slot__face">
+          <TimerFace championship={championship} now={now} size="tv" />
+        </div>
+      )}
       {message && <div className="tv-slot__message">{message}</div>}
     </section>
   )
