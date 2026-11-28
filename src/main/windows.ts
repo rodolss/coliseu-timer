@@ -89,6 +89,8 @@ export function createWindowManager(store: Store): WindowManager {
       height: 720,
       show: false,
       frame: framed,
+      // Fullscreen TVs are not something to click in the taskbar; test-mode windows are.
+      skipTaskbar: !framed,
       autoHideMenuBar: true,
       backgroundColor: BACKGROUND,
       title: 'ColiseuTCG Timer — TV',

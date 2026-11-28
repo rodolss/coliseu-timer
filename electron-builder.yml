@@ -1,0 +1,23 @@
+appId: br.com.coliseutcg.timer
+productName: ColiseuTCG Timer
+copyright: ColiseuTCG
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: ColiseuTCG Timer
+  artifactName: ColiseuTCG-Timer-Setup-${version}.${ext}
+  language: '1046'
