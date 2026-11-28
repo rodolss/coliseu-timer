@@ -70,7 +70,7 @@ export function defaultPresets(newId: NewId): Preset[] {
 }
 
 export function defaultState(newId: NewId): AppState {
-  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS } }
+  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {} }
 }
 
 export function parseSound(raw: unknown): SoundRef {
@@ -188,6 +188,17 @@ function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
   }
 }
 
+function parseCustomFormats(raw: unknown): Record<string, string[]> {
+  if (!isObj(raw)) return {}
+  const out: Record<string, string[]> = {}
+  for (const [game, list] of Object.entries(raw)) {
+    if (!Array.isArray(list)) continue
+    const names = list.filter((n): n is string => typeof n === 'string' && n.trim() !== '').map((n) => n.trim())
+    if (names.length) out[game] = [...new Set(names)]
+  }
+  return out
+}
+
 function parseSettings(raw: unknown): Settings {
   if (!isObj(raw)) return { ...DEFAULT_SETTINGS }
   return {
@@ -221,7 +232,7 @@ export function parseState(raw: unknown, now: number, newId: NewId): AppState {
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings) }
+  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats) }
   return state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
 }
 

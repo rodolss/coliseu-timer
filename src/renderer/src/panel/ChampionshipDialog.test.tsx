@@ -22,7 +22,7 @@ describe('ChampionshipDialog — create', () => {
   test('picking a preset fills in its values', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
     fill('Preset', pokemon().id)
-    expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveValue('POKEMON')
+    expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveValue('')
     expect(screen.getByLabelText('Minutos')).toHaveValue(50)
     expect(screen.getByLabelText('Mensagem ao fim do tempo')).toHaveValue('TEMPO! 3 turnos extras')
   })
@@ -46,7 +46,7 @@ describe('ChampionshipDialog — create', () => {
   test('can also save the variation as a new preset', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
     fill('Preset', pokemon().id)
-    fill('Formato / tipo de torneio', 'POKEMON Rápido')
+    fill('Formato / tipo de torneio', 'Expanded')
     fill('Minutos', '25')
     fireEvent.click(screen.getByLabelText('Salvar também como novo preset'))
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
@@ -54,7 +54,7 @@ describe('ChampionshipDialog — create', () => {
     expect(types).toEqual(['championship/create', 'preset/create'])
     const presetCmd = dispatch.mock.calls[1]![0]
     if (presetCmd.type !== 'preset/create') throw new Error('expected preset/create')
-    expect(presetCmd.input).toMatchObject({ name: 'POKEMON Rápido', durationMs: 1500000 })
+    expect(presetCmd.input).toMatchObject({ name: 'POKEMON Expanded', durationMs: 1500000 })
   })
 
   test('a zero duration is refused with a message', () => {
@@ -119,10 +119,6 @@ describe('ChampionshipDialog — end of overtime and alarm plays', () => {
   })
 })
 
-test('the title field suggests tournament formats', () => {
-  render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-  expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveAttribute('placeholder', 'Ex.: Commander, Standard, Pauper')
-})
 
 test('without overtime the form explains the wait for results and edits that message', () => {
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
@@ -130,4 +126,54 @@ test('without overtime the form explains the wait for results and edits that mes
   expect(screen.getByText(/o relógio continua contando/)).toBeInTheDocument()
   expect(screen.getByLabelText('Mensagem ao zerar o tempo')).toHaveValue('REPORTEM OS RESULTADOS')
   expect(screen.queryByLabelText('Mensagem ao fim do tempo')).not.toBeInTheDocument()
+})
+
+describe('tournament format', () => {
+  const magic = () => state.presets.find((p) => p.name === 'MAGIC')!
+  const formatSelect = () => screen.getByLabelText('Formato / tipo de torneio') as HTMLSelectElement
+  const options = () => Array.from(formatSelect().options).map((o) => o.textContent)
+
+  test('the official formats of the chosen game are offered', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    fill('Preset', magic().id)
+    expect(options()).toEqual(expect.arrayContaining(['Commander', 'Standard', 'Modern', 'Pauper']))
+    fill('Preset', pokemon().id)
+    expect(options()).toEqual(expect.arrayContaining(['Standard', 'Expanded']))
+    expect(options()).not.toContain('Commander')
+  })
+
+  test('the chosen format is the title of the championship', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    fill('Preset', magic().id)
+    fill('Formato / tipo de torneio', 'Commander')
+    fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'championship/create', input: expect.objectContaining({ name: 'Commander' }) }))
+  })
+
+  test('a new format can be created, kept for that game and used right away', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    fill('Preset', magic().id)
+    fill('Formato / tipo de torneio', '__new__')
+    fireEvent.change(screen.getByLabelText('Nome do novo formato'), { target: { value: 'Cube' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar formato' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'format/add', game: 'magic', name: 'Cube' })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'championship/create', input: expect.objectContaining({ name: 'Cube' }) }))
+  })
+
+  test('formats you created show up and can be deleted', () => {
+    const withCube = { ...state, customFormats: { magic: ['Cube'] } }
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={withCube} onClose={vi.fn()} />)
+    fill('Preset', magic().id)
+    expect(screen.getByRole('group', { name: 'Criados por você' })).toHaveTextContent('Cube')
+    fill('Formato / tipo de torneio', 'Cube')
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir este formato' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'format/remove', game: 'magic', name: 'Cube' })
+  })
+
+  test('editing a championship keeps a title that is not in the list', () => {
+    const c = makeChampionship({ name: 'Liga de Sexta' })
+    render(<ChampionshipDialog mode={{ kind: 'edit', championship: c }} state={state} onClose={vi.fn()} />)
+    expect(formatSelect()).toHaveValue('Liga de Sexta')
+  })
 })

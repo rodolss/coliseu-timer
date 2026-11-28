@@ -1,3 +1,4 @@
+import { hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
 import type { AppState, Championship, DisplayRef, NewId, Preset, Settings, TimerConfig, Tv, TvLayout } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
@@ -54,6 +55,8 @@ export type Command =
   | { type: 'tv/assignSlot'; tvId: string; slot: number; championshipId: string | null }
   | { type: 'tv/addChampionship'; tvId: string; championshipId: string }
   | { type: 'settings/update'; patch: Partial<Settings> }
+  | { type: 'format/add'; game: string; name: string }
+  | { type: 'format/remove'; game: string; name: string }
 
 export function championshipInputFromPreset(p: Preset): ChampionshipInput {
   return {
@@ -293,6 +296,17 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         if (filled.includes(cmd.championshipId) || filled.length >= 4) return null
         return withSlots(tv, [...filled, cmd.championshipId])
       })
+    }
+    case 'format/add': {
+      const name = cmd.name.trim()
+      if (!name || hasFormat(state, cmd.game, name)) return state
+      const list = state.customFormats[cmd.game] ?? []
+      return { ...state, customFormats: { ...state.customFormats, [cmd.game]: [...list, name] } }
+    }
+    case 'format/remove': {
+      const list = state.customFormats[cmd.game] ?? []
+      if (!list.includes(cmd.name)) return state
+      return { ...state, customFormats: { ...state.customFormats, [cmd.game]: list.filter((f) => f !== cmd.name) } }
     }
     case 'settings/update':
       return { ...state, settings: { ...state.settings, ...cmd.patch } }

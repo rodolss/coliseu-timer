@@ -997,3 +997,19 @@
   height: 1rem;
   flex-shrink: 0;
 }
+
+.format-picker {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.format-picker__new {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.format-picker__delete {
+  justify-self: start;
+}

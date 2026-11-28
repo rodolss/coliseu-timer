@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { championshipInputFromPreset, type ChampionshipInput, type PresetInput } from '@shared/commands'
+import { gameOf } from '@shared/game-formats'
 import type { AppState, Championship, TimerConfig } from '@shared/model'
 import { DEFAULT_COLOR } from '@shared/palette'
 import {
@@ -12,6 +13,7 @@ import {
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { ColorPicker } from './ColorPicker'
+import { FormatPicker } from './FormatPicker'
 import { MediaPicker } from './MediaPicker'
 import { TimerConfigFields } from './TimerConfigFields'
 
@@ -63,7 +65,8 @@ function initialInput(mode: ChampionshipDialogMode, state: AppState): Championsh
     }
   }
   const first = state.presets[0]
-  return first ? championshipInputFromPreset(first) : BLANK
+  // The title is the tournament format, picked below; the game comes from the preset.
+  return first ? { ...championshipInputFromPreset(first), name: '' } : BLANK
 }
 
 function toPresetInput(input: ChampionshipInput): PresetInput {
@@ -80,7 +83,7 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
 
   const choosePreset = (id: string) => {
     const preset = state.presets.find((p) => p.id === id)
-    setInput(preset ? championshipInputFromPreset(preset) : { ...input, presetId: null })
+    setInput(preset ? { ...championshipInputFromPreset(preset), name: '' } : { ...input, presetId: null })
   }
 
   const submit = () => {
@@ -89,10 +92,15 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
       return
     }
     const presetName = state.presets.find((p) => p.id === input.presetId)?.name
-    const final = { ...input, name: input.name.trim() || presetName || 'Campeonato' }
+    const format = input.name.trim()
+    const final = { ...input, name: format || presetName || 'Campeonato' }
     if (mode.kind === 'create') dispatch({ type: 'championship/create', input: final })
     else dispatch({ type: 'championship/update', id: mode.championship.id, patch: final })
-    if (saveAsPreset) dispatch({ type: 'preset/create', input: toPresetInput(final) })
+    if (saveAsPreset) {
+      // A preset is named after its game; the format goes with it ("POKEMON Expanded").
+      const name = presetName && format && format !== presetName ? `${presetName} ${format}` : final.name
+      dispatch({ type: 'preset/create', input: { ...toPresetInput(final), name } })
+    }
     onClose()
   }
 
@@ -138,10 +146,12 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
               </select>
             </label>
           )}
-          <label className="field form-row__grow">
-            Formato / tipo de torneio
-            <input className="input" value={input.name} placeholder="Ex.: Commander, Standard, Pauper" onChange={(e) => set({ name: e.target.value })} />
-          </label>
+          <FormatPicker
+            state={state}
+            game={gameOf(state.presets.find((p) => p.id === input.presetId) ?? { image: input.image, name: '' })}
+            value={input.name}
+            onChange={(name) => set({ name })}
+          />
           <label className="field form-row__narrow">
             Rodada atual
             <input

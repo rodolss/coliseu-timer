@@ -89,6 +89,8 @@ export interface AppState {
   championships: Championship[]
   tvs: Tv[]
   settings: Settings
+  /** Tournament formats you created, per game (a game id, or "outros"). */
+  customFormats: Record<string, string[]>
 }
 
 export type NewId = () => string
