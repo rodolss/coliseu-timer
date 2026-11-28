@@ -1,0 +1,135 @@
+import { describe, expect, test } from 'vitest'
+import type { AppState } from './model'
+import { defaultState, parseState } from './persistence'
+import { createTimer, startTimer } from './timer'
+
+function idGen() {
+  let n = 0
+  return () => `id${++n}`
+}
+
+const NOW = 1_800_000_000_000
+
+function sampleState(): AppState {
+  const base = defaultState(idGen())
+  const preset = base.presets[0]!
+  return {
+    ...base,
+    championships: [
+      {
+        ...preset,
+        id: 'c1',
+        presetId: preset.id,
+        round: 2,
+        timer: createTimer(preset.durationMs, preset),
+        pausedByPauseAll: false
+      }
+    ],
+    tvs: [
+      {
+        id: 'tv1',
+        name: 'TV Entrada',
+        display: { id: 7, label: 'SAMSUNG', width: 1920, height: 1080 },
+        layout: 2,
+        slots: ['c1', null],
+        message: 'Pareamentos no mural',
+        alarmOnTv: true,
+        audioDeviceId: ''
+      }
+    ]
+  }
+}
+
+describe('defaultState', () => {
+  const s = defaultState(idGen())
+
+  test('ships the three example presets', () => {
+    expect(s.presets.map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE'])
+    expect(s.presets.map((p) => p.durationMs)).toEqual([3000000, 3000000, 2100000])
+    expect(s.presets.map((p) => p.endMessage)).toEqual([
+      'TEMPO! 5 turnos extras',
+      'TEMPO! 3 turnos extras',
+      'TEMPO ENCERRADO'
+    ])
+    for (const p of s.presets) {
+      expect(p.totalRounds).toBe(4)
+      expect(p.overtimeEnabled).toBe(true)
+      expect(p.overtimeDurationMs).toBe(300000)
+      expect(p.sound).toEqual({ kind: 'builtin', id: 'classic' })
+      expect(p.volume).toBe(1)
+      expect(p.image).toBeNull()
+    }
+  })
+
+  test('starts with no championships, no TVs and default settings', () => {
+    expect(s.championships).toEqual([])
+    expect(s.tvs).toEqual([])
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false })
+    expect(s.version).toBe(1)
+  })
+})
+
+describe('parseState', () => {
+  test.each([null, 'lixo', 42, { version: 2 }, { version: 1 }])('falls back to defaults for %j', (raw) => {
+    const s = parseState(raw, NOW, idGen())
+    expect(s.presets.map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE'])
+    expect(s.championships).toEqual([])
+  })
+
+  test('round-trips a valid state through JSON', () => {
+    const original = sampleState()
+    const parsed = parseState(JSON.parse(JSON.stringify(original)), NOW, idGen())
+    expect(parsed).toEqual(original)
+  })
+
+  test('a timer that ran past its overtime while closed comes back finished and unacknowledged', () => {
+    const s = sampleState()
+    const startedLongAgo = startTimer(s.championships[0]!.timer, NOW - 4 * 3600_000)
+    s.championships[0] = { ...s.championships[0]!, timer: startedLongAgo }
+    const parsed = parseState(JSON.parse(JSON.stringify(s)), NOW, idGen())
+    expect(parsed.championships[0]!.timer.status).toBe('finished')
+    expect(parsed.championships[0]!.timer.acknowledged).toBe(false)
+  })
+
+  test('a timer still within its time keeps running on the original endAt', () => {
+    const s = sampleState()
+    const running = startTimer(s.championships[0]!.timer, NOW - 60_000)
+    s.championships[0] = { ...s.championships[0]!, timer: running }
+    const parsed = parseState(JSON.parse(JSON.stringify(s)), NOW, idGen())
+    expect(parsed.championships[0]!.timer.status).toBe('running')
+    expect(parsed.championships[0]!.timer.endAt).toBe(running.endAt)
+  })
+
+  test('drops invalid championships and keeps valid ones', () => {
+    const s = JSON.parse(JSON.stringify(sampleState()))
+    s.championships.push({ name: 'sem id' })
+    const parsed = parseState(s, NOW, idGen())
+    expect(parsed.championships.map((c) => c.id)).toEqual(['c1'])
+  })
+
+  test('clears slots that point to missing championships and fixes slot length', () => {
+    const s = JSON.parse(JSON.stringify(sampleState()))
+    s.tvs[0].slots = ['fantasma']
+    s.tvs[0].layout = 3
+    const parsed = parseState(s, NOW, idGen())
+    expect(parsed.tvs[0]!.slots).toEqual([null, null, null])
+  })
+
+  test('clamps out-of-range values', () => {
+    const s = JSON.parse(JSON.stringify(sampleState()))
+    s.championships[0].volume = 3
+    s.championships[0].round = 0
+    s.tvs[0].layout = 7
+    const parsed = parseState(s, NOW, idGen())
+    expect(parsed.championships[0]!.volume).toBe(1)
+    expect(parsed.championships[0]!.round).toBe(1)
+    expect(parsed.tvs[0]!.layout).toBe(1)
+    expect(parsed.tvs[0]!.slots).toEqual(['c1'])
+  })
+
+  test('keeps an empty preset list when the user deleted them all', () => {
+    const s = JSON.parse(JSON.stringify(sampleState()))
+    s.presets = []
+    expect(parseState(s, NOW, idGen()).presets).toEqual([])
+  })
+})

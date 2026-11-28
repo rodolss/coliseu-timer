@@ -1,0 +1,182 @@
+import { isTvLayout, resizeSlots } from './layout'
+import type {
+  AppState,
+  BuiltinSoundId,
+  Championship,
+  DisplayRef,
+  NewId,
+  Preset,
+  Settings,
+  SoundRef,
+  TimerConfig,
+  Tv
+} from './model'
+import { DEFAULT_COLOR, isHexColor } from './palette'
+import { tickTimer, type TimerState, type TimerStatus } from './timer'
+
+export const DEFAULT_OVERTIME_MS = 5 * 60000
+export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false }
+
+const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
+const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
+
+type Raw = Record<string, unknown>
+
+const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isNonEmptyString = (v: unknown): v is string => typeof v === 'string' && v.length > 0
+const strOr = (v: unknown, fallback: string): string => (typeof v === 'string' ? v : fallback)
+const boolOr = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback)
+const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
+
+export function defaultPresets(newId: NewId): Preset[] {
+  const common = {
+    overtimeEnabled: true,
+    overtimeDurationMs: DEFAULT_OVERTIME_MS,
+    totalRounds: 4,
+    sound: DEFAULT_SOUND,
+    volume: 1,
+    image: null
+  }
+  return [
+    { ...common, id: newId(), name: 'MAGIC', color: '#d97706', durationMs: 50 * 60000, endMessage: 'TEMPO! 5 turnos extras' },
+    { ...common, id: newId(), name: 'POKEMON', color: '#2563eb', durationMs: 50 * 60000, endMessage: 'TEMPO! 3 turnos extras' },
+    { ...common, id: newId(), name: 'ONE PIECE', color: '#e10613', durationMs: 35 * 60000, endMessage: 'TEMPO ENCERRADO' }
+  ]
+}
+
+export function defaultState(newId: NewId): AppState {
+  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS } }
+}
+
+export function parseSound(raw: unknown): SoundRef {
+  if (!isObj(raw)) return DEFAULT_SOUND
+  if (raw.kind === 'builtin' && BUILTIN_SOUND_IDS.includes(raw.id as BuiltinSoundId)) {
+    return { kind: 'builtin', id: raw.id as BuiltinSoundId }
+  }
+  if (raw.kind === 'file' && isNonEmptyString(raw.file)) {
+    return { kind: 'file', file: raw.file, label: strOr(raw.label, raw.file) }
+  }
+  return DEFAULT_SOUND
+}
+
+function parseTimerConfig(raw: Raw): TimerConfig | null {
+  if (!isNum(raw.durationMs) || raw.durationMs <= 0) return null
+  return {
+    durationMs: Math.floor(raw.durationMs),
+    overtimeEnabled: boolOr(raw.overtimeEnabled, true),
+    overtimeDurationMs: isNum(raw.overtimeDurationMs) && raw.overtimeDurationMs >= 0 ? raw.overtimeDurationMs : DEFAULT_OVERTIME_MS,
+    totalRounds: isNum(raw.totalRounds) ? Math.max(1, Math.floor(raw.totalRounds)) : 1,
+    endMessage: strOr(raw.endMessage, 'TEMPO ENCERRADO'),
+    sound: parseSound(raw.sound),
+    volume: isNum(raw.volume) ? clamp(raw.volume, 0, 1) : 1
+  }
+}
+
+function parsePreset(raw: unknown): Preset | null {
+  if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string') return null
+  const config = parseTimerConfig(raw)
+  if (!config) return null
+  return {
+    id: raw.id,
+    name: raw.name,
+    color: isHexColor(raw.color) ? raw.color : DEFAULT_COLOR,
+    image: isNonEmptyString(raw.image) ? raw.image : null,
+    ...config
+  }
+}
+
+function parseTimer(raw: unknown): TimerState | null {
+  if (!isObj(raw)) return null
+  if (!isNum(raw.configuredDurationMs) || !isNum(raw.remainingMs)) return null
+  if (!(raw.endAt === null || isNum(raw.endAt))) return null
+  if (!TIMER_STATUSES.includes(raw.status as TimerStatus)) return null
+  if (typeof raw.acknowledged !== 'boolean') return null
+  const status = raw.status as TimerStatus
+  const endAt = raw.endAt as number | null
+  if (status === 'running' && endAt === null) return null
+  return {
+    configuredDurationMs: raw.configuredDurationMs,
+    remainingMs: raw.remainingMs,
+    endAt: status === 'running' ? endAt : null,
+    status,
+    acknowledged: raw.acknowledged,
+    overtimeEnabled: boolOr(raw.overtimeEnabled, true),
+    overtimeDurationMs: isNum(raw.overtimeDurationMs) && raw.overtimeDurationMs >= 0 ? raw.overtimeDurationMs : DEFAULT_OVERTIME_MS
+  }
+}
+
+function parseChampionship(raw: unknown, now: number): Championship | null {
+  if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string') return null
+  const config = parseTimerConfig(raw)
+  const timer = parseTimer(raw.timer)
+  if (!config || !timer) return null
+  return {
+    id: raw.id,
+    presetId: isNonEmptyString(raw.presetId) ? raw.presetId : null,
+    name: raw.name,
+    color: isHexColor(raw.color) ? raw.color : DEFAULT_COLOR,
+    image: isNonEmptyString(raw.image) ? raw.image : null,
+    round: isNum(raw.round) ? Math.max(1, Math.floor(raw.round)) : 1,
+    timer: tickTimer(timer, now),
+    pausedByPauseAll: boolOr(raw.pausedByPauseAll, false),
+    ...config
+  }
+}
+
+export function parseDisplayRef(raw: unknown): DisplayRef | null {
+  if (!isObj(raw) || !isNum(raw.id) || !isNum(raw.width) || !isNum(raw.height)) return null
+  return { id: raw.id, label: strOr(raw.label, ''), width: raw.width, height: raw.height }
+}
+
+function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
+  if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string') return null
+  const layout = isTvLayout(raw.layout) ? raw.layout : 1
+  const slots = Array.isArray(raw.slots)
+    ? raw.slots.map((s) => (typeof s === 'string' && championshipIds.has(s) ? s : null))
+    : []
+  return {
+    id: raw.id,
+    name: raw.name,
+    display: parseDisplayRef(raw.display),
+    layout,
+    slots: resizeSlots(slots, layout),
+    message: strOr(raw.message, ''),
+    alarmOnTv: boolOr(raw.alarmOnTv, true),
+    audioDeviceId: strOr(raw.audioDeviceId, '')
+  }
+}
+
+function parseSettings(raw: unknown): Settings {
+  if (!isObj(raw)) return { ...DEFAULT_SETTINGS }
+  return {
+    openAtLogin: boolOr(raw.openAtLogin, DEFAULT_SETTINGS.openAtLogin),
+    panelAudioDeviceId: strOr(raw.panelAudioDeviceId, ''),
+    testMode: boolOr(raw.testMode, DEFAULT_SETTINGS.testMode)
+  }
+}
+
+function parseList<T>(raw: unknown, parse: (item: unknown) => T | null): T[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: T[] = []
+  for (const item of raw) {
+    const parsed = parse(item)
+    const id = (parsed as { id?: string } | null)?.id
+    if (parsed && id && !seen.has(id)) {
+      seen.add(id)
+      out.push(parsed)
+    }
+  }
+  return out
+}
+
+export function parseState(raw: unknown, now: number, newId: NewId): AppState {
+  if (!isObj(raw) || raw.version !== 1) return defaultState(newId)
+  const presets = Array.isArray(raw.presets) ? parseList(raw.presets, parsePreset) : defaultPresets(newId)
+  const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
+  const ids = new Set(championships.map((c) => c.id))
+  const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
+  return { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings) }
+}
