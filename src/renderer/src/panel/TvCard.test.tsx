@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { Championship, Tv } from '@shared/model'
 import { installFakeApi, makeChampionship, makeState, makeTv } from '../test-utils'
@@ -109,4 +109,12 @@ describe('rotated TVs in the panel', () => {
     const { container } = renderTv(makeTv({ rotation: 270 }), [], portraitScreen)
     expect(container.querySelector('.mini-screen--portrait')).toBeNull()
   })
+})
+
+test('the gear opens the settings of that TV', () => {
+  const onSettings = vi.fn()
+  const tv = makeTv({ name: 'TV Fundo' })
+  render(<TvCard tv={tv} championships={[]} now={NOW} display={samsung} onSettings={onSettings} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Configurações da TV Fundo' }))
+  expect(onSettings).toHaveBeenCalled()
 })

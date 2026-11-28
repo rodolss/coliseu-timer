@@ -1,46 +1,42 @@
-import { useEffect, useState } from 'react'
-import {
-  assignDisplays,
-  displayDescription,
-  toDisplayRef,
-  unassignedSecondaryDisplays,
-  type DisplayInfo
-} from '@shared/displays'
-import type { AppState, Tv, TvRotation } from '@shared/model'
-
-/** Turns the TV picture in the program only; Windows keeps its own orientation. */
-const ROTATIONS: [TvRotation, string][] = [
-  [0, 'Normal'],
-  [90, 'Girar 90° para a direita'],
-  [270, 'Girar 90° para a esquerda'],
-  [180, 'Girar 180° (de cabeça para baixo)']
-]
+import { useState } from 'react'
+import { toDisplayRef, tvsToAdd, unassignedSecondaryDisplays } from '@shared/displays'
+import type { AllTvsPatch } from '@shared/commands'
+import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
-import { ConfirmDialog, Dialog } from '../components/Dialog'
-import { TrashIcon } from '../components/icons'
-import { useAudioOutputs, useDeviceKey, useDisplays } from '../hooks'
+import { Dialog } from '../components/Dialog'
+import { useAudioOutputs, useDisplays } from '../hooks'
+import { ROTATIONS } from './TvSettingsDialog'
+
+/** The value every TV shares, or 'mixed' when they differ. */
+function common<T>(values: T[]): T | 'mixed' {
+  return values.every((v) => v === values[0]) ? values[0]! : 'mixed'
+}
 
 export function SettingsDialog({ state, onClose }: { state: AppState; onClose: () => void }) {
   const displays = useDisplays()
   const outputs = useAudioOutputs()
-  const deviceKey = useDeviceKey()
+  const [message, setMessage] = useState('')
   const taskbarOnTv = !state.settings.testMode && (displays ?? []).some((d) => !d.primary && d.taskbar)
-  const assigned = displays ? assignDisplays(state.tvs, displays) : null
-  const owners = new Map<number, Tv>()
-  for (const tv of state.tvs) {
-    const display = assigned?.get(tv.id)
-    if (display) owners.set(display.id, tv)
-  }
+  const tvs = state.tvs
+  const rotation = common(tvs.map((tv) => tv.rotation))
+  const alarmOn = common(tvs.map((tv) => tv.alarmOnTv))
+  const audio = common(tvs.map((tv) => tv.audioDeviceId))
+  const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
 
   const addTv = () => {
-    const free = unassignedSecondaryDisplays(state.tvs, displays ?? [])[0]
-    dispatch({ type: 'tv/create', name: `TV ${state.tvs.length + 1}`, display: free ? toDisplayRef(free) : null })
+    const forgotten = tvsToAdd(tvs, displays ?? [], [])[0]
+    const free = unassignedSecondaryDisplays(tvs, displays ?? [])[0]
+    dispatch({
+      type: 'tv/create',
+      name: forgotten?.name ?? `TV ${tvs.length + 1}`,
+      display: forgotten?.display ?? (free ? toDisplayRef(free) : null)
+    })
   }
 
   return (
     <Dialog
       title="Configurações"
-      kicker="Telas, som e sistema"
+      kicker="Todas as TVs e este computador"
       onClose={onClose}
       wide
       actions={
@@ -51,34 +47,87 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
     >
       <section className="settings-section">
         <div className="settings-section__head">
-          <h3>TVs</h3>
+          <h3>Todas as TVs</h3>
           <button type="button" className="btn btn--sm" onClick={() => api().identifyDisplays()}>
             Identificar telas
           </button>
-          <button type="button" className="btn btn--sm btn--primary" onClick={addTv}>
+          <button type="button" className="btn btn--sm" onClick={addTv}>
             + Adicionar TV
           </button>
         </div>
+        <p className="field-hint">
+          Cada tela ligada ao computador aparece sozinha como uma TV no painel. Para ajustar uma TV só, use a engrenagem no card dela.
+          Aqui você muda todas de uma vez.
+        </p>
         {taskbarOnTv && (
           <p className="banner banner--inline">
             A barra de tarefas do Windows aparece por cima de uma TV. No Windows, abra Configurações › Personalização › Barra de
             tarefas › Comportamentos da barra de tarefas e desmarque “Mostrar minha barra de tarefas em todas as telas”.
           </p>
         )}
-        {state.tvs.length === 0 && <p className="empty-hint__text">Nenhuma TV. Clique em “+ Adicionar TV”.</p>}
-        <div className="settings-tvs">
-          {state.tvs.map((tv) => (
-            <TvSettingsRow
-              key={tv.id}
-              tv={tv}
-              displays={displays}
-              matched={assigned?.get(tv.id) ?? null}
-              owners={owners}
-              outputs={outputs}
-              sharesNotebookOutput={deviceKey(tv.audioDeviceId) === deviceKey(state.settings.panelAudioDeviceId)}
-            />
-          ))}
-        </div>
+        {tvs.length === 0 ? (
+          <p className="empty-hint__text">Nenhuma TV. Ligue uma tela ao computador ou clique em “+ Adicionar TV”.</p>
+        ) : (
+          <div className="settings-all">
+            <label className="field">
+              Girar imagem de todas as TVs
+              <select
+                className="select"
+                value={rotation}
+                onChange={(e) => e.target.value !== 'mixed' && updateAll({ rotation: Number(e.target.value) as TvRotation })}
+              >
+                {rotation === 'mixed' && <option value="mixed">Cada TV de um jeito</option>}
+                {ROTATIONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Saída de som de todas as TVs
+              <select className="select" value={audio} onChange={(e) => e.target.value !== 'mixed' && updateAll({ audioDeviceId: e.target.value })}>
+                {audio === 'mixed' && <option value="mixed">Cada TV de um jeito</option>}
+                <option value="">Padrão do Windows</option>
+                {outputs.map((o) => (
+                  <option key={o.deviceId} value={o.deviceId}>
+                    {o.label || 'Saída sem nome'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={alarmOn === true}
+                ref={(el) => {
+                  if (el) el.indeterminate = alarmOn === 'mixed'
+                }}
+                onChange={() => updateAll({ alarmOnTv: alarmOn !== true })}
+              />
+              Tocar alarme em todas as TVs
+            </label>
+            <div className="settings-all__message">
+              <label className="field form-row__grow">
+                Mensagem em todas as TVs
+                <input className="input" value={message} placeholder="Ex.: Pausa de 10 minutos" onChange={(e) => setMessage(e.target.value)} />
+              </label>
+              <button type="button" className="btn" onClick={() => updateAll({ message })}>
+                Enviar para todas
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => {
+                  setMessage('')
+                  updateAll({ message: '' })
+                }}
+              >
+                Limpar de todas
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="settings-section">
@@ -121,124 +170,3 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   )
 }
 
-interface RowProps {
-  tv: Tv
-  displays: DisplayInfo[] | null
-  /** The screen this TV got in the one-screen-per-TV assignment. */
-  matched: DisplayInfo | null
-  /** Which TV holds each screen. */
-  owners: Map<number, Tv>
-  outputs: MediaDeviceInfo[]
-  /** The TV would play on the notebook's output, where the panel already plays every alarm. */
-  sharesNotebookOutput: boolean
-}
-
-function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookOutput }: RowProps) {
-  const [name, setName] = useState(tv.name)
-  const [removing, setRemoving] = useState(false)
-  useEffect(() => setName(tv.name), [tv.name])
-  const missing = tv.display !== null && displays !== null && matched === null
-
-  const saveName = () => {
-    const trimmed = name.trim()
-    if (trimmed && trimmed !== tv.name) dispatch({ type: 'tv/update', id: tv.id, patch: { name: trimmed } })
-    else setName(tv.name)
-  }
-
-  const chooseDisplay = (value: string) => {
-    if (value === 'missing') return
-    const display = (displays ?? []).find((d) => String(d.id) === value)
-    dispatch({ type: 'tv/update', id: tv.id, patch: { display: display ? toDisplayRef(display) : null } })
-  }
-
-  return (
-    <div className="settings-tv">
-      <label className="field">
-        Nome da TV
-        <input
-          className="input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={saveName}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') saveName()
-          }}
-        />
-      </label>
-      <label className="field">
-        Tela da TV
-        <select className="select" value={missing ? 'missing' : matched ? String(matched.id) : ''} onChange={(e) => chooseDisplay(e.target.value)}>
-          <option value="">Nenhuma</option>
-          {missing && <option value="missing">Desconectada — {tv.display?.label || 'tela salva'}</option>}
-          {(displays ?? []).map((d, i) => (
-            <option key={d.id} value={String(d.id)}>
-              {displayDescription(d, i)}
-              {owners.get(d.id) && owners.get(d.id)!.id !== tv.id ? ` — em uso: ${owners.get(d.id)!.name}` : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        Saída de som da TV
-        <select
-          className="select"
-          value={tv.audioDeviceId}
-          onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { audioDeviceId: e.target.value } })}
-        >
-          <option value="">Padrão do Windows</option>
-          {outputs.map((o) => (
-            <option key={o.deviceId} value={o.deviceId}>
-              {o.label || 'Saída sem nome'}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        Girar imagem
-        <select
-          className="select"
-          value={tv.rotation}
-          onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { rotation: Number(e.target.value) as TvRotation } })}
-        >
-          {ROTATIONS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="settings-tv__end">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={tv.alarmOnTv}
-            onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { alarmOnTv: e.target.checked } })}
-          />
-          Tocar alarme nesta TV
-        </label>
-        <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${tv.name}`} title="Remover TV" onClick={() => setRemoving(true)}>
-          <TrashIcon />
-        </button>
-      </div>
-      {tv.alarmOnTv && sharesNotebookOutput && (
-        <p className="settings-tv__hint">
-          Mesma saída do notebook: o alarme toca uma vez só, pelo notebook. Para tocar nesta TV, escolha a saída HDMI dela.
-        </p>
-      )}
-      {removing && (
-        <ConfirmDialog
-          title={`Remover ${tv.name}?`}
-          confirmLabel="Remover TV"
-          danger
-          onCancel={() => setRemoving(false)}
-          onConfirm={() => {
-            dispatch({ type: 'tv/remove', id: tv.id })
-            setRemoving(false)
-          }}
-        >
-          A janela desta TV será fechada. Os campeonatos continuam no painel.
-        </ConfirmDialog>
-      )}
-    </div>
-  )
-}

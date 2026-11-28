@@ -272,7 +272,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, ignoredDisplayIds: [] })
   })
 })
 
@@ -296,4 +296,32 @@ test('a TV picture can be rotated', () => {
   expect(s.tvs[0]!.rotation).toBe(0)
   s = run(s, [{ type: 'tv/update', id, patch: { rotation: 90 } }])
   expect(s.tvs[0]!.rotation).toBe(90)
+})
+
+describe('screens and all-TV changes', () => {
+  const display = { id: 7, label: 'SAMSUNG', width: 1920, height: 1080 }
+
+  test('removing a TV remembers its screen so it is not added back', () => {
+    let s = run(base, [{ type: 'tv/create', name: 'TV 1', display }])
+    s = run(s, [{ type: 'tv/remove', id: s.tvs[0]!.id }])
+    expect(s.settings.ignoredDisplayIds).toEqual([7])
+  })
+
+  test('creating a TV on a screen brings that screen back', () => {
+    let s = run(base, [{ type: 'tv/create', name: 'TV 1', display }])
+    s = run(s, [{ type: 'tv/remove', id: s.tvs[0]!.id }, { type: 'tv/create', name: 'TV 1', display }])
+    expect(s.settings.ignoredDisplayIds).toEqual([])
+  })
+
+  test('one change applies to every TV', () => {
+    let s = run(base, [
+      { type: 'tv/create', name: 'TV 1', display: null },
+      { type: 'tv/create', name: 'TV 2', display: null }
+    ])
+    s = run(s, [{ type: 'tvs/updateAll', patch: { rotation: 180, alarmOnTv: false, message: 'Pausa' } }])
+    expect(s.tvs.map((t) => [t.rotation, t.alarmOnTv, t.message])).toEqual([
+      [180, false, 'Pausa'],
+      [180, false, 'Pausa']
+    ])
+  })
 })

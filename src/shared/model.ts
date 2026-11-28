@@ -75,6 +75,8 @@ export interface Settings {
   testMode: boolean
   /** The shipped game logos were added to the presets (done once, so deleted games stay deleted). */
   gameLogosAdded: boolean
+  /** Screens whose TV the user removed: they are not turned into a TV again automatically. */
+  ignoredDisplayIds: number[]
 }
 
 export interface AppState {

@@ -147,3 +147,25 @@ describe('releasing a TV screen', () => {
     expect(planTvWindows([tv('t1', tvA)], [notebook, tvA], true)[0]!.onTop).toBe(false)
   })
 })
+
+describe('every TV screen shows up on its own', () => {
+  test('each connected secondary screen without a TV gets one, named after the next free number', async () => {
+    const { tvsToAdd } = await import('./displays')
+    const tvs = [{ ...tv('t1', tvA), name: 'TV 1' }]
+    const extra: DisplayInfo = { id: 4, label: 'LG', primary: false, bounds: { x: 0, y: 1080, width: 1920, height: 1080 } }
+    expect(tvsToAdd(tvs, [notebook, tvA, tvB, extra], [])).toEqual([
+      { name: 'TV 2', display: toDisplayRef(tvB) },
+      { name: 'TV 3', display: toDisplayRef(extra) }
+    ])
+  })
+
+  test('a screen the user removed its TV from stays out', async () => {
+    const { tvsToAdd } = await import('./displays')
+    expect(tvsToAdd([], [notebook, tvA, tvB], [tvA.id])).toEqual([{ name: 'TV 1', display: toDisplayRef(tvB) }])
+  })
+
+  test('the notebook screen never becomes a TV', async () => {
+    const { tvsToAdd } = await import('./displays')
+    expect(tvsToAdd([], [notebook], [])).toEqual([])
+  })
+})

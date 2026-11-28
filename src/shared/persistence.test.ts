@@ -66,7 +66,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, ignoredDisplayIds: [] })
     expect(s.version).toBe(1)
   })
 })
@@ -169,4 +169,12 @@ test('the TV rotation is kept, and anything invalid means no rotation', () => {
   expect(parseState(s, NOW, idGen()).tvs[0]!.rotation).toBe(0)
   delete s.tvs[0].rotation
   expect(parseState(s, NOW, idGen()).tvs[0]!.rotation).toBe(0)
+})
+
+test('screens the user removed a TV from are remembered', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.settings.ignoredDisplayIds = [3, 'x', 5]
+  expect(parseState(s, NOW, idGen()).settings.ignoredDisplayIds).toEqual([3, 5])
+  delete s.settings.ignoredDisplayIds
+  expect(parseState(s, NOW, idGen()).settings.ignoredDisplayIds).toEqual([])
 })

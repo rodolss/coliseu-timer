@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { app, Menu, powerSaveBlocker, session } from 'electron'
+import { app, Menu, powerSaveBlocker, screen, session } from 'electron'
 import { IPC } from '@shared/api'
-import { toDisplayRef, unassignedSecondaryDisplays } from '@shared/displays'
+import { tvsToAdd } from '@shared/displays'
 import type { AppState } from '@shared/model'
 import { parseState } from '@shared/persistence'
 import { registerIpc } from './ipc'
@@ -33,7 +33,6 @@ function start(): void {
   const mediaDir = join(userData, 'media')
   const loaded = loadStateFile(statePath)
   if (loaded.source === 'tmp' || loaded.source === 'bak') console.warn(`Estado recuperado de ${loaded.source}`)
-  const firstRun = loaded.source === 'none'
 
   let windows: WindowManager | null = null
   let previous: AppState | null = null
@@ -67,12 +66,16 @@ function start(): void {
   handleMediaProtocol(mediaDir)
   registerIpc(store, windows, mediaDir)
 
-  if (firstRun) {
-    unassignedSecondaryDisplays([], windows.listDisplays()).forEach((display, i) => {
-      store.dispatch({ type: 'tv/create', name: `TV ${i + 1}`, display: toDisplayRef(display) })
-    })
-    store.flush()
+  // Every screen plugged into the computer shows up as a TV on the panel, now and whenever one is connected.
+  const addMissingTvs = (): void => {
+    if (!windows) return
+    const state = store.getState()
+    for (const tv of tvsToAdd(state.tvs, windows.listDisplays(), state.settings.ignoredDisplayIds)) {
+      store.dispatch({ type: 'tv/create', name: tv.name, display: tv.display })
+    }
   }
+  addMissingTvs()
+  screen.on('display-added', addMissingTvs)
 
   windows.openPanel()
   windows.syncTvWindows()

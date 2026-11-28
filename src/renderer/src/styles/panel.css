@@ -907,3 +907,25 @@
   color: #cfcfcf;
   animation: none;
 }
+
+.settings-all {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.7rem 0.8rem;
+  align-items: end;
+  padding: 0.8rem;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.7rem;
+  background: #161616;
+}
+
+.settings-all > .check,
+.settings-all__message {
+  grid-column: 1 / -1;
+}
+
+.settings-all__message {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}

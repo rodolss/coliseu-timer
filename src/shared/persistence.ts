@@ -21,7 +21,7 @@ export const DEFAULT_ALARM_PLAYS_TIME_UP = 1
 export const DEFAULT_ALARM_PLAYS_FINAL = 2
 export const MAX_ALARM_PLAYS = 10
 export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, ignoredDisplayIds: [] }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -183,7 +183,8 @@ function parseSettings(raw: unknown): Settings {
     panelAudioDeviceId: strOr(raw.panelAudioDeviceId, ''),
     testMode: boolOr(raw.testMode, DEFAULT_SETTINGS.testMode),
     // Missing in data saved before the logos shipped: those get them once, below.
-    gameLogosAdded: boolOr(raw.gameLogosAdded, false)
+    gameLogosAdded: boolOr(raw.gameLogosAdded, false),
+    ignoredDisplayIds: Array.isArray(raw.ignoredDisplayIds) ? raw.ignoredDisplayIds.filter(isNum) : []
   }
 }
 

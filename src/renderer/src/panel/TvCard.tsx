@@ -4,7 +4,7 @@ import { roundLabel } from '@shared/format'
 import { LAYOUTS, layoutGrid } from '@shared/layout'
 import type { Championship, Tv } from '@shared/model'
 import { dispatch } from '../api'
-import { CloseIcon, LayoutIcon } from '../components/icons'
+import { CloseIcon, GearIcon, LayoutIcon } from '../components/icons'
 import { TimerFace } from '../components/TimerFace'
 import { TimerControls } from './TimerControls'
 
@@ -17,6 +17,8 @@ interface Props {
   /** undefined while displays are loading, null when the TV's screen is not connected */
   display: DisplayInfo | null | undefined
   testMode?: boolean
+  /** Opens the settings of this TV (the gear). */
+  onSettings?: () => void
 }
 
 function displayStatus(display: DisplayInfo | null | undefined, testMode: boolean): { text: string; warn: boolean } {
@@ -28,7 +30,7 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
   return display.taskbar ? { text: `${name} · barra do Windows visível`, warn: true } : { text: name, warn: false }
 }
 
-export function TvCard({ tv, championships, now, display, testMode = false }: Props) {
+export function TvCard({ tv, championships, now, display, testMode = false, onSettings }: Props) {
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
@@ -67,6 +69,15 @@ export function TvCard({ tv, championships, now, display, testMode = false }: Pr
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="btn btn--ghost btn--icon tv-card__gear"
+          aria-label={`Configurações da ${tv.name}`}
+          title="Configurações desta TV"
+          onClick={onSettings}
+        >
+          <GearIcon />
+        </button>
       </header>
 
       {fullscreen && (

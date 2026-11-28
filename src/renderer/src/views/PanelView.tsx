@@ -12,6 +12,7 @@ import { ChampionshipList } from '../panel/ChampionshipList'
 import { PresetsDialog } from '../panel/PresetsDialog'
 import { SettingsDialog } from '../panel/SettingsDialog'
 import { TvBoard } from '../panel/TvBoard'
+import { TvSettingsDialog } from '../panel/TvSettingsDialog'
 import '../styles/panel.css'
 
 export type PanelDialog =
@@ -19,6 +20,7 @@ export type PanelDialog =
   | { kind: 'edit'; id: string }
   | { kind: 'presets' }
   | { kind: 'settings' }
+  | { kind: 'tv'; id: string }
   | null
 
 const NONE: Championship[] = []
@@ -81,7 +83,13 @@ export function PanelView() {
 
       <div className="panel__body">
         <section className="panel__tvs" aria-label="TVs">
-          <TvBoard state={state} now={now} displays={displays} onOpenSettings={() => setDialog({ kind: 'settings' })} />
+          <TvBoard
+            state={state}
+            now={now}
+            displays={displays}
+            onOpenSettings={() => setDialog({ kind: 'settings' })}
+            onTvSettings={(id) => setDialog({ kind: 'tv', id })}
+          />
         </section>
         <ChampionshipList
           state={state}
@@ -104,5 +112,6 @@ function PanelDialogs({ dialog, state, onClose }: { dialog: PanelDialog; state: 
     return championship ? <ChampionshipDialog mode={{ kind: 'edit', championship }} state={state} onClose={onClose} /> : null
   }
   if (dialog.kind === 'presets') return <PresetsDialog state={state} onClose={onClose} />
+  if (dialog.kind === 'tv') return <TvSettingsDialog tvId={dialog.id} state={state} onClose={onClose} />
   return <SettingsDialog state={state} onClose={onClose} />
 }

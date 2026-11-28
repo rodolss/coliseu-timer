@@ -84,6 +84,26 @@ export function unassignedSecondaryDisplays(tvs: Tv[], displays: DisplayInfo[]):
   return displays.filter((d) => !d.primary && !used.has(d.id))
 }
 
+/** The next free 'TV <n>' name. */
+function nextTvName(taken: Set<string>): string {
+  for (let n = 1; ; n++) if (!taken.has(`TV ${n}`)) return `TV ${n}`
+}
+
+/**
+ * Every connected screen other than the notebook's becomes a TV on its own: the screens with no TV
+ * yet, except those whose TV the user removed.
+ */
+export function tvsToAdd(tvs: Tv[], displays: DisplayInfo[], ignoredIds: number[]): { name: string; display: DisplayRef }[] {
+  const taken = new Set(tvs.map((tv) => tv.name))
+  return unassignedSecondaryDisplays(tvs, displays)
+    .filter((d) => !ignoredIds.includes(d.id))
+    .map((d) => {
+      const name = nextTvName(taken)
+      taken.add(name)
+      return { name, display: toDisplayRef(d) }
+    })
+}
+
 export function displayDescription(d: DisplayInfo, index: number): string {
   const name = d.label || (d.primary ? 'principal' : 'sem nome')
   return `Tela ${index + 1} — ${name} (${d.bounds.width}×${d.bounds.height})`

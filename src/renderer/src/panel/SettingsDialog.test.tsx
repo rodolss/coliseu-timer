@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
@@ -23,44 +23,18 @@ beforeEach(() => {
   fake.api.listDisplays = vi.fn(() => Promise.resolve([notebook, samsung]))
 })
 
-const tvId = () => state.tvs[0]!.id
 
 describe('SettingsDialog', () => {
   test('Adicionar TV creates a TV on the first free screen', async () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
-    await screen.findAllByRole('option', { name: /SAMSUNG/ })
+    await waitFor(() => expect(fake.api.listDisplays).toHaveBeenCalled())
+    await act(async () => {})
     fireEvent.click(screen.getByRole('button', { name: '+ Adicionar TV' }))
     expect(fake.dispatch).toHaveBeenCalledWith({
       type: 'tv/create',
-      name: 'TV 2',
+      name: 'TV 1',
       display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 }
     })
-  })
-
-  test('renaming a TV saves on blur', () => {
-    render(<SettingsDialog state={state} onClose={vi.fn()} />)
-    const input = screen.getByLabelText('Nome da TV')
-    fireEvent.change(input, { target: { value: 'TV Fundo' } })
-    fireEvent.blur(input)
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId(), patch: { name: 'TV Fundo' } })
-  })
-
-  test('choosing the screen of a TV', async () => {
-    render(<SettingsDialog state={state} onClose={vi.fn()} />)
-    const select = screen.getByLabelText('Tela da TV')
-    expect(await within(select).findByRole('option', { name: 'Tela 2 — SAMSUNG (1920×1080)' })).toBeInTheDocument()
-    fireEvent.change(select, { target: { value: '2' } })
-    expect(fake.dispatch).toHaveBeenCalledWith({
-      type: 'tv/update',
-      id: tvId(),
-      patch: { display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 } }
-    })
-  })
-
-  test('the alarm can be turned off for one TV', () => {
-    render(<SettingsDialog state={state} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByLabelText('Tocar alarme nesta TV'))
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId(), patch: { alarmOnTv: false } })
   })
 
   test('start with Windows and test mode', () => {
@@ -76,37 +50,29 @@ describe('SettingsDialog', () => {
     expect(await screen.findByText(/Mostrar minha barra de tarefas em todas as telas/)).toBeInTheDocument()
   })
 
-  test('removing a TV asks first', () => {
+  test('turns every TV picture at once', () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Remover TV Entrada' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remover TV' }))
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/remove', id: tvId() })
+    fireEvent.change(screen.getByLabelText('Girar imagem de todas as TVs'), { target: { value: '90' } })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { rotation: 90 } })
   })
-})
 
-test('a screen already used by another TV is marked in the list', async () => {
-  const first = makeTv({ name: 'TV Entrada', display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 } })
-  const second = makeTv({ name: 'TV Fundo' })
-  const s = makeState({ tvs: [first, second] })
-  const f = installFakeApi(s)
-  f.api.listDisplays = vi.fn(() => Promise.resolve([notebook, samsung]))
-  render(<SettingsDialog state={s} onClose={vi.fn()} />)
-  const selects = screen.getAllByLabelText('Tela da TV')
-  expect(await within(selects[1]!).findByRole('option', { name: 'Tela 2 — SAMSUNG (1920×1080) — em uso: TV Entrada' })).toBeInTheDocument()
-  expect(within(selects[0]!).getByRole('option', { name: 'Tela 2 — SAMSUNG (1920×1080)' })).toBeInTheDocument()
-})
+  test('turns the alarm off on every TV at once', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByLabelText('Tocar alarme em todas as TVs'))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { alarmOnTv: false } })
+  })
 
-test('explains that a TV on the notebook output does not repeat the alarm', () => {
-  const s = makeState({ tvs: [makeTv({ name: 'TV Entrada', audioDeviceId: '' })] })
-  installFakeApi(s)
-  render(<SettingsDialog state={s} onClose={vi.fn()} />)
-  expect(screen.getByText(/Mesma saída do notebook/)).toBeInTheDocument()
-})
+  test('sends one message to every TV', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Mensagem em todas as TVs'), { target: { value: 'Pausa de 10 minutos' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar para todas' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { message: 'Pausa de 10 minutos' } })
+  })
 
-test('the picture of a TV can be rotated without touching Windows', () => {
-  const s = makeState({ tvs: [makeTv({ name: 'TV Entrada' })] })
-  const f = installFakeApi(s)
-  render(<SettingsDialog state={s} onClose={vi.fn()} />)
-  fireEvent.change(screen.getByLabelText('Girar imagem'), { target: { value: '90' } })
-  expect(f.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: s.tvs[0]!.id, patch: { rotation: 90 } })
+  test('says when the TVs are set differently', () => {
+    const s = makeState({ tvs: [makeTv({ rotation: 0 }), makeTv({ rotation: 90 })] })
+    installFakeApi(s)
+    render(<SettingsDialog state={s} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Girar imagem de todas as TVs')).toHaveValue('mixed')
+  })
 })

@@ -7,9 +7,10 @@ interface Props {
   now: number
   displays: DisplayInfo[] | null
   onOpenSettings: () => void
+  onTvSettings: (tvId: string) => void
 }
 
-export function TvBoard({ state, now, displays, onOpenSettings }: Props) {
+export function TvBoard({ state, now, displays, onOpenSettings, onTvSettings }: Props) {
   if (state.tvs.length === 0) {
     return (
       <div className="empty-hint">
@@ -31,6 +32,7 @@ export function TvBoard({ state, now, displays, onOpenSettings }: Props) {
           now={now}
           display={assigned ? (assigned.get(tv.id) ?? null) : undefined}
           testMode={state.settings.testMode}
+          onSettings={() => onTvSettings(tv.id)}
         />
       ))}
     </div>

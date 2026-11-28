@@ -23,6 +23,9 @@ export type ChampionshipInput = TimerConfig & {
 
 export type PresetInput = Omit<Preset, 'id'>
 
+/** What 'Configurações' can change on every TV at once. */
+export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDeviceId' | 'rotation' | 'released'>>
+
 export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation'>>
 
 export type Command =
@@ -42,6 +45,7 @@ export type Command =
   | { type: 'tv/create'; name: string; display: DisplayRef | null }
   | { type: 'tv/update'; id: string; patch: TvPatch }
   | { type: 'tv/remove'; id: string }
+  | { type: 'tvs/updateAll'; patch: AllTvsPatch }
   | { type: 'tv/setLayout'; id: string; layout: TvLayout }
   | { type: 'tv/assignSlot'; tvId: string; slot: number; championshipId: string | null }
   | { type: 'settings/update'; patch: Partial<Settings> }
@@ -222,12 +226,27 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         rotation: 0,
         audioDeviceId: ''
       }
-      return { ...state, tvs: [...state.tvs, tv] }
+      const ignored = state.settings.ignoredDisplayIds
+      const settings = cmd.display && ignored.includes(cmd.display.id)
+        ? { ...state.settings, ignoredDisplayIds: ignored.filter((id) => id !== cmd.display!.id) }
+        : state.settings
+      return { ...state, tvs: [...state.tvs, tv], settings }
     }
     case 'tv/update':
       return mapTv(state, cmd.id, (tv) => ({ ...tv, ...cmd.patch }))
-    case 'tv/remove':
-      return state.tvs.some((t) => t.id === cmd.id) ? { ...state, tvs: state.tvs.filter((t) => t.id !== cmd.id) } : state
+    case 'tv/remove': {
+      const removed = state.tvs.find((t) => t.id === cmd.id)
+      if (!removed) return state
+      // Remember the screen, so the automatic 'one TV per screen' does not bring it back.
+      const ignored = state.settings.ignoredDisplayIds
+      const settings =
+        removed.display && !ignored.includes(removed.display.id)
+          ? { ...state.settings, ignoredDisplayIds: [...ignored, removed.display.id] }
+          : state.settings
+      return { ...state, tvs: state.tvs.filter((t) => t.id !== cmd.id), settings }
+    }
+    case 'tvs/updateAll':
+      return state.tvs.length ? { ...state, tvs: state.tvs.map((tv) => ({ ...tv, ...cmd.patch })) } : state
     case 'tv/setLayout':
       if (!isTvLayout(cmd.layout)) return state
       return mapTv(state, cmd.id, (tv) =>
