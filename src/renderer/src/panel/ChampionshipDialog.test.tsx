@@ -136,9 +136,9 @@ describe('tournament format', () => {
   test('the official formats of the chosen game are offered', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
     fill('Preset', magic().id)
-    expect(options()).toEqual(expect.arrayContaining(['Commander', 'Standard', 'Modern', 'Pauper']))
+    expect(options()).toEqual(expect.arrayContaining(['Commander', 'Standart', 'Modern', 'Pauper']))
     fill('Preset', pokemon().id)
-    expect(options()).toEqual(expect.arrayContaining(['Standard', 'Expanded']))
+    expect(options()).toEqual(expect.arrayContaining(['Standart', 'Expanded']))
     expect(options()).not.toContain('Commander')
   })
 
@@ -176,4 +176,14 @@ describe('tournament format', () => {
     render(<ChampionshipDialog mode={{ kind: 'edit', championship: c }} state={state} onClose={vi.fn()} />)
     expect(formatSelect()).toHaveValue('Liga de Sexta')
   })
+})
+
+test('the logo is not chosen when creating a championship: it comes from the preset', () => {
+  render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+  expect(screen.queryByLabelText('Logo do jogo')).not.toBeInTheDocument()
+  fill('Preset', pokemon().id)
+  fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
+  const cmd = dispatch.mock.calls[0]![0]
+  if (cmd.type !== 'championship/create') throw new Error('expected create')
+  expect(cmd.input.image).toBe('logo:pokemon')
 })

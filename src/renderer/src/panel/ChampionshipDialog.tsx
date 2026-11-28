@@ -14,7 +14,6 @@ import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { ColorPicker } from './ColorPicker'
 import { FormatPicker } from './FormatPicker'
-import { MediaPicker } from './MediaPicker'
 import { TimerConfigFields } from './TimerConfigFields'
 
 export type ChampionshipDialogMode = { kind: 'create' } | { kind: 'edit'; championship: Championship }
@@ -163,10 +162,8 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
             />
           </label>
         </div>
-        <div className="form-row">
-          <ColorPicker value={input.color} onChange={(color) => set({ color })} />
-          <MediaPicker value={input.image} onChange={(image) => set({ image })} />
-        </div>
+        {/* The game logo comes from the preset (set it in Presets). */}
+        <ColorPicker value={input.color} onChange={(color) => set({ color })} />
         <TimerConfigFields
           value={input}
           onChange={(config: TimerConfig) => {

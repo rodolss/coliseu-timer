@@ -3,16 +3,20 @@ import type { AppState } from './model'
 
 /**
  * Sanctioned tournament formats of each game (researched November 2026; publishers change them,
- * and any missing one can be created in the app).
+ * and any missing one can be created in the app), under the names players in the store use:
+ * the rotating constructed format is "Standart" (Magic Standard, Pokémon Standard, One Piece
+ * Standard, Riftbound Constructed, Lorcana Core Constructed); Booster Draft is "Draft".
+ * Flesh and Blood's Classic Constructed and Star Wars: Unlimited's Premier keep the names their
+ * players use.
  */
 export const OFFICIAL_FORMATS: Record<GameLogoId, string[]> = {
-  magic: ['Standard', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper', 'Commander', 'Booster Draft', 'Sealed', 'Pré-release'],
-  pokemon: ['Standard', 'Expanded', 'Limited (Pré-release)'],
-  'one-piece': ['Standard', 'Extra Regulation', 'Sealed'],
-  riftbound: ['Constructed', 'Sealed', 'Draft', '2v2'],
+  magic: ['Standart', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper', 'Commander', 'Draft', 'Sealed', 'Pré-release'],
+  pokemon: ['Standart', 'Expanded', 'Pré-release'],
+  'one-piece': ['Standart', 'Extra Regulation', 'Sealed'],
+  riftbound: ['Standart', 'Sealed', 'Draft', '2v2'],
   'yu-gi-oh': ['Advanced', 'Genesys', 'Traditional', 'Speed Duel', 'Sealed'],
-  lorcana: ['Core Constructed', 'Infinity Constructed', 'Sealed', 'Draft', 'Pack Rush'],
-  'flesh-and-blood': ['Classic Constructed', 'Silver Age', 'Living Legend', 'Blitz', 'Commoner', 'Booster Draft', 'Sealed', 'Ultimate Pit Fight'],
+  lorcana: ['Standart', 'Infinity', 'Sealed', 'Draft', 'Pack Rush'],
+  'flesh-and-blood': ['Classic Constructed', 'Silver Age', 'Living Legend', 'Blitz', 'Commoner', 'Draft', 'Sealed', 'Ultimate Pit Fight'],
   'star-wars-unlimited': ['Premier', 'Eternal', 'Twin Suns', 'Sealed', 'Draft']
 }
 
