@@ -1,0 +1,102 @@
+import { useState } from 'react'
+import type { Championship } from '@shared/model'
+import { dispatch } from '../api'
+import { ConfirmDialog } from '../components/Dialog'
+import { NextIcon, PauseIcon, PlayIcon } from '../components/icons'
+
+interface Props {
+  championship: Championship
+  compact?: boolean
+}
+
+const ADD_STEPS: [string, number][] = [
+  ['+30s', 30000],
+  ['+1min', 60000],
+  ['+5min', 300000]
+]
+
+export function TimerControls({ championship: c, compact = false }: Props) {
+  const [confirm, setConfirm] = useState<'reset' | 'next' | null>(null)
+  const running = c.timer.status === 'running'
+  const alarming = c.timer.status === 'finished' && !c.timer.acknowledged
+  const toggle = () => dispatch({ type: 'timer/toggle', id: c.id })
+
+  if (alarming) {
+    return (
+      <button type="button" className={`confirm-finish${compact ? ' confirm-finish--compact' : ''}`} onClick={() => dispatch({ type: 'timer/acknowledge', id: c.id })}>
+        <span>Tempo encerrado</span>
+        <strong>Confirmar término</strong>
+      </button>
+    )
+  }
+
+  if (compact) {
+    return (
+      <div className="timer-controls timer-controls--compact">
+        <button
+          type="button"
+          className="btn btn--sm btn--primary"
+          aria-label={`${running ? 'Pausar' : 'Iniciar'} ${c.name}`}
+          title={running ? 'Pausar' : 'Iniciar'}
+          onClick={toggle}
+        >
+          {running ? <PauseIcon /> : <PlayIcon />}
+        </button>
+        <button type="button" className="btn btn--sm" aria-label={`Adicionar 1 minuto a ${c.name}`} onClick={() => dispatch({ type: 'timer/add', id: c.id, ms: 60000 })}>
+          +1min
+        </button>
+      </div>
+    )
+  }
+
+  const reset = () => (running ? setConfirm('reset') : dispatch({ type: 'timer/reset', id: c.id }))
+  const next = () => (running ? setConfirm('next') : dispatch({ type: 'championship/nextRound', id: c.id }))
+
+  return (
+    <div className="timer-controls">
+      <button type="button" className="btn btn--primary timer-controls__main" onClick={toggle}>
+        {running ? <PauseIcon /> : <PlayIcon />}
+        {running ? 'Pausar' : 'Iniciar'}
+      </button>
+      {ADD_STEPS.map(([label, ms]) => (
+        <button key={label} type="button" className="btn" onClick={() => dispatch({ type: 'timer/add', id: c.id, ms })}>
+          {label}
+        </button>
+      ))}
+      <button type="button" className="btn" onClick={reset}>
+        Reiniciar
+      </button>
+      <button type="button" className="btn timer-controls__next" onClick={next}>
+        <NextIcon />
+        Próxima rodada
+      </button>
+
+      {confirm === 'reset' && (
+        <ConfirmDialog
+          title={`Reiniciar ${c.name}?`}
+          confirmLabel="Reiniciar timer"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            dispatch({ type: 'timer/reset', id: c.id })
+            setConfirm(null)
+          }}
+        >
+          O timer voltará para a duração configurada e ficará pronto para iniciar.
+        </ConfirmDialog>
+      )}
+      {confirm === 'next' && (
+        <ConfirmDialog
+          title={`Avançar ${c.name} para a rodada ${c.round + 1}?`}
+          confirmLabel="Avançar rodada"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            dispatch({ type: 'championship/nextRound', id: c.id })
+            setConfirm(null)
+          }}
+        >
+          O timer desta rodada ainda está correndo. Ele será zerado e ficará pronto para a próxima rodada.
+        </ConfirmDialog>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { isPauseAllActive } from '@shared/alarms'
+import { formatClock } from '@shared/format'
+import type { Championship } from '@shared/model'
+import { api, dispatch } from '../api'
+import { useAlarms } from '../audio/useAlarms'
+import { GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
+import { useAppState, useDisplays, useNow } from '../hooks'
+import { LOGO_SRC } from '../media'
+import { ChampionshipList } from '../panel/ChampionshipList'
+import { TvBoard } from '../panel/TvBoard'
+import '../styles/panel.css'
+
+export type PanelDialog =
+  | { kind: 'create' }
+  | { kind: 'edit'; id: string }
+  | { kind: 'presets' }
+  | { kind: 'settings' }
+  | null
+
+const NONE: Championship[] = []
+
+export function PanelView() {
+  const state = useAppState()
+  const now = useNow()
+  const displays = useDisplays()
+  const [dialog, setDialog] = useState<PanelDialog>(null)
+  const { blocked } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true)
+
+  if (!state) return <main className="panel panel--loading">Carregando…</main>
+
+  const anyRunning = state.championships.some((c) => c.timer.status === 'running')
+  const resumeMode = isPauseAllActive(state)
+
+  return (
+    <main className="panel">
+      <header className="panel__header">
+        <div className="brand">
+          <img className="brand__logo" src={LOGO_SRC} alt="ColiseuTCG" />
+          <div>
+            <p className="kicker">Painel de campeonato</p>
+            <h1 className="brand__title">ColiseuTCG Timer</h1>
+          </div>
+        </div>
+        <time className="panel__clock">{formatClock(now)}</time>
+        <nav className="panel__tools">
+          <button type="button" className="btn" onClick={() => api().identifyDisplays()}>
+            <MonitorIcon />
+            Identificar telas
+          </button>
+          <button type="button" className="btn" onClick={() => setDialog({ kind: 'presets' })}>
+            <StackIcon />
+            Presets
+          </button>
+          <button type="button" className="btn" onClick={() => setDialog({ kind: 'settings' })}>
+            <GearIcon />
+            Configurações
+          </button>
+          <button
+            type="button"
+            className={`btn pause-all${resumeMode ? ' pause-all--resume' : ''}`}
+            disabled={!resumeMode && !anyRunning}
+            onClick={() => dispatch({ type: resumeMode ? 'all/resume' : 'all/pause' })}
+          >
+            {resumeMode ? <PlayIcon /> : <PauseIcon />}
+            {resumeMode ? 'RETOMAR TUDO' : 'PAUSAR TUDO'}
+          </button>
+        </nav>
+      </header>
+
+      {blocked && (
+        <p className="banner" role="alert">
+          O som foi bloqueado. Clique na tela para liberar.
+        </p>
+      )}
+
+      <div className="panel__body">
+        <section className="panel__tvs" aria-label="TVs">
+          <TvBoard state={state} now={now} displays={displays} onOpenSettings={() => setDialog({ kind: 'settings' })} />
+        </section>
+        <ChampionshipList
+          state={state}
+          now={now}
+          onCreate={() => setDialog({ kind: 'create' })}
+          onEdit={(id) => setDialog({ kind: 'edit', id })}
+        />
+      </div>
+      <PanelDialogs dialog={dialog} onClose={() => setDialog(null)} />
+    </main>
+  )
+}
+
+/** Dialogs are filled in by the dialogs task; kept separate so the panel stays readable. */
+function PanelDialogs(_props: { dialog: PanelDialog; onClose: () => void }) {
+  return null
+}

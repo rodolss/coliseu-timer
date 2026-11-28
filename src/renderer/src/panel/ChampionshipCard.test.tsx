@@ -1,0 +1,134 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import type { Championship } from '@shared/model'
+import { startTimer, tickTimer } from '@shared/timer'
+import { installFakeApi, makeChampionship, makeState } from '../test-utils'
+import { ChampionshipCard } from './ChampionshipCard'
+
+let dispatch: ReturnType<typeof installFakeApi>['dispatch']
+beforeEach(() => {
+  dispatch = installFakeApi(makeState()).dispatch
+})
+
+const NOW = 1_000_000
+
+function renderCard(c: Championship, extra: { tvNames?: string[]; onEdit?: () => void } = {}) {
+  return render(<ChampionshipCard championship={c} now={NOW} tvNames={extra.tvNames ?? []} onEdit={extra.onEdit ?? vi.fn()} />)
+}
+
+const running = (c: Championship): Championship => ({ ...c, timer: startTimer(c.timer, NOW - 1000) })
+
+describe('ChampionshipCard', () => {
+  test('Iniciar toggles the timer', () => {
+    const c = makeChampionship()
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'timer/toggle', id: c.id })
+  })
+
+  test('a running timer shows Pausar', () => {
+    renderCard(running(makeChampionship()))
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+  })
+
+  test.each([
+    ['+30s', 30000],
+    ['+1min', 60000],
+    ['+5min', 300000]
+  ])('%s adds time', (label, ms) => {
+    const c = makeChampionship()
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: label }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'timer/add', id: c.id, ms })
+  })
+
+  test('a finished, unconfirmed timer offers Confirmar término', () => {
+    const base = makeChampionship({ overtimeEnabled: false })
+    const c = { ...base, timer: tickTimer(startTimer({ ...base.timer, overtimeEnabled: false }, 0), base.durationMs) }
+    expect(c.timer.status).toBe('finished')
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar término/ }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'timer/acknowledge', id: c.id })
+  })
+
+  test('Reiniciar asks for confirmation while running', () => {
+    const c = running(makeChampionship({ name: 'MAGIC' }))
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
+    expect(dispatch).not.toHaveBeenCalled()
+    const dialog = screen.getByRole('dialog', { name: 'Reiniciar MAGIC?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reiniciar timer' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'timer/reset', id: c.id })
+  })
+
+  test('Reiniciar on a paused timer resets right away', () => {
+    const c = makeChampionship()
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'timer/reset', id: c.id })
+  })
+
+  test('Próxima rodada asks for confirmation while running', () => {
+    const c = running(makeChampionship({ name: 'POKEMON', round: 2 }))
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
+    const dialog = screen.getByRole('dialog', { name: 'Avançar POKEMON para a rodada 3?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Avançar rodada' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
+  })
+
+  test('Próxima rodada goes straight on when the timer is not running', () => {
+    const c = makeChampionship()
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
+  })
+
+  test('Remover asks for confirmation', () => {
+    const c = makeChampionship({ name: 'ONE PIECE' })
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Remover ONE PIECE' }))
+    const dialog = screen.getByRole('dialog', { name: 'Remover ONE PIECE?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remover campeonato' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/remove', id: c.id })
+  })
+
+  test('cancelling a confirmation dispatches nothing', () => {
+    const c = makeChampionship({ name: 'ONE PIECE' })
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Remover ONE PIECE' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test('the name is edited in place: Enter saves, Esc cancels', () => {
+    const c = makeChampionship({ name: 'MAGIC' })
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Renomear MAGIC' }))
+    const input = screen.getByRole('textbox', { name: 'Nome do campeonato' })
+    fireEvent.change(input, { target: { value: 'MAGIC Modern' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: c.id, patch: { name: 'MAGIC Modern' } })
+
+    dispatch.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Renomear MAGIC' }))
+    const again = screen.getByRole('textbox', { name: 'Nome do campeonato' })
+    fireEvent.change(again, { target: { value: 'outro' } })
+    fireEvent.keyDown(again, { key: 'Escape' })
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  test('shows which TVs display it, and opens the editor', () => {
+    const onEdit = vi.fn()
+    renderCard(makeChampionship({ name: 'MAGIC' }), { tvNames: ['TV Entrada', 'TV Fundo'], onEdit })
+    expect(screen.getByText('TV Entrada · TV Fundo')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar MAGIC' }))
+    expect(onEdit).toHaveBeenCalled()
+  })
+
+  test('says when it is on no TV', () => {
+    renderCard(makeChampionship())
+    expect(screen.getByText('Fora das TVs')).toBeInTheDocument()
+  })
+})

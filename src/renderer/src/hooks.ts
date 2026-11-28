@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
 import { api } from './api'
 
@@ -27,4 +28,25 @@ export function useNow(intervalMs = 250): number {
     return () => window.clearInterval(id)
   }, [intervalMs])
   return now
+}
+
+/** Physical displays as the main process sees them, refreshed every few seconds. */
+export function useDisplays(intervalMs = 3000): DisplayInfo[] | null {
+  const [displays, setDisplays] = useState<DisplayInfo[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      void api()
+        .listDisplays()
+        .then((list) => {
+          if (alive) setDisplays(list)
+        })
+    load()
+    const id = window.setInterval(load, intervalMs)
+    return () => {
+      alive = false
+      window.clearInterval(id)
+    }
+  }, [intervalMs])
+  return displays
 }
