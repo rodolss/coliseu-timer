@@ -1,0 +1,274 @@
+import { beforeEach, describe, expect, test } from 'vitest'
+import { applyCommand, championshipInputFromPreset, type Command } from './commands'
+import type { AppState, NewId } from './model'
+import { defaultState } from './persistence'
+
+const NOW = 1_000_000
+let newId: NewId
+let base: AppState
+
+beforeEach(() => {
+  let n = 0
+  newId = () => `id${++n}`
+  base = defaultState(newId) // presets id1 (MAGIC), id2 (POKEMON), id3 (ONE PIECE)
+})
+
+function run(state: AppState, cmds: Command[], now = NOW): AppState {
+  return cmds.reduce((s, cmd) => applyCommand(s, cmd, now, newId), state)
+}
+
+const magic = () => base.presets[0]!
+
+function withChampionship(): AppState {
+  return run(base, [{ type: 'championship/create', input: championshipInputFromPreset(magic()) }])
+}
+
+function withTwoTvs(state: AppState): AppState {
+  return run(state, [
+    { type: 'tv/create', name: 'TV 1', display: null },
+    { type: 'tv/create', name: 'TV 2', display: null }
+  ])
+}
+
+describe('championships', () => {
+  test('create from a preset gives a ready timer at round 1', () => {
+    const s = withChampionship()
+    const c = s.championships[0]!
+    expect(c.name).toBe('MAGIC')
+    expect(c.presetId).toBe(magic().id)
+    expect(c.round).toBe(1)
+    expect(c.timer.status).toBe('ready')
+    expect(c.timer.remainingMs).toBe(3000000)
+    expect(c.timer.overtimeDurationMs).toBe(300000)
+  })
+
+  test('create with zero duration is rejected', () => {
+    const input = { ...championshipInputFromPreset(magic()), durationMs: 0 }
+    expect(applyCommand(base, { type: 'championship/create', input }, NOW, newId)).toBe(base)
+  })
+
+  test('create clamps volume to 0–1', () => {
+    const input = { ...championshipInputFromPreset(magic()), volume: 5 }
+    const s = run(base, [{ type: 'championship/create', input }])
+    expect(s.championships[0]!.volume).toBe(1)
+  })
+
+  test('update duration on a ready timer resets it to the new duration', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    const next = run(s, [{ type: 'championship/update', id, patch: { durationMs: 2400000 } }])
+    expect(next.championships[0]!.durationMs).toBe(2400000)
+    expect(next.championships[0]!.timer.remainingMs).toBe(2400000)
+  })
+
+  test('update duration on a running timer keeps the current countdown', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    const next = run(s, [
+      { type: 'timer/toggle', id },
+      { type: 'championship/update', id, patch: { durationMs: 2400000 } }
+    ])
+    const c = next.championships[0]!
+    expect(c.durationMs).toBe(2400000)
+    expect(c.timer.status).toBe('running')
+    expect(c.timer.endAt).toBe(NOW + 3000000)
+  })
+
+  test('update renames', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    expect(run(s, [{ type: 'championship/update', id, patch: { name: 'MAGIC Modern' } }]).championships[0]!.name).toBe(
+      'MAGIC Modern'
+    )
+  })
+
+  test('next round advances and restores the championship duration even after adding time', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    const next = run(s, [
+      { type: 'timer/toggle', id },
+      { type: 'timer/add', id, ms: 300000 },
+      { type: 'championship/nextRound', id }
+    ])
+    const c = next.championships[0]!
+    expect(c.round).toBe(2)
+    expect(c.timer.status).toBe('ready')
+    expect(c.timer.remainingMs).toBe(3000000)
+    expect(c.timer.configuredDurationMs).toBe(3000000)
+  })
+
+  test('reset restores the championship duration', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    const next = run(s, [
+      { type: 'timer/add', id, ms: 60000 },
+      { type: 'timer/reset', id }
+    ])
+    expect(next.championships[0]!.timer.remainingMs).toBe(3000000)
+  })
+
+  test('remove clears the championship from every TV slot', () => {
+    let s = withTwoTvs(withChampionship())
+    const id = s.championships[0]!.id
+    s = run(s, [
+      { type: 'tv/assignSlot', tvId: s.tvs[0]!.id, slot: 0, championshipId: id },
+      { type: 'tv/assignSlot', tvId: s.tvs[1]!.id, slot: 0, championshipId: id }
+    ])
+    expect(s.tvs.map((t) => t.slots)).toEqual([[id], [id]])
+    const next = run(s, [{ type: 'championship/remove', id }])
+    expect(next.championships).toEqual([])
+    expect(next.tvs.map((t) => t.slots)).toEqual([[null], [null]])
+  })
+
+  test('unknown ids leave the state untouched', () => {
+    const s = withChampionship()
+    for (const cmd of [
+      { type: 'timer/toggle', id: 'nope' },
+      { type: 'timer/add', id: 'nope', ms: 1000 },
+      { type: 'championship/remove', id: 'nope' },
+      { type: 'championship/nextRound', id: 'nope' }
+    ] as Command[]) {
+      expect(applyCommand(s, cmd, NOW, newId)).toBe(s)
+    }
+  })
+
+  test('acknowledge stops a finished timer from being unacknowledged', () => {
+    const input = { ...championshipInputFromPreset(magic()), durationMs: 1000, overtimeEnabled: false }
+    let s = run(base, [{ type: 'championship/create', input }])
+    const id = s.championships[0]!.id
+    s = run(s, [{ type: 'timer/toggle', id }], 0)
+    s = run(s, [{ type: 'timer/acknowledge', id }], 5000)
+    expect(s.championships[0]!.timer.status).toBe('finished')
+    expect(s.championships[0]!.timer.acknowledged).toBe(true)
+  })
+})
+
+describe('pause all', () => {
+  function twoChampionships(): AppState {
+    return run(base, [
+      { type: 'championship/create', input: championshipInputFromPreset(base.presets[0]!) },
+      { type: 'championship/create', input: championshipInputFromPreset(base.presets[1]!) }
+    ])
+  }
+
+  test('pauses only running timers and marks them', () => {
+    let s = twoChampionships()
+    const [a, b] = s.championships.map((c) => c.id)
+    s = run(s, [{ type: 'timer/toggle', id: a! }, { type: 'all/pause' }])
+    const [ca, cb] = s.championships
+    expect(ca!.timer.status).toBe('paused')
+    expect(ca!.pausedByPauseAll).toBe(true)
+    expect(cb!.timer.status).toBe('ready')
+    expect(cb!.pausedByPauseAll).toBe(false)
+    expect(b).toBeDefined()
+  })
+
+  test('resume restarts only the ones pause-all paused', () => {
+    let s = twoChampionships()
+    const [a, b] = s.championships.map((c) => c.id)
+    s = run(s, [
+      { type: 'timer/toggle', id: a! },
+      { type: 'timer/toggle', id: b! },
+      { type: 'timer/toggle', id: b! }, // b manually paused
+      { type: 'all/pause' },
+      { type: 'all/resume' }
+    ])
+    expect(s.championships[0]!.timer.status).toBe('running')
+    expect(s.championships[0]!.pausedByPauseAll).toBe(false)
+    expect(s.championships[1]!.timer.status).toBe('paused')
+  })
+
+  test('toggling a pause-all paused timer clears its mark', () => {
+    let s = twoChampionships()
+    const a = s.championships[0]!.id
+    s = run(s, [{ type: 'timer/toggle', id: a }, { type: 'all/pause' }, { type: 'timer/toggle', id: a }])
+    expect(s.championships[0]!.pausedByPauseAll).toBe(false)
+    expect(s.championships[0]!.timer.status).toBe('running')
+  })
+
+  test('pause all with nothing running is a no-op', () => {
+    const s = twoChampionships()
+    expect(applyCommand(s, { type: 'all/pause' }, NOW, newId)).toBe(s)
+  })
+})
+
+describe('tvs', () => {
+  test('create gives a single empty slot with alarm on', () => {
+    const s = run(base, [{ type: 'tv/create', name: 'TV Entrada', display: null }])
+    expect(s.tvs[0]).toEqual({
+      id: 'id4',
+      name: 'TV Entrada',
+      display: null,
+      layout: 1,
+      slots: [null],
+      message: '',
+      alarmOnTv: true,
+      audioDeviceId: ''
+    })
+  })
+
+  test('shrinking the layout trims the slots', () => {
+    let s = withTwoTvs(base)
+    const tvId = s.tvs[0]!.id
+    s = run(s, [{ type: 'tv/setLayout', id: tvId, layout: 4 }])
+    expect(s.tvs[0]!.slots).toHaveLength(4)
+    s = run(s, [{ type: 'tv/setLayout', id: tvId, layout: 2 }])
+    expect(s.tvs[0]!.slots).toEqual([null, null])
+  })
+
+  test('assigning an out-of-range slot or unknown championship is rejected', () => {
+    const s = withTwoTvs(withChampionship())
+    const tvId = s.tvs[0]!.id
+    expect(applyCommand(s, { type: 'tv/assignSlot', tvId, slot: 5, championshipId: s.championships[0]!.id }, NOW, newId)).toBe(s)
+    expect(applyCommand(s, { type: 'tv/assignSlot', tvId, slot: 0, championshipId: 'nope' }, NOW, newId)).toBe(s)
+  })
+
+  test('the same championship can fill two slots on one TV and be cleared', () => {
+    let s = withTwoTvs(withChampionship())
+    const tvId = s.tvs[0]!.id
+    const id = s.championships[0]!.id
+    s = run(s, [
+      { type: 'tv/setLayout', id: tvId, layout: 2 },
+      { type: 'tv/assignSlot', tvId, slot: 0, championshipId: id },
+      { type: 'tv/assignSlot', tvId, slot: 1, championshipId: id },
+      { type: 'tv/assignSlot', tvId, slot: 1, championshipId: null }
+    ])
+    expect(s.tvs[0]!.slots).toEqual([id, null])
+  })
+
+  test('update and remove', () => {
+    let s = withTwoTvs(base)
+    const tvId = s.tvs[0]!.id
+    s = run(s, [{ type: 'tv/update', id: tvId, patch: { name: 'TV Fundo', alarmOnTv: false, message: 'Boa sorte!' } }])
+    expect(s.tvs[0]).toMatchObject({ name: 'TV Fundo', alarmOnTv: false, message: 'Boa sorte!' })
+    s = run(s, [{ type: 'tv/remove', id: tvId }])
+    expect(s.tvs).toHaveLength(1)
+  })
+})
+
+describe('presets and settings', () => {
+  test('create, update and remove presets', () => {
+    let s = run(base, [{ type: 'preset/create', input: { ...magic(), name: 'LORCANA' } as never }])
+    const created = s.presets[3]!
+    expect(created.name).toBe('LORCANA')
+    expect(created.id).not.toBe(magic().id)
+    s = run(s, [{ type: 'preset/update', id: created.id, patch: { durationMs: 1800000 } }])
+    expect(s.presets[3]!.durationMs).toBe(1800000)
+  })
+
+  test('removing a preset detaches championships made from it', () => {
+    let s = withChampionship()
+    s = run(s, [{ type: 'preset/remove', id: magic().id }])
+    expect(s.presets.map((p) => p.name)).toEqual(['POKEMON', 'ONE PIECE'])
+    expect(s.championships[0]!.presetId).toBeNull()
+  })
+
+  test('preset update with invalid duration is rejected', () => {
+    expect(applyCommand(base, { type: 'preset/update', id: magic().id, patch: { durationMs: -1 } }, NOW, newId)).toBe(base)
+  })
+
+  test('settings update merges', () => {
+    const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true })
+  })
+})

@@ -1,0 +1,241 @@
+import { isTvLayout, resizeSlots } from './layout'
+import type { AppState, Championship, DisplayRef, NewId, Preset, Settings, TimerConfig, Tv, TvLayout } from './model'
+import { DEFAULT_COLOR, isHexColor } from './palette'
+import {
+  acknowledgeTimer,
+  addTime,
+  createTimer,
+  pauseTimer,
+  resetTimer,
+  startTimer,
+  tickTimer,
+  toggleTimer
+} from './timer'
+import { tickState } from './tick'
+
+export type ChampionshipInput = TimerConfig & {
+  presetId: string | null
+  name: string
+  color: string
+  image: string | null
+  round: number
+}
+
+export type PresetInput = Omit<Preset, 'id'>
+
+export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId'>>
+
+export type Command =
+  | { type: 'championship/create'; input: ChampionshipInput }
+  | { type: 'championship/update'; id: string; patch: Partial<ChampionshipInput> }
+  | { type: 'championship/remove'; id: string }
+  | { type: 'championship/nextRound'; id: string }
+  | { type: 'timer/toggle'; id: string }
+  | { type: 'timer/add'; id: string; ms: number }
+  | { type: 'timer/reset'; id: string }
+  | { type: 'timer/acknowledge'; id: string }
+  | { type: 'all/pause' }
+  | { type: 'all/resume' }
+  | { type: 'preset/create'; input: PresetInput }
+  | { type: 'preset/update'; id: string; patch: Partial<PresetInput> }
+  | { type: 'preset/remove'; id: string }
+  | { type: 'tv/create'; name: string; display: DisplayRef | null }
+  | { type: 'tv/update'; id: string; patch: TvPatch }
+  | { type: 'tv/remove'; id: string }
+  | { type: 'tv/setLayout'; id: string; layout: TvLayout }
+  | { type: 'tv/assignSlot'; tvId: string; slot: number; championshipId: string | null }
+  | { type: 'settings/update'; patch: Partial<Settings> }
+
+export function championshipInputFromPreset(p: Preset): ChampionshipInput {
+  return {
+    presetId: p.id,
+    name: p.name,
+    color: p.color,
+    image: p.image,
+    round: 1,
+    durationMs: p.durationMs,
+    overtimeEnabled: p.overtimeEnabled,
+    overtimeDurationMs: p.overtimeDurationMs,
+    totalRounds: p.totalRounds,
+    endMessage: p.endMessage,
+    sound: p.sound,
+    volume: p.volume
+  }
+}
+
+/** Normalizes the shared timer settings; null when the duration is unusable. */
+function sanitizeConfig<T extends TimerConfig & { color: string }>(value: T): T | null {
+  if (!Number.isFinite(value.durationMs) || value.durationMs <= 0) return null
+  return {
+    ...value,
+    durationMs: Math.floor(value.durationMs),
+    overtimeDurationMs: Math.max(0, Math.floor(value.overtimeDurationMs)),
+    totalRounds: Math.max(1, Math.floor(value.totalRounds) || 1),
+    volume: Math.min(1, Math.max(0, value.volume)),
+    color: isHexColor(value.color) ? value.color : DEFAULT_COLOR
+  }
+}
+
+function replaceById<T extends { id: string }>(list: T[], id: string, fn: (item: T) => T | null): T[] | null {
+  const index = list.findIndex((item) => item.id === id)
+  if (index < 0) return null
+  const updated = fn(list[index]!)
+  if (updated === null || updated === list[index]) return null
+  const copy = list.slice()
+  copy[index] = updated
+  return copy
+}
+
+function mapChampionship(state: AppState, id: string, fn: (c: Championship) => Championship | null): AppState {
+  const championships = replaceById(state.championships, id, fn)
+  return championships ? { ...state, championships } : state
+}
+
+function mapTv(state: AppState, id: string, fn: (t: Tv) => Tv | null): AppState {
+  const tvs = replaceById(state.tvs, id, fn)
+  return tvs ? { ...state, tvs } : state
+}
+
+function updateChampionship(c: Championship, patch: Partial<ChampionshipInput>, now: number): Championship | null {
+  const merged = sanitizeConfig({ ...c, ...patch })
+  if (!merged) return null
+  const round = Math.max(1, Math.floor(merged.round) || 1)
+  let timer = { ...c.timer, overtimeEnabled: merged.overtimeEnabled, overtimeDurationMs: merged.overtimeDurationMs }
+  if (timer.status === 'ready' && merged.durationMs !== c.durationMs) timer = resetTimer(timer, merged.durationMs)
+  return { ...merged, round, timer: tickTimer(timer, now) }
+}
+
+/**
+ * Applies one operator command. Timers are first brought up to `now`, so a command
+ * never acts on a timer that has already expired but not yet been ticked.
+ * Invalid commands return the (ticked) state unchanged.
+ */
+export function applyCommand(state: AppState, cmd: Command, now: number, newId: NewId): AppState {
+  return reduce(tickState(state, now), cmd, now, newId)
+}
+
+function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppState {
+  switch (cmd.type) {
+    case 'championship/create': {
+      const input = sanitizeConfig(cmd.input)
+      if (!input) return state
+      const championship: Championship = {
+        ...input,
+        id: newId(),
+        round: Math.max(1, Math.floor(input.round) || 1),
+        timer: createTimer(input.durationMs, input),
+        pausedByPauseAll: false
+      }
+      return { ...state, championships: [...state.championships, championship] }
+    }
+    case 'championship/update':
+      return mapChampionship(state, cmd.id, (c) => updateChampionship(c, cmd.patch, now))
+    case 'championship/remove': {
+      if (!state.championships.some((c) => c.id === cmd.id)) return state
+      return {
+        ...state,
+        championships: state.championships.filter((c) => c.id !== cmd.id),
+        tvs: state.tvs.map((tv) =>
+          tv.slots.includes(cmd.id) ? { ...tv, slots: tv.slots.map((s) => (s === cmd.id ? null : s)) } : tv
+        )
+      }
+    }
+    case 'championship/nextRound':
+      return mapChampionship(state, cmd.id, (c) => ({
+        ...c,
+        round: c.round + 1,
+        timer: resetTimer(c.timer, c.durationMs),
+        pausedByPauseAll: false
+      }))
+    case 'timer/toggle':
+      return mapChampionship(state, cmd.id, (c) => ({ ...c, timer: toggleTimer(c.timer, now), pausedByPauseAll: false }))
+    case 'timer/add':
+      return mapChampionship(state, cmd.id, (c) => {
+        const timer = addTime(c.timer, cmd.ms, now)
+        return timer === c.timer ? null : { ...c, timer }
+      })
+    case 'timer/reset':
+      return mapChampionship(state, cmd.id, (c) => ({
+        ...c,
+        timer: resetTimer(c.timer, c.durationMs),
+        pausedByPauseAll: false
+      }))
+    case 'timer/acknowledge':
+      return mapChampionship(state, cmd.id, (c) => {
+        const timer = acknowledgeTimer(c.timer)
+        return timer === c.timer ? null : { ...c, timer }
+      })
+    case 'all/pause': {
+      if (!state.championships.some((c) => c.timer.status === 'running')) return state
+      return {
+        ...state,
+        championships: state.championships.map((c) => {
+          if (c.timer.status !== 'running') return c
+          const timer = pauseTimer(c.timer, now)
+          return { ...c, timer, pausedByPauseAll: timer.status === 'paused' }
+        })
+      }
+    }
+    case 'all/resume': {
+      if (!state.championships.some((c) => c.pausedByPauseAll)) return state
+      return {
+        ...state,
+        championships: state.championships.map((c) =>
+          c.pausedByPauseAll ? { ...c, timer: startTimer(c.timer, now), pausedByPauseAll: false } : c
+        )
+      }
+    }
+    case 'preset/create': {
+      const input = sanitizeConfig(cmd.input)
+      if (!input) return state
+      return { ...state, presets: [...state.presets, { ...input, id: newId() }] }
+    }
+    case 'preset/update': {
+      const presets = replaceById(state.presets, cmd.id, (p) => sanitizeConfig({ ...p, ...cmd.patch, id: p.id }))
+      return presets ? { ...state, presets } : state
+    }
+    case 'preset/remove': {
+      if (!state.presets.some((p) => p.id === cmd.id)) return state
+      return {
+        ...state,
+        presets: state.presets.filter((p) => p.id !== cmd.id),
+        championships: state.championships.map((c) => (c.presetId === cmd.id ? { ...c, presetId: null } : c))
+      }
+    }
+    case 'tv/create': {
+      const tv: Tv = {
+        id: newId(),
+        name: cmd.name,
+        display: cmd.display,
+        layout: 1,
+        slots: [null],
+        message: '',
+        alarmOnTv: true,
+        audioDeviceId: ''
+      }
+      return { ...state, tvs: [...state.tvs, tv] }
+    }
+    case 'tv/update':
+      return mapTv(state, cmd.id, (tv) => ({ ...tv, ...cmd.patch }))
+    case 'tv/remove':
+      return state.tvs.some((t) => t.id === cmd.id) ? { ...state, tvs: state.tvs.filter((t) => t.id !== cmd.id) } : state
+    case 'tv/setLayout':
+      if (!isTvLayout(cmd.layout)) return state
+      return mapTv(state, cmd.id, (tv) =>
+        tv.layout === cmd.layout ? null : { ...tv, layout: cmd.layout, slots: resizeSlots(tv.slots, cmd.layout) }
+      )
+    case 'tv/assignSlot': {
+      const { championshipId, slot } = cmd
+      if (championshipId !== null && !state.championships.some((c) => c.id === championshipId)) return state
+      return mapTv(state, cmd.tvId, (tv) => {
+        if (!Number.isInteger(slot) || slot < 0 || slot >= tv.layout) return null
+        if (tv.slots[slot] === championshipId) return null
+        const slots = tv.slots.slice()
+        slots[slot] = championshipId
+        return { ...tv, slots }
+      })
+    }
+    case 'settings/update':
+      return { ...state, settings: { ...state.settings, ...cmd.patch } }
+  }
+}
