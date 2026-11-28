@@ -1,0 +1,69 @@
+import { describe, expect, test } from 'vitest'
+import { formatClock, formatTime, progressPercent, roundLabel, statusLabel } from './format'
+import { addTime, createTimer, pauseTimer, startTimer, tickTimer } from './timer'
+
+const ot = { overtimeEnabled: true, overtimeDurationMs: 300000 }
+
+describe('formatTime', () => {
+  test.each([
+    [3000000, '50:00'],
+    [-299500, '-05:00'],
+    [-500, '-00:01'],
+    [0, '00:00'],
+    [3723000, '01:02:03'],
+    [59001, '01:00']
+  ])('%d ms → %s', (ms, text) => {
+    expect(formatTime(ms)).toBe(text)
+  })
+})
+
+describe('roundLabel', () => {
+  test('shows the total while within it', () => {
+    expect(roundLabel(3, 5)).toBe('RODADA 3 DE 5')
+  })
+  test('drops the total past it', () => {
+    expect(roundLabel(6, 5)).toBe('RODADA 6')
+  })
+})
+
+describe('statusLabel', () => {
+  const now = 0
+  test('ready', () => expect(statusLabel(createTimer(1000, ot), now)).toBe('Pronto'))
+  test('running', () => expect(statusLabel(startTimer(createTimer(60000, ot), 0), 1000)).toBe('Em andamento'))
+  test('paused', () => expect(statusLabel(pauseTimer(startTimer(createTimer(60000, ot), 0), 1000), 1000)).toBe('Pausado'))
+  test('running in overtime', () => {
+    const t = startTimer(createTimer(1000, ot), 0)
+    expect(statusLabel(t, 5000)).toBe('Tempo extra')
+  })
+  test('paused in overtime', () => {
+    const t = pauseTimer(startTimer(createTimer(1000, ot), 0), 5000)
+    expect(statusLabel(t, 5000)).toBe('Tempo extra (pausado)')
+  })
+  test('finished, acknowledged or not', () => {
+    const finished = tickTimer(startTimer(createTimer(1000, ot), 0), 400000)
+    expect(statusLabel(finished, 400000)).toBe('Tempo encerrado')
+    expect(statusLabel({ ...finished, acknowledged: true }, 400000)).toBe('Tempo encerrado')
+  })
+})
+
+describe('progressPercent', () => {
+  test('ready is full', () => expect(progressPercent(createTimer(60000, ot), 0)).toBe(100))
+  test('halfway while running', () => {
+    expect(progressPercent(startTimer(createTimer(60000, ot), 0), 30000)).toBe(50)
+  })
+  test('overtime shows the fraction of the limit consumed', () => {
+    expect(progressPercent(startTimer(createTimer(1000, ot), 0), 1000 + 150000)).toBe(50)
+  })
+  test('zero duration is empty', () => {
+    expect(progressPercent(createTimer(0, ot), 0)).toBe(0)
+  })
+  test('never exceeds 100 after adding time', () => {
+    expect(progressPercent(addTime(createTimer(60000, ot), 60000, 0), 0)).toBe(100)
+  })
+})
+
+describe('formatClock', () => {
+  test('formats local hours and minutes', () => {
+    expect(formatClock(new Date(2026, 10, 28, 9, 5).getTime())).toBe('09:05')
+  })
+})

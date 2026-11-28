@@ -1,0 +1,38 @@
+import { remainingAt, type TimerState } from './timer'
+
+const pad = (n: number): string => String(n).padStart(2, '0')
+
+export function formatTime(ms: number): string {
+  const totalSeconds = Math.ceil(Math.abs(ms) / 1000)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  const body = hours > 0 ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
+  return ms < 0 && totalSeconds > 0 ? `-${body}` : body
+}
+
+export function formatClock(epochMs: number): string {
+  const d = new Date(epochMs)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+export function roundLabel(round: number, total: number): string {
+  return round <= total ? `RODADA ${round} DE ${total}` : `RODADA ${round}`
+}
+
+export function statusLabel(t: TimerState, now: number): string {
+  if (t.status === 'finished') return 'Tempo encerrado'
+  if (remainingAt(t, now) < 0) return t.status === 'paused' ? 'Tempo extra (pausado)' : 'Tempo extra'
+  if (t.status === 'running') return 'Em andamento'
+  if (t.status === 'paused') return 'Pausado'
+  return 'Pronto'
+}
+
+export function progressPercent(t: TimerState, now: number): number {
+  if (t.configuredDurationMs === 0) return 0
+  const remaining = remainingAt(t, now)
+  if (remaining < 0) {
+    return t.overtimeDurationMs > 0 ? Math.min(100, (Math.abs(remaining) / t.overtimeDurationMs) * 100) : 100
+  }
+  return Math.max(0, Math.min(100, (remaining / t.configuredDurationMs) * 100))
+}
