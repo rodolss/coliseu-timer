@@ -27,7 +27,10 @@ campeonato pode aparecer em várias TVs ao mesmo tempo, sempre sincronizado.
 2. Clique em **Identificar telas**. Um número grande aparece em cada tela por alguns segundos.
 3. Em **Configurações**:
    - dê um nome a cada TV (ex.: “TV Entrada”) e confira a **Tela da TV**;
-   - em **Saída de som da TV**, escolha a saída HDMI daquela TV para o alarme tocar nela;
+   - em **Saída de som do notebook**, escolha os alto-falantes do notebook (ou a caixa do balcão);
+   - em **Saída de som da TV**, escolha a saída HDMI daquela TV para o alarme tocar nela. Cada saída
+     toca cada alarme uma vez só: se uma TV ficar na mesma saída do notebook, o alarme toca só pelo
+     notebook, sem eco;
    - **Iniciar com o Windows** vem ligado: o programa abre sozinho quando o notebook liga.
 
 ## No dia a dia

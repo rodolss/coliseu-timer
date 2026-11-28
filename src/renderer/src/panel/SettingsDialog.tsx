@@ -10,11 +10,12 @@ import type { AppState, Tv } from '@shared/model'
 import { api, dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { TrashIcon } from '../components/icons'
-import { useAudioOutputs, useDisplays } from '../hooks'
+import { useAudioOutputs, useDeviceKey, useDisplays } from '../hooks'
 
 export function SettingsDialog({ state, onClose }: { state: AppState; onClose: () => void }) {
   const displays = useDisplays()
   const outputs = useAudioOutputs()
+  const deviceKey = useDeviceKey()
   const taskbarOnTv = !state.settings.testMode && (displays ?? []).some((d) => !d.primary && d.taskbar)
   const assigned = displays ? assignDisplays(state.tvs, displays) : null
   const owners = new Map<number, Tv>()
@@ -66,6 +67,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
               matched={assigned?.get(tv.id) ?? null}
               owners={owners}
               outputs={outputs}
+              sharesNotebookOutput={deviceKey(tv.audioDeviceId) === deviceKey(state.settings.panelAudioDeviceId)}
             />
           ))}
         </div>
@@ -119,9 +121,11 @@ interface RowProps {
   /** Which TV holds each screen. */
   owners: Map<number, Tv>
   outputs: MediaDeviceInfo[]
+  /** The TV would play on the notebook's output, where the panel already plays every alarm. */
+  sharesNotebookOutput: boolean
 }
 
-function TvSettingsRow({ tv, displays, matched, owners, outputs }: RowProps) {
+function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookOutput }: RowProps) {
   const [name, setName] = useState(tv.name)
   const [removing, setRemoving] = useState(false)
   useEffect(() => setName(tv.name), [tv.name])
@@ -194,6 +198,11 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs }: RowProps) {
           <TrashIcon />
         </button>
       </div>
+      {tv.alarmOnTv && sharesNotebookOutput && (
+        <p className="settings-tv__hint">
+          Mesma saída do notebook: o alarme toca uma vez só, pelo notebook. Para tocar nesta TV, escolha a saída HDMI dela.
+        </p>
+      )}
       {removing && (
         <ConfirmDialog
           title={`Remover ${tv.name}?`}

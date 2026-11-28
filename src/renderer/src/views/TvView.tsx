@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react'
+import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
-import { useAppState, useNow } from '../hooks'
+import { useAppState, useDeviceKey, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
 import '../styles/tv.css'
 import { TvSlot } from './TvSlot'
@@ -46,8 +47,11 @@ export function TvView({ tvId }: { tvId: string }) {
   const state = useAppState()
   const now = useNow()
   const tv = state?.tvs.find((t) => t.id === tvId)
-  const onScreen = tv && state ? state.championships.filter((c) => tv.slots.includes(c.id)) : NONE
-  useAlarms(onScreen, now, tv?.audioDeviceId ?? '', tv?.alarmOnTv ?? false)
+  const deviceKey = useDeviceKey()
+  // Only the alarms no other output already plays (the panel, or an earlier TV on this output).
+  const audible = state && tv ? tvAlarmIds(state, tv.id, deviceKey) : null
+  const toSound = audible?.size ? state!.championships.filter((c) => audible.has(c.id)) : NONE
+  useAlarms(toSound, now, tv?.audioDeviceId ?? '', true)
   if (!state || !tv) return <main className="tv tv--blank" />
   return <TvScreen tv={tv} championships={state.championships} now={now} />
 }

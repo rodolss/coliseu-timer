@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
 import { api } from './api'
+import { makeDeviceKey } from './audio/devices'
 
 export function useAppState(): AppState | null {
   const [state, setState] = useState<AppState | null>(null)
@@ -51,8 +52,8 @@ export function useDisplays(intervalMs = 3000): DisplayInfo[] | null {
   return displays
 }
 
-/** Audio outputs (speakers, HDMI TVs…) without Windows' "default" pseudo-entries. */
-export function useAudioOutputs(): MediaDeviceInfo[] {
+/** Every audio output Windows reports, including its "default"/"communications" pseudo-entries. */
+function useRawAudioOutputs(): MediaDeviceInfo[] {
   const [outputs, setOutputs] = useState<MediaDeviceInfo[]>([])
   useEffect(() => {
     const md = navigator.mediaDevices
@@ -60,10 +61,7 @@ export function useAudioOutputs(): MediaDeviceInfo[] {
     let alive = true
     const load = () =>
       void md.enumerateDevices().then((devices) => {
-        if (!alive) return
-        setOutputs(
-          devices.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications')
-        )
+        if (alive) setOutputs(devices.filter((d) => d.kind === 'audiooutput'))
       })
     load()
     md.addEventListener?.('devicechange', load)
@@ -73,4 +71,16 @@ export function useAudioOutputs(): MediaDeviceInfo[] {
     }
   }, [])
   return outputs
+}
+
+/** Audio outputs (speakers, HDMI TVs…) without Windows' "default" pseudo-entries. */
+export function useAudioOutputs(): MediaDeviceInfo[] {
+  const outputs = useRawAudioOutputs()
+  return useMemo(() => outputs.filter((d) => d.deviceId !== 'default' && d.deviceId !== 'communications'), [outputs])
+}
+
+/** Maps an output id to the real device behind it (see makeDeviceKey). */
+export function useDeviceKey(): (id: string) => string {
+  const outputs = useRawAudioOutputs()
+  return useMemo(() => makeDeviceKey(outputs), [outputs])
 }

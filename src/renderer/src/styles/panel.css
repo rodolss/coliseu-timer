@@ -854,3 +854,10 @@
   margin: 0;
   line-height: 1.4;
 }
+
+.settings-tv__hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--steel);
+  font-size: 0.75rem;
+}

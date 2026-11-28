@@ -95,3 +95,10 @@ test('a screen already used by another TV is marked in the list', async () => {
   expect(await within(selects[1]!).findByRole('option', { name: 'Tela 2 — SAMSUNG (1920×1080) — em uso: TV Entrada' })).toBeInTheDocument()
   expect(within(selects[0]!).getByRole('option', { name: 'Tela 2 — SAMSUNG (1920×1080)' })).toBeInTheDocument()
 })
+
+test('explains that a TV on the notebook output does not repeat the alarm', () => {
+  const s = makeState({ tvs: [makeTv({ name: 'TV Entrada', audioDeviceId: '' })] })
+  installFakeApi(s)
+  render(<SettingsDialog state={s} onClose={vi.fn()} />)
+  expect(screen.getByText(/Mesma saída do notebook/)).toBeInTheDocument()
+})
