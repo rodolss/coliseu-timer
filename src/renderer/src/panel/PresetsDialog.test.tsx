@@ -79,7 +79,7 @@ test('a preset sets the messages and how many times the alarm plays', () => {
 test('without overtime the preset edits the message shown when time is up, and has no end-of-overtime settings', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: '+ Novo preset' }))
-  fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
+  fireEvent.click(screen.getByLabelText('Limitar tempo extra'))
   expect(screen.getByLabelText('Mensagem ao zerar o tempo')).toHaveValue('REPORTEM OS RESULTADOS')
   expect(screen.queryByLabelText('Mensagem ao fim do tempo')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Toques ao fim do tempo extra')).not.toBeInTheDocument()

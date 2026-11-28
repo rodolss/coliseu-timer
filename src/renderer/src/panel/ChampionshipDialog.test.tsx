@@ -75,7 +75,7 @@ describe('ChampionshipDialog — create', () => {
 
   test('the overtime limit can be turned off', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
+    fireEvent.click(screen.getByLabelText('Limitar tempo extra'))
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
     const cmd = dispatch.mock.calls[0]![0]
     if (cmd.type !== 'championship/create') throw new Error('expected create')
@@ -97,7 +97,7 @@ describe('ChampionshipDialog — edit', () => {
 
 test('without overtime the form still explains the wait for results', () => {
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
+  fireEvent.click(screen.getByLabelText('Limitar tempo extra'))
   expect(screen.getByText(/o relógio continua contando/)).toBeInTheDocument()
 })
 

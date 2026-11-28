@@ -91,7 +91,7 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '', gameS
         <legend>Tempo extra</legend>
         <label className="check">
           <input type="checkbox" checked={value.overtimeEnabled} onChange={(e) => set({ overtimeEnabled: e.target.checked })} />
-          Permitir tempo extra negativo (Overtime)
+          Limitar tempo extra
         </label>
         {value.overtimeEnabled && (
           <div className="overtime-row">
@@ -122,7 +122,7 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '', gameS
         )}
         {!value.overtimeEnabled && (
           <p className="field-hint">
-            Sem tempo extra: ao zerar, o relógio continua contando (negativo), a TV pisca pedindo os resultados e só para quando
+            Sem limite: ao zerar, o relógio continua contando (negativo), a TV pisca pedindo os resultados e só para quando
             você clicar em “Próxima rodada”.
           </p>
         )}
