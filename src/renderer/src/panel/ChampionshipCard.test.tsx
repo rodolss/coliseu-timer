@@ -174,7 +174,7 @@ describe('print on the TV', () => {
     const c = makeChampionship({ name: 'MAGIC', snapshot: 'print-1.png' })
     renderCard(c)
     expect(screen.getByRole('button', { name: 'Trocar Conteúdo' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Tirar print da TV' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setSnapshot', id: c.id, file: null })
   })
 })

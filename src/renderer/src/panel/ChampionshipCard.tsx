@@ -112,8 +112,8 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
             <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
               Trocar Conteúdo
             </button>
-            <button type="button" className="btn btn--sm btn--ghost" onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}>
-              Tirar print da TV
+            <button type="button" className="btn btn--sm btn--soft-danger" title="Tirar o conteúdo da TV" onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}>
+              Remover
             </button>
           </>
         ) : (
