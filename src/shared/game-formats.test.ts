@@ -69,3 +69,7 @@ test('formats use the names players use: rotating constructed is "Standart"', ()
     expect(all).not.toContain(name)
   }
 })
+
+test('every game offers its sealed pre-release', () => {
+  for (const formats of Object.values(OFFICIAL_FORMATS)) expect(formats).toContain('Pré-release')
+})

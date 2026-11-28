@@ -12,12 +12,12 @@ import type { AppState } from './model'
 export const OFFICIAL_FORMATS: Record<GameLogoId, string[]> = {
   magic: ['Standart', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper', 'Commander', 'Draft', 'Sealed', 'Pré-release'],
   pokemon: ['Standart', 'Expanded', 'Pré-release'],
-  'one-piece': ['Standart', 'Extra Regulation', 'Sealed'],
-  riftbound: ['Standart', 'Sealed', 'Draft', '2v2'],
-  'yu-gi-oh': ['Advanced', 'Genesys', 'Traditional', 'Speed Duel', 'Sealed'],
-  lorcana: ['Standart', 'Infinity', 'Sealed', 'Draft', 'Pack Rush'],
-  'flesh-and-blood': ['Classic Constructed', 'Silver Age', 'Living Legend', 'Blitz', 'Commoner', 'Draft', 'Sealed', 'Ultimate Pit Fight'],
-  'star-wars-unlimited': ['Premier', 'Eternal', 'Twin Suns', 'Sealed', 'Draft']
+  'one-piece': ['Standart', 'Extra Regulation', 'Sealed', 'Pré-release'],
+  riftbound: ['Standart', 'Sealed', 'Draft', '2v2', 'Pré-release'],
+  'yu-gi-oh': ['Advanced', 'Genesys', 'Traditional', 'Speed Duel', 'Sealed', 'Pré-release'],
+  lorcana: ['Standart', 'Infinity', 'Sealed', 'Draft', 'Pack Rush', 'Pré-release'],
+  'flesh-and-blood': ['Classic Constructed', 'Silver Age', 'Living Legend', 'Blitz', 'Commoner', 'Draft', 'Sealed', 'Ultimate Pit Fight', 'Pré-release'],
+  'star-wars-unlimited': ['Premier', 'Eternal', 'Twin Suns', 'Sealed', 'Draft', 'Pré-release']
 }
 
 /** Where formats you create are kept for presets that are not one of the shipped games. */
