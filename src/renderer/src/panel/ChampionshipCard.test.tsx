@@ -163,10 +163,10 @@ test('Próxima rodada goes straight on while waiting for results (no overtime, p
 })
 
 describe('print on the TV', () => {
-  test('Mostrar print na TV opens the window list', async () => {
+  test('Compartilhar Conteúdo opens the window list', async () => {
     const c = makeChampionship({ name: 'MAGIC' })
     renderCard(c)
-    fireEvent.click(screen.getByRole('button', { name: 'Mostrar print na TV' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Conteúdo' }))
     expect(await screen.findByRole('dialog', { name: 'Print para MAGIC' })).toBeInTheDocument()
   })
 

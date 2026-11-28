@@ -118,7 +118,7 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
           </>
         ) : (
           <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
-            Mostrar print na TV
+            Compartilhar Conteúdo
           </button>
         )}
       </div>
