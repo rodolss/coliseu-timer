@@ -35,6 +35,9 @@ export function TvCard({ tv, championships, now, display, testMode = false }: Pr
   const portrait = !testMode && !!display && display.bounds.height > display.bounds.width
   const { cols, rows } = layoutGrid(tv.layout)
   const status = displayStatus(display, testMode)
+  // The window covers its screen only when it is fullscreen on a TV screen of its own.
+  const fullscreen = !testMode && !!display && !display.primary
+  const setReleased = (released: boolean) => dispatch({ type: 'tv/update', id: tv.id, patch: { released } })
 
   const saveMessage = () => {
     if (message !== tv.message) dispatch({ type: 'tv/update', id: tv.id, patch: { message } })
@@ -63,6 +66,24 @@ export function TvCard({ tv, championships, now, display, testMode = false }: Pr
           ))}
         </div>
       </header>
+
+      {fullscreen && (
+        <div className={`release-bar${tv.released ? ' release-bar--released' : ''}`}>
+          <span>
+            {tv.released
+              ? 'Tela liberada: outras janelas podem ficar na frente do timer'
+              : 'Timer sempre por cima nesta tela'}
+          </span>
+          <button
+            type="button"
+            className={tv.released ? 'btn btn--sm btn--primary' : 'btn btn--sm'}
+            title={tv.released ? 'Voltar a deixar o timer por cima de tudo nesta tela' : 'Deixar outras janelas ficarem na frente do timer'}
+            onClick={() => setReleased(!tv.released)}
+          >
+            {tv.released ? 'Manter por cima' : 'Liberar tela'}
+          </button>
+        </div>
+      )}
 
       <div
         className={`mini-screen${portrait ? ' mini-screen--portrait' : ''}`}

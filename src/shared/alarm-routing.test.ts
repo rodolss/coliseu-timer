@@ -7,7 +7,7 @@ let n = 0
 const base = defaultState(() => `p${++n}`)
 
 function tv(id: string, slots: (string | null)[], audioDeviceId: string, alarmOnTv = true): Tv {
-  return { id, name: id, display: null, layout: slots.length as 1, slots, message: '', alarmOnTv, audioDeviceId }
+  return { id, name: id, display: null, layout: slots.length as 1, slots, message: '', alarmOnTv, audioDeviceId, released: false }
 }
 
 function state(tvs: Tv[], panelAudioDeviceId = ''): AppState {

@@ -52,6 +52,8 @@ export interface Tv {
   slots: (string | null)[]
   message: string
   alarmOnTv: boolean
+  /** The operator freed this TV's screen: its window no longer stays above other windows. Reset on restart. */
+  released: boolean
   /** '' = Windows default output */
   audioDeviceId: string
 }

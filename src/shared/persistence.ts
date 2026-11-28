@@ -144,6 +144,8 @@ function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
     slots: resizeSlots(slots, layout),
     message: strOr(raw.message, ''),
     alarmOnTv: boolOr(raw.alarmOnTv, true),
+    // Safety first: after a restart every TV is back on top of its screen.
+    released: false,
     audioDeviceId: strOr(raw.audioDeviceId, '')
   }
 }

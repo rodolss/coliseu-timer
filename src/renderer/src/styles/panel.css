@@ -861,3 +861,22 @@
   color: var(--steel);
   font-size: 0.75rem;
 }
+
+.release-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.7rem;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.6rem;
+  background: #101010;
+  color: var(--steel);
+  font-size: 0.75rem;
+}
+
+.release-bar--released {
+  border-color: #7b5b18;
+  background: #31240b;
+  color: #ffe3a2;
+}

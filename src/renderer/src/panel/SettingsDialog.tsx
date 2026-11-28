@@ -75,7 +75,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
 
       <section className="settings-section">
         <div className="settings-section__head">
-          <h3>Notebook</h3>
+          <h3>Meu Computador</h3>
         </div>
         <label className="field">
           Saída de som do notebook

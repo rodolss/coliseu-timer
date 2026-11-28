@@ -101,11 +101,28 @@ export function createWindowManager(store: Store): WindowManager {
     return { win, framed, applied: '' }
   }
 
+  /** Raises the TV above every other window on its screen, or lets other windows cover it. */
+  function setOnTop(win: BrowserWindow, onTop: boolean): void {
+    if (!onTop) {
+      win.setAlwaysOnTop(false)
+      return
+    }
+    // (A Windows taskbar on that display can still draw on top; Settings warns about it.)
+    win.setAlwaysOnTop(true, 'screen-saver')
+    win.moveTop()
+  }
+
   function apply(entry: TvWindow, plan: TvWindowPlan): void {
     const key = JSON.stringify(plan)
     if (entry.applied === key) return
+    const sameScreen = entry.applied === JSON.stringify({ ...plan, onTop: !plan.onTop })
     entry.applied = key
     const { win } = entry
+    if (sameScreen) {
+      // Only "Liberar tela" / "Manter por cima" changed: no need to redo fullscreen.
+      setOnTop(win, plan.onTop)
+      return
+    }
     if (plan.mode !== 'fullscreen') win.setAlwaysOnTop(false)
     if (plan.mode === 'hidden') {
       win.setFullScreen(false)
@@ -122,10 +139,8 @@ export function createWindowManager(store: Store): WindowManager {
     win.setBounds(bounds)
     win.showInactive()
     win.setFullScreen(true)
-    // A TV display shows only the timer: keep it above other windows dragged onto it.
-    // (A Windows taskbar on that display can still draw on top; Settings warns about it.)
-    win.setAlwaysOnTop(true, 'screen-saver')
-    win.moveTop()
+    // A TV display shows only the timer, unless the operator released that screen.
+    setOnTop(win, plan.onTop)
   }
 
   function syncTvWindows(): void {

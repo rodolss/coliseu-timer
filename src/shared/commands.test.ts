@@ -203,7 +203,8 @@ describe('tvs', () => {
       slots: [null],
       message: '',
       alarmOnTv: true,
-      audioDeviceId: ''
+      audioDeviceId: '',
+      released: false
     })
   })
 
@@ -275,4 +276,14 @@ describe('presets and settings', () => {
 
 test('an unknown command type leaves the state untouched', () => {
   expect(applyCommand(base, { type: 'hack/everything' } as unknown as Command, NOW, newId)).toBe(base)
+})
+
+test('a TV screen can be released and locked again', () => {
+  let s = run(base, [{ type: 'tv/create', name: 'TV 1', display: null }])
+  const id = s.tvs[0]!.id
+  expect(s.tvs[0]!.released).toBe(false)
+  s = run(s, [{ type: 'tv/update', id, patch: { released: true } }])
+  expect(s.tvs[0]!.released).toBe(true)
+  s = run(s, [{ type: 'tv/update', id, patch: { released: false } }])
+  expect(s.tvs[0]!.released).toBe(false)
 })

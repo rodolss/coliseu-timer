@@ -34,7 +34,8 @@ function sampleState(): AppState {
         slots: ['c1', null],
         message: 'Pareamentos no mural',
         alarmOnTv: true,
-        audioDeviceId: ''
+        audioDeviceId: '',
+        released: false
       }
     ]
   }
@@ -132,4 +133,10 @@ describe('parseState', () => {
     s.presets = []
     expect(parseState(s, NOW, idGen()).presets).toEqual([])
   })
+})
+
+test('a released TV is locked on top again after a restart', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.tvs[0].released = true
+  expect(parseState(s, NOW, idGen()).tvs[0]!.released).toBe(false)
 })

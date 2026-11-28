@@ -74,3 +74,25 @@ describe('TvCard', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'timer/toggle', id: magic.id })
   })
 })
+
+describe('Liberar tela', () => {
+  test('releases a TV that is on top of its screen', () => {
+    const tv = makeTv({ name: 'TV Fundo' })
+    renderTv(tv, [])
+    fireEvent.click(screen.getByRole('button', { name: 'Liberar tela' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tv.id, patch: { released: true } })
+  })
+
+  test('a released TV can be put back on top', () => {
+    const tv = makeTv({ released: true })
+    renderTv(tv, [])
+    expect(screen.getByText('Tela liberada: outras janelas podem ficar na frente do timer')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Manter por cima' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tv.id, patch: { released: false } })
+  })
+
+  test('no button when the TV is not fullscreen on its own screen', () => {
+    renderTv(makeTv(), [], null)
+    expect(screen.queryByRole('button', { name: 'Liberar tela' })).not.toBeInTheDocument()
+  })
+})

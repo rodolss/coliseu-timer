@@ -24,6 +24,8 @@ export interface TvWindowPlan {
   tvId: string
   mode: 'fullscreen' | 'windowed' | 'hidden'
   bounds: Bounds | null
+  /** Keep the window above every other window on its screen. */
+  onTop: boolean
 }
 
 export function toDisplayRef(d: DisplayInfo): DisplayRef {
@@ -70,10 +72,10 @@ export function assignDisplays(tvs: Tv[], displays: DisplayInfo[]): Map<string, 
 export function planTvWindows(tvs: Tv[], displays: DisplayInfo[], testMode: boolean): TvWindowPlan[] {
   const assigned = assignDisplays(tvs, displays)
   return tvs.map((tv) => {
-    if (testMode) return { tvId: tv.id, mode: 'windowed', bounds: null }
+    if (testMode) return { tvId: tv.id, mode: 'windowed', bounds: null, onTop: false }
     const display = assigned.get(tv.id)
-    if (!display || display.primary) return { tvId: tv.id, mode: 'hidden', bounds: null }
-    return { tvId: tv.id, mode: 'fullscreen', bounds: display.bounds }
+    if (!display || display.primary) return { tvId: tv.id, mode: 'hidden', bounds: null, onTop: false }
+    return { tvId: tv.id, mode: 'fullscreen', bounds: display.bounds, onTop: !tv.released }
   })
 }
 

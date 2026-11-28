@@ -22,6 +22,7 @@ function tv(id: string, display: DisplayInfo | null): Tv {
     slots: [null],
     message: '',
     alarmOnTv: true,
+    released: false,
     audioDeviceId: ''
   }
 }
@@ -45,17 +46,17 @@ describe('matchDisplay', () => {
 describe('planTvWindows', () => {
   test('fullscreen on the matched secondary display', () => {
     expect(planTvWindows([tv('t1', tvA)], [notebook, tvA], false)).toEqual([
-      { tvId: 't1', mode: 'fullscreen', bounds: tvA.bounds }
+      { tvId: 't1', mode: 'fullscreen', bounds: tvA.bounds, onTop: true }
     ])
   })
 
   test('hidden when the display is disconnected', () => {
-    expect(planTvWindows([tv('t1', tvA)], [notebook], false)).toEqual([{ tvId: 't1', mode: 'hidden', bounds: null }])
+    expect(planTvWindows([tv('t1', tvA)], [notebook], false)).toEqual([{ tvId: 't1', mode: 'hidden', bounds: null, onTop: false }])
   })
 
   test('hidden when the matched display is the primary one, so the panel is never covered', () => {
     expect(planTvWindows([tv('t1', notebook)], [notebook, tvA], false)).toEqual([
-      { tvId: 't1', mode: 'hidden', bounds: null }
+      { tvId: 't1', mode: 'hidden', bounds: null, onTop: false }
     ])
   })
 
@@ -65,8 +66,8 @@ describe('planTvWindows', () => {
 
   test('test mode opens every TV as a normal window', () => {
     expect(planTvWindows([tv('t1', tvA), tv('t2', null)], [notebook], true)).toEqual([
-      { tvId: 't1', mode: 'windowed', bounds: null },
-      { tvId: 't2', mode: 'windowed', bounds: null }
+      { tvId: 't1', mode: 'windowed', bounds: null, onTop: false },
+      { tvId: 't2', mode: 'windowed', bounds: null, onTop: false }
     ])
   })
 })
@@ -125,5 +126,23 @@ describe('one display per TV', () => {
   test('unassignedSecondaryDisplays counts screens claimed through the label fallback', () => {
     const after = [notebook, samsung(21, 1920), samsung(22, 3840), samsung(23, 5760), samsung(24, 7680)]
     expect(unassignedSecondaryDisplays(tvs, after).map((d) => d.id)).toEqual([24])
+  })
+})
+
+describe('releasing a TV screen', () => {
+  test('a fullscreen TV stays on top unless released', () => {
+    const released = { ...tv('t1', tvA), released: true }
+    expect(planTvWindows([tv('t1', tvA)], [notebook, tvA], false)[0]!.onTop).toBe(true)
+    expect(planTvWindows([released], [notebook, tvA], false)[0]).toEqual({
+      tvId: 't1',
+      mode: 'fullscreen',
+      bounds: tvA.bounds,
+      onTop: false
+    })
+  })
+
+  test('hidden and test-mode windows are never on top', () => {
+    expect(planTvWindows([tv('t1', null)], [notebook], false)[0]!.onTop).toBe(false)
+    expect(planTvWindows([tv('t1', tvA)], [notebook, tvA], true)[0]!.onTop).toBe(false)
   })
 })
