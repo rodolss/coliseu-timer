@@ -1,0 +1,165 @@
+import { useState } from 'react'
+import { championshipInputFromPreset, type ChampionshipInput, type PresetInput } from '@shared/commands'
+import type { AppState, Championship, TimerConfig } from '@shared/model'
+import { DEFAULT_COLOR } from '@shared/palette'
+import { DEFAULT_OVERTIME_MS, DEFAULT_SOUND } from '@shared/persistence'
+import { dispatch } from '../api'
+import { Dialog } from '../components/Dialog'
+import { ColorPicker } from './ColorPicker'
+import { MediaPicker } from './MediaPicker'
+import { TimerConfigFields } from './TimerConfigFields'
+
+export type ChampionshipDialogMode = { kind: 'create' } | { kind: 'edit'; championship: Championship }
+
+interface Props {
+  mode: ChampionshipDialogMode
+  state: AppState
+  onClose: () => void
+}
+
+const BLANK: ChampionshipInput = {
+  presetId: null,
+  name: '',
+  color: DEFAULT_COLOR,
+  image: null,
+  round: 1,
+  durationMs: 50 * 60000,
+  overtimeEnabled: true,
+  overtimeDurationMs: DEFAULT_OVERTIME_MS,
+  totalRounds: 4,
+  endMessage: 'TEMPO ENCERRADO',
+  sound: DEFAULT_SOUND,
+  volume: 1
+}
+
+function initialInput(mode: ChampionshipDialogMode, state: AppState): ChampionshipInput {
+  if (mode.kind === 'edit') {
+    const c = mode.championship
+    return {
+      presetId: c.presetId,
+      name: c.name,
+      color: c.color,
+      image: c.image,
+      round: c.round,
+      durationMs: c.durationMs,
+      overtimeEnabled: c.overtimeEnabled,
+      overtimeDurationMs: c.overtimeDurationMs,
+      totalRounds: c.totalRounds,
+      endMessage: c.endMessage,
+      sound: c.sound,
+      volume: c.volume
+    }
+  }
+  const first = state.presets[0]
+  return first ? championshipInputFromPreset(first) : BLANK
+}
+
+function toPresetInput(input: ChampionshipInput): PresetInput {
+  const { presetId: _presetId, round: _round, ...preset } = input
+  return preset
+}
+
+export function ChampionshipDialog({ mode, state, onClose }: Props) {
+  const [input, setInput] = useState<ChampionshipInput>(() => initialInput(mode, state))
+  const [saveAsPreset, setSaveAsPreset] = useState(false)
+  const [error, setError] = useState('')
+  const creating = mode.kind === 'create'
+  const set = (patch: Partial<ChampionshipInput>) => setInput((current) => ({ ...current, ...patch }))
+
+  const choosePreset = (id: string) => {
+    const preset = state.presets.find((p) => p.id === id)
+    setInput(preset ? championshipInputFromPreset(preset) : { ...input, presetId: null })
+  }
+
+  const submit = () => {
+    if (input.durationMs <= 0) {
+      setError('Defina uma duração maior que zero.')
+      return
+    }
+    const presetName = state.presets.find((p) => p.id === input.presetId)?.name
+    const final = { ...input, name: input.name.trim() || presetName || 'Campeonato' }
+    if (mode.kind === 'create') dispatch({ type: 'championship/create', input: final })
+    else dispatch({ type: 'championship/update', id: mode.championship.id, patch: final })
+    if (saveAsPreset) dispatch({ type: 'preset/create', input: toPresetInput(final) })
+    onClose()
+  }
+
+  return (
+    <Dialog
+      title={creating ? 'Novo campeonato' : `Editar ${mode.championship.name}`}
+      kicker={creating ? 'Nova arena' : 'Campeonato'}
+      onClose={onClose}
+      wide
+      actions={
+        <>
+          <label className="check dialog__actions-left">
+            <input type="checkbox" checked={saveAsPreset} onChange={(e) => setSaveAsPreset(e.target.checked)} />
+            Salvar também como novo preset
+          </label>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="button" className="btn btn--primary" onClick={submit}>
+            {creating ? 'Criar campeonato' : 'Salvar alterações'}
+          </button>
+        </>
+      }
+    >
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+      >
+        <div className="form-row">
+          {creating && (
+            <label className="field">
+              Preset
+              <select className="select" value={input.presetId ?? ''} onChange={(e) => choosePreset(e.target.value)}>
+                {state.presets.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+                <option value="">Sem preset (do zero)</option>
+              </select>
+            </label>
+          )}
+          <label className="field form-row__grow">
+            Nome
+            <input className="input" value={input.name} placeholder="Ex.: MAGIC Modern" onChange={(e) => set({ name: e.target.value })} />
+          </label>
+          <label className="field form-row__narrow">
+            Rodada atual
+            <input
+              className="input"
+              type="number"
+              min={1}
+              value={input.round}
+              onChange={(e) => set({ round: Math.max(1, Math.floor(Number(e.target.value)) || 1) })}
+            />
+          </label>
+        </div>
+        <div className="form-row">
+          <ColorPicker value={input.color} onChange={(color) => set({ color })} />
+          <MediaPicker value={input.image} onChange={(image) => set({ image })} />
+        </div>
+        <TimerConfigFields
+          value={input}
+          onChange={(config: TimerConfig) => {
+            setError('')
+            set(config)
+          }}
+          previewDeviceId={state.settings.panelAudioDeviceId}
+        />
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" hidden />
+      </form>
+    </Dialog>
+  )
+}

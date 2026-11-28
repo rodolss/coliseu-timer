@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { isPauseAllActive } from '@shared/alarms'
 import { formatClock } from '@shared/format'
-import type { Championship } from '@shared/model'
+import type { AppState, Championship } from '@shared/model'
 import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
 import { GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
 import { useAppState, useDisplays, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
+import { ChampionshipDialog } from '../panel/ChampionshipDialog'
 import { ChampionshipList } from '../panel/ChampionshipList'
+import { PresetsDialog } from '../panel/PresetsDialog'
+import { SettingsDialog } from '../panel/SettingsDialog'
 import { TvBoard } from '../panel/TvBoard'
 import '../styles/panel.css'
 
@@ -85,12 +88,18 @@ export function PanelView() {
           onEdit={(id) => setDialog({ kind: 'edit', id })}
         />
       </div>
-      <PanelDialogs dialog={dialog} onClose={() => setDialog(null)} />
+      <PanelDialogs dialog={dialog} state={state} onClose={() => setDialog(null)} />
     </main>
   )
 }
 
-/** Dialogs are filled in by the dialogs task; kept separate so the panel stays readable. */
-function PanelDialogs(_props: { dialog: PanelDialog; onClose: () => void }) {
-  return null
+function PanelDialogs({ dialog, state, onClose }: { dialog: PanelDialog; state: AppState; onClose: () => void }) {
+  if (!dialog) return null
+  if (dialog.kind === 'create') return <ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={onClose} />
+  if (dialog.kind === 'edit') {
+    const championship = state.championships.find((c) => c.id === dialog.id)
+    return championship ? <ChampionshipDialog mode={{ kind: 'edit', championship }} state={state} onClose={onClose} /> : null
+  }
+  if (dialog.kind === 'presets') return <PresetsDialog state={state} onClose={onClose} />
+  return <SettingsDialog state={state} onClose={onClose} />
 }

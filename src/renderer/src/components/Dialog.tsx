@@ -1,4 +1,8 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+
+/** Open dialogs, innermost last: only the top one reacts to Escape. */
+const openDialogs: number[] = []
+let nextDialogId = 0
 
 interface DialogProps {
   title: string
@@ -11,13 +15,24 @@ interface DialogProps {
 
 export function Dialog({ title, kicker, onClose, children, actions, wide = false }: DialogProps) {
   const titleId = useId()
+  const stackId = useRef(0)
+  if (stackId.current === 0) stackId.current = ++nextDialogId
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
   useEffect(() => {
+    const id = stackId.current
+    openDialogs.push(id)
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && openDialogs[openDialogs.length - 1] === id) onCloseRef.current()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      openDialogs.splice(openDialogs.indexOf(id), 1)
+    }
+  }, [])
+
   return (
     <div
       className="dialog-backdrop"

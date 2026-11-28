@@ -50,3 +50,27 @@ export function useDisplays(intervalMs = 3000): DisplayInfo[] | null {
   }, [intervalMs])
   return displays
 }
+
+/** Audio outputs (speakers, HDMI TVs…) without Windows' "default" pseudo-entries. */
+export function useAudioOutputs(): MediaDeviceInfo[] {
+  const [outputs, setOutputs] = useState<MediaDeviceInfo[]>([])
+  useEffect(() => {
+    const md = navigator.mediaDevices
+    if (!md?.enumerateDevices) return
+    let alive = true
+    const load = () =>
+      void md.enumerateDevices().then((devices) => {
+        if (!alive) return
+        setOutputs(
+          devices.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications')
+        )
+      })
+    load()
+    md.addEventListener?.('devicechange', load)
+    return () => {
+      alive = false
+      md.removeEventListener?.('devicechange', load)
+    }
+  }, [])
+  return outputs
+}
