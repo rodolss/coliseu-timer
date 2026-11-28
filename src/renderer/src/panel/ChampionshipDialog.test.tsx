@@ -22,7 +22,7 @@ describe('ChampionshipDialog — create', () => {
   test('picking a preset fills in its values', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
     fill('Preset', pokemon().id)
-    expect(screen.getByLabelText('Nome')).toHaveValue('POKEMON')
+    expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveValue('POKEMON')
     expect(screen.getByLabelText('Minutos')).toHaveValue(50)
     expect(screen.getByLabelText('Mensagem ao fim do tempo')).toHaveValue('TEMPO! 3 turnos extras')
   })
@@ -46,7 +46,7 @@ describe('ChampionshipDialog — create', () => {
   test('can also save the variation as a new preset', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
     fill('Preset', pokemon().id)
-    fill('Nome', 'POKEMON Rápido')
+    fill('Formato / tipo de torneio', 'POKEMON Rápido')
     fill('Minutos', '25')
     fireEvent.click(screen.getByLabelText('Salvar também como novo preset'))
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
@@ -117,4 +117,9 @@ describe('ChampionshipDialog — end of overtime and alarm plays', () => {
     expect(screen.queryByLabelText('Toques ao fim do tempo extra')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Mensagem ao fim do tempo extra')).not.toBeInTheDocument()
   })
+})
+
+test('the title field suggests tournament formats', () => {
+  render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+  expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveAttribute('placeholder', 'Ex.: Commander, Standard, Pauper')
 })

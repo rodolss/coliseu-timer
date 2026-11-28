@@ -336,22 +336,27 @@ button {
   text-transform: uppercase;
 }
 
-/* Game logo behind the digits: dimmed so the time stays readable from across the store. */
+/* Game logo at the top of the ring, in full colour: it says which game this timer is for. */
 .timer-face__inner {
   position: relative;
   overflow: hidden;
 }
 
 .timer-face__logo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 72%;
-  max-height: 46%;
+  width: 58%;
+  height: calc(var(--d) * 0.19);
+  margin-bottom: calc(var(--d) * 0.025);
   object-fit: contain;
-  transform: translate(-50%, -50%);
-  opacity: 0.24;
   pointer-events: none;
+}
+
+/* With a logo above, the digits shrink a little so logo, time and status fit the circle. */
+.timer-face--with-logo .timer-face__time {
+  font-size: calc(var(--d) * 0.215);
+}
+
+.timer-face--with-logo .timer-face__status {
+  margin-top: calc(var(--d) * 0.035);
 }
 
 .timer-face__time,

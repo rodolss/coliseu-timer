@@ -139,8 +139,8 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
             </label>
           )}
           <label className="field form-row__grow">
-            Nome
-            <input className="input" value={input.name} placeholder="Ex.: MAGIC Modern" onChange={(e) => set({ name: e.target.value })} />
+            Formato / tipo de torneio
+            <input className="input" value={input.name} placeholder="Ex.: Commander, Standard, Pauper" onChange={(e) => set({ name: e.target.value })} />
           </label>
           <label className="field form-row__narrow">
             Rodada atual

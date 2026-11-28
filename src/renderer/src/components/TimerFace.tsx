@@ -15,7 +15,7 @@ export function TimerFace({ championship, now, size }: Props) {
   const state = visualState(timer, now)
   const style = { '--c': color, '--p': `${progressPercent(timer, now)}%` } as CSSProperties
   return (
-    <div className={`timer-face timer-face--${size}`} data-state={state} data-testid="timer-face" style={style}>
+    <div className={`timer-face timer-face--${size}${championship.image ? ' timer-face--with-logo' : ''}`} data-state={state} data-testid="timer-face" style={style}>
       <div className="timer-face__ring">
         <div className="timer-face__inner">
           {championship.image && (
