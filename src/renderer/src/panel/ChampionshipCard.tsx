@@ -106,13 +106,12 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
           <>
             <img className="champ-card__print-thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
             <span className="champ-card__print-label">
-              Print na TV
-              {c.snapshotUntil !== null && ` · sai em ${Math.max(1, Math.ceil((c.snapshotUntil - now) / 60_000))} min`}
+              {c.snapshotUntil !== null && `sai em ${Math.max(1, Math.ceil((c.snapshotUntil - now) / 60_000))} min`}
             </span>
             <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
               Trocar Conteúdo
             </button>
-            <button type="button" className="btn btn--sm btn--soft-danger" title="Tirar o conteúdo da TV" onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}>
+            <button type="button" className="link-danger" title="Tirar o conteúdo da TV" onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}>
               Remover
             </button>
           </>

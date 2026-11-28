@@ -372,15 +372,17 @@ button {
   text-shadow: 0 0 calc(var(--d) * 0.04) #000;
 }
 
-/* A quiet red action (e.g. "Remover" the shared content): visible, but not shouting. */
-.btn--soft-danger {
-  border-color: rgba(225, 6, 19, 0.35);
-  background: rgba(225, 6, 19, 0.12);
-  color: #e0767c;
+/* A quiet red action written as a plain word, like a link (e.g. "Remover" the shared content). */
+.link-danger {
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  background: none;
+  color: #c9646b;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
-.btn--soft-danger:hover:not(:disabled) {
-  border-color: rgba(225, 6, 19, 0.6);
-  background: rgba(225, 6, 19, 0.22);
-  color: #ff9aa0;
+.link-danger:hover {
+  color: #ff8a91;
+  text-decoration: underline;
 }
