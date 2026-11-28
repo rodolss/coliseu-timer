@@ -56,7 +56,7 @@ export function TvView({ tvId }: { tvId: string }) {
   // Only the alarms no other output already plays (the panel, or an earlier TV on this output).
   const audible = state && tv ? tvAlarmIds(state, tv.id, deviceKey) : null
   const toSound = audible?.size ? state!.championships.filter((c) => audible.has(c.id)) : NONE
-  useAlarms(toSound, now, tv?.audioDeviceId ?? '', true)
+  useAlarms(toSound, now, tv?.audioDeviceId ?? '', true, { ready: state !== null, seedFrom: state?.championships ?? NONE })
   const rotation = tv?.rotation ?? 0
   return (
     <div className="tv-rotor" data-rotation={rotation} data-testid="tv-rotor" style={{ '--rotation': `${rotation}deg` } as CSSProperties}>
