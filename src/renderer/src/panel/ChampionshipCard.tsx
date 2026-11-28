@@ -105,7 +105,10 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
         {c.snapshot ? (
           <>
             <img className="champ-card__print-thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
-            <span className="champ-card__print-label">Print na TV</span>
+            <span className="champ-card__print-label">
+              Print na TV
+              {c.snapshotUntil !== null && ` · sai em ${Math.max(1, Math.ceil((c.snapshotUntil - now) / 60_000))} min`}
+            </span>
             <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
               Trocar print
             </button>

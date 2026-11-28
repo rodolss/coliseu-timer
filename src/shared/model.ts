@@ -41,6 +41,8 @@ export interface Championship extends TimerConfig {
   pausedByPauseAll: boolean
   /** Print of a window (pairings, standings) shown big on the TV, with the timer as a strip on top. */
   snapshot: string | null
+  /** When the print leaves the TV and the full timer comes back (epoch ms). */
+  snapshotUntil: number | null
 }
 
 export type TvLayout = 1 | 2 | 3 | 4

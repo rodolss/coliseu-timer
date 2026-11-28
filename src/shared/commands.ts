@@ -13,6 +13,9 @@ import {
 } from './timer'
 import { tickState } from './tick'
 
+/** How long a print stays on the TV before the full timer comes back. */
+export const SNAPSHOT_MS = 7 * 60_000
+
 export type ChampionshipInput = TimerConfig & {
   presetId: string | null
   name: string
@@ -148,7 +151,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         round: Math.max(1, Math.floor(input.round) || 1),
         timer: createTimer(input.durationMs, input),
         pausedByPauseAll: false,
-        snapshot: null
+        snapshot: null,
+        snapshotUntil: null
       }
       return { ...state, championships: [...state.championships, championship] }
     }
@@ -165,7 +169,11 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       }
     }
     case 'championship/setSnapshot':
-      return mapChampionship(state, cmd.id, (c) => (c.snapshot === cmd.file ? null : { ...c, snapshot: cmd.file }))
+      return mapChampionship(state, cmd.id, (c) =>
+        c.snapshot === cmd.file && cmd.file === null
+          ? null
+          : { ...c, snapshot: cmd.file, snapshotUntil: cmd.file ? now + SNAPSHOT_MS : null }
+      )
     case 'championship/nextRound':
       return mapChampionship(state, cmd.id, (c) => ({
         ...c,

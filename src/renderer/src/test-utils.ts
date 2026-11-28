@@ -19,6 +19,7 @@ export function makeChampionship(partial: Partial<Championship> = {}): Champions
     timer: createTimer(durationMs, { overtimeEnabled: true, overtimeDurationMs: 300000 }),
     pausedByPauseAll: false,
     snapshot: null,
+    snapshotUntil: null,
     durationMs,
     overtimeEnabled: true,
     overtimeDurationMs: 300000,

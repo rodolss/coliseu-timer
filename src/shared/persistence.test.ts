@@ -23,7 +23,8 @@ function sampleState(): AppState {
         round: 2,
         timer: createTimer(preset.durationMs, preset),
         pausedByPauseAll: false,
-        snapshot: null
+        snapshot: null,
+        snapshotUntil: null
       }
     ],
     tvs: [
@@ -194,5 +195,19 @@ test('the print of a championship is kept; anything that is not a plain file nam
   s.championships[0].snapshot = '3f2b0c1e-1111-2222-3333-444455556666.png'
   expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBe('3f2b0c1e-1111-2222-3333-444455556666.png')
   s.championships[0].snapshot = '../state.json'
+  expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBeNull()
+})
+
+test('the time the print leaves the TV is kept', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.championships[0].snapshot = 'abc.png'
+  s.championships[0].snapshotUntil = NOW + 60_000
+  expect(parseState(s, NOW, idGen()).championships[0]!.snapshotUntil).toBe(NOW + 60_000)
+})
+
+test('a print saved after its time is gone when loading', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.championships[0].snapshot = 'abc.png'
+  s.championships[0].snapshotUntil = NOW - 1
   expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBeNull()
 })

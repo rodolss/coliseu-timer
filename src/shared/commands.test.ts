@@ -399,3 +399,25 @@ describe('print on the TV', () => {
     expect(applyCommand(s, { type: 'championship/setSnapshot', id: 'nope', file: 'abc.png' }, NOW, newId)).toBe(s)
   })
 })
+
+describe('print for 7 minutes', () => {
+  test('the print is set to leave the TV 7 minutes later', () => {
+    let s = withChampionship()
+    const id = s.championships[0]!.id
+    s = run(s, [{ type: 'championship/setSnapshot', id, file: 'abc.png' }])
+    expect(s.championships[0]!.snapshotUntil).toBe(NOW + 7 * 60_000)
+    s = run(s, [{ type: 'championship/setSnapshot', id, file: null }])
+    expect(s.championships[0]!.snapshotUntil).toBeNull()
+  })
+
+  test('after 7 minutes the print leaves the TV and the full timer comes back', async () => {
+    const { tickState } = await import('./tick')
+    let s = withChampionship()
+    const id = s.championships[0]!.id
+    s = run(s, [{ type: 'championship/setSnapshot', id, file: 'abc.png' }])
+    expect(tickState(s, NOW + 6 * 60_000)).toBe(s)
+    const later = tickState(s, NOW + 7 * 60_000)
+    expect(later.championships[0]!.snapshot).toBeNull()
+    expect(later.championships[0]!.snapshotUntil).toBeNull()
+  })
+})

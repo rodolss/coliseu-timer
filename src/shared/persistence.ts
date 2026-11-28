@@ -133,6 +133,14 @@ function parseTimer(raw: unknown): TimerState | null {
   }
 }
 
+/** The print shown on the TV and when it leaves; one whose time passed while closed is dropped. */
+function parseSnapshot(raw: Raw, now: number): { snapshot: string | null; snapshotUntil: number | null } {
+  const file = typeof raw.snapshot === 'string' && /^[\w-]+\.png$/i.test(raw.snapshot) ? raw.snapshot : null
+  if (!file) return { snapshot: null, snapshotUntil: null }
+  const until = isNum(raw.snapshotUntil) ? raw.snapshotUntil : now + 7 * 60_000
+  return until > now ? { snapshot: file, snapshotUntil: until } : { snapshot: null, snapshotUntil: null }
+}
+
 function parseChampionship(raw: unknown, now: number): Championship | null {
   if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string') return null
   const config = parseTimerConfig(raw)
@@ -147,7 +155,7 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     round: isNum(raw.round) ? Math.max(1, Math.floor(raw.round)) : 1,
     timer: tickTimer(timer, now),
     pausedByPauseAll: boolOr(raw.pausedByPauseAll, false),
-    snapshot: typeof raw.snapshot === 'string' && /^[\w-]+\.png$/i.test(raw.snapshot) ? raw.snapshot : null,
+    ...parseSnapshot(raw, now),
     ...config
   }
 }

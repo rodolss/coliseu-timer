@@ -178,3 +178,9 @@ describe('print on the TV', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setSnapshot', id: c.id, file: null })
   })
 })
+
+test('the card says when the print leaves the TV', () => {
+  const c = makeChampionship({ name: 'MAGIC', snapshot: 'print-1.png', snapshotUntil: NOW + 6 * 60_000 + 10_000 })
+  renderCard(c)
+  expect(screen.getByText('Print na TV · sai em 7 min')).toBeInTheDocument()
+})
