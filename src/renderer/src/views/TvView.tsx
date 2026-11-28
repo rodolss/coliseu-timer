@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
-import type { Championship, Tv } from '@shared/model'
+import type { Championship, Tv, TvLayout } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
@@ -11,10 +11,15 @@ import { TvSlot } from './TvSlot'
 
 export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Championship[]; now: number }) {
   const byId = new Map(championships.map((c) => [c.id, c]))
-  const slots = tv.slots.map((id) => (id ? (byId.get(id) ?? null) : null))
+  // The TV shows only the slots that have a championship, arranged for how many there are
+  // (4 slots with 2 championships → two big timers side by side). Empty slots stay on the panel only.
+  const shown = tv.slots.flatMap((id, slot) => {
+    const c = id ? byId.get(id) : undefined
+    return c ? [{ slot, championship: c }] : []
+  })
   const clock = formatClock(now)
 
-  if (slots.every((c) => c === null)) {
+  if (shown.length === 0) {
     return (
       <main className="tv tv--idle" data-testid="tv-idle">
         <img className="tv-idle__logo" src={LOGO_SRC} alt="ColiseuTCG" />
@@ -24,12 +29,12 @@ export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Ch
     )
   }
 
-  const { cols, rows } = layoutGrid(tv.layout)
+  const { cols, rows } = layoutGrid(shown.length as TvLayout)
   return (
     <main className="tv" style={{ '--cols': cols, '--rows': rows } as CSSProperties}>
       <div className="tv__grid">
-        {slots.map((c, i) => (
-          <TvSlot key={i} championship={c} now={now} />
+        {shown.map(({ slot, championship }) => (
+          <TvSlot key={slot} championship={championship} now={now} />
         ))}
       </div>
       <footer className="tv__bar" data-testid="tv-bar">

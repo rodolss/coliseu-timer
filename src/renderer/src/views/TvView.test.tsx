@@ -7,14 +7,33 @@ import { TvScreen, TvView } from './TvView'
 const NOW = new Date(2026, 10, 28, 14, 7).getTime()
 
 describe('TvScreen', () => {
-  test('shows the championship in its slot and an empty slot with the logo', () => {
+  test('shows the championship in its slot', () => {
     const magic = makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 4 })
-    const tv = makeTv({ layout: 2, slots: [magic.id, null] })
+    const tv = makeTv({ layout: 1, slots: [magic.id] })
     render(<TvScreen tv={tv} championships={[magic]} now={NOW} />)
     expect(screen.getByText('MAGIC')).toBeInTheDocument()
     expect(screen.getByText('RODADA 1 DE 4')).toBeInTheDocument()
+  })
+
+  test('the TV shows only the slots with a championship, sized for how many there are', () => {
+    const magic = makeChampionship({ name: 'MAGIC' })
+    const poke = makeChampionship({ name: 'POKEMON' })
+    const tv = makeTv({ layout: 4, slots: [null, magic.id, null, poke.id] })
+    const { container } = render(<TvScreen tv={tv} championships={[magic, poke]} now={NOW} />)
     expect(screen.getAllByTestId('tv-slot')).toHaveLength(2)
-    expect(screen.getByTestId('tv-slot-empty')).toHaveAttribute('src', './coliseutcg-logo.png')
+    expect(screen.queryByTestId('tv-slot-empty')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['MAGIC', 'POKEMON'])
+    const main = container.querySelector('main.tv') as HTMLElement
+    expect(main.style.getPropertyValue('--cols')).toBe('2')
+    expect(main.style.getPropertyValue('--rows')).toBe('1')
+  })
+
+  test('three championships on a 4-slot TV use the three-slot arrangement', () => {
+    const cs = [makeChampionship(), makeChampionship(), makeChampionship()]
+    const tv = makeTv({ layout: 4, slots: [cs[0]!.id, cs[1]!.id, cs[2]!.id, null] })
+    const { container } = render(<TvScreen tv={tv} championships={cs} now={NOW} />)
+    expect(screen.getAllByTestId('tv-slot')).toHaveLength(3)
+    expect((container.querySelector('main.tv') as HTMLElement).style.getPropertyValue('--cols')).toBe('3')
   })
 
   test('idle screen with logo and clock when no slot is filled', () => {
