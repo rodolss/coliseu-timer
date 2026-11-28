@@ -1,0 +1,48 @@
+import { render, screen } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import type { Championship } from '@shared/model'
+import { createTimer, startTimer, tickTimer } from '@shared/timer'
+import { TimerFace } from './TimerFace'
+
+function championship(timer = createTimer(3000000, { overtimeEnabled: true, overtimeDurationMs: 300000 })): Championship {
+  return {
+    id: 'c1',
+    presetId: null,
+    name: 'MAGIC',
+    color: '#d97706',
+    image: null,
+    round: 1,
+    timer,
+    pausedByPauseAll: false,
+    durationMs: 3000000,
+    overtimeEnabled: true,
+    overtimeDurationMs: 300000,
+    totalRounds: 4,
+    endMessage: 'TEMPO!',
+    sound: { kind: 'builtin', id: 'classic' },
+    volume: 1
+  }
+}
+
+test('shows the live countdown and status while running', () => {
+  const now = 1_000_000
+  const running = { ...startTimer(createTimer(125000, { overtimeEnabled: true, overtimeDurationMs: 300000 }), now) }
+  render(<TimerFace championship={championship(running)} now={now} size="card" />)
+  expect(screen.getByText('02:05')).toBeInTheDocument()
+  expect(screen.getByText('Em andamento')).toBeInTheDocument()
+  expect(screen.getByTestId('timer-face')).toHaveAttribute('data-state', 'running')
+})
+
+test('shows negative time in overtime', () => {
+  const running = startTimer(createTimer(1000, { overtimeEnabled: true, overtimeDurationMs: 300000 }), 0)
+  render(<TimerFace championship={championship(running)} now={61000} size="tv" />)
+  expect(screen.getByText('-01:00')).toBeInTheDocument()
+  expect(screen.getByTestId('timer-face')).toHaveAttribute('data-state', 'overtime')
+})
+
+test('marks a finished timer', () => {
+  const finished = tickTimer(startTimer(createTimer(1000, { overtimeEnabled: false, overtimeDurationMs: 0 }), 0), 1000)
+  render(<TimerFace championship={championship(finished)} now={2000} size="mini" />)
+  expect(screen.getByTestId('timer-face')).toHaveAttribute('data-state', 'finished')
+  expect(screen.getByText('Tempo encerrado')).toBeInTheDocument()
+})

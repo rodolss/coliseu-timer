@@ -67,3 +67,15 @@ describe('formatClock', () => {
     expect(formatClock(new Date(2026, 10, 28, 9, 5).getTime())).toBe('09:05')
   })
 })
+
+describe('visualState', () => {
+  test('maps timer states to what the screen shows', async () => {
+    const { visualState } = await import('./format')
+    expect(visualState(createTimer(1000, ot), 0)).toBe('ready')
+    expect(visualState(startTimer(createTimer(60000, ot), 0), 1000)).toBe('running')
+    expect(visualState(pauseTimer(startTimer(createTimer(60000, ot), 0), 1000), 1000)).toBe('paused')
+    expect(visualState(startTimer(createTimer(1000, ot), 0), 5000)).toBe('overtime')
+    const finished = tickTimer(startTimer(createTimer(1000, ot), 0), 400000)
+    expect(visualState(finished, 400000)).toBe('finished')
+  })
+})

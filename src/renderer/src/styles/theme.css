@@ -1,0 +1,337 @@
+:root {
+  color-scheme: dark;
+  --bg: #050505;
+  --raised: #141414;
+  --raised-2: #1b1b1b;
+  --line: #303030;
+  --line-strong: #444;
+  --red: #e10613;
+  --red-soft: #ff4d58;
+  --text: #f7f4ef;
+  --steel: #9c9c9c;
+  --ot: #ff9800;
+  --ot-soft: #ffb74d;
+  --font-num: Bahnschrift, 'Arial Narrow', sans-serif;
+  --font-title: 'Arial Narrow', 'Bahnschrift Condensed', Bahnschrift, sans-serif;
+  --font-text: 'Segoe UI', Arial, sans-serif;
+  font-family: var(--font-text);
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  background: radial-gradient(circle at 50% -18%, #3a0609 0, var(--bg) 38rem);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--red-soft);
+  outline-offset: 2px;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-title);
+  font-size: 4vmin;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+
+/* ---------- Buttons & fields ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #363636;
+  border-radius: 0.6rem;
+  background: #242424;
+  color: #ddd;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+.btn:hover:not(:disabled) {
+  background: #303030;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn--primary {
+  border-color: var(--c, var(--red));
+  background: var(--c, var(--red));
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--c, var(--red));
+  filter: brightness(1.12);
+}
+
+.btn--danger {
+  border-color: #ff2733;
+  background: #b80711;
+  color: #fff;
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #d10914;
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--steel);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: #1d1d1d;
+  color: var(--text);
+}
+
+.btn--sm {
+  min-height: 1.9rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.72rem;
+}
+
+.btn--icon {
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #cfcfcf;
+}
+
+.input,
+.select {
+  width: 100%;
+  min-width: 0;
+  height: 2.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #3b3b3b;
+  border-radius: 0.6rem;
+  background: #1c1c1c;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--red-soft);
+  outline: none;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.color-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--c, var(--red));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c, var(--red)) 60%, transparent);
+}
+
+.badge-image {
+  flex-shrink: 0;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 0.3em;
+  object-fit: contain;
+}
+
+/* ---------- Timer face (ring + digits), scales with its box ---------- */
+
+.timer-face {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  --ring-color: var(--c, var(--red));
+}
+
+.timer-face--card {
+  height: 10.5rem;
+}
+
+.timer-face__ring {
+  --d: min(94cqw, 94cqh);
+  display: grid;
+  place-items: center;
+  width: var(--d);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring-color) var(--p), #2c2c2c 0);
+  box-shadow: 0 0 calc(var(--d) * 0.09) color-mix(in srgb, var(--ring-color) 28%, transparent);
+}
+
+.timer-face__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--d) * 0.93);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #1c1c1c, #090909 70%);
+  box-shadow: inset 0 0 calc(var(--d) * 0.08) #000;
+}
+
+.timer-face__time {
+  font-family: var(--font-num);
+  font-size: calc(var(--d) * 0.25);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+
+.timer-face__status {
+  margin-top: calc(var(--d) * 0.05);
+  color: var(--steel);
+  font-size: max(0.55rem, calc(var(--d) * 0.055));
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.timer-face[data-state='ready'] .timer-face__time {
+  color: #e6e2dc;
+}
+
+.timer-face[data-state='paused'] .timer-face__time {
+  opacity: 0.72;
+}
+
+.timer-face[data-state='overtime'] {
+  --ring-color: var(--ot);
+}
+
+.timer-face[data-state='overtime'] .timer-face__time {
+  color: var(--ot-soft);
+}
+
+.timer-face[data-state='overtime'] .timer-face__status {
+  color: var(--ot);
+  animation: overtime-glow 1.2s ease-in-out infinite alternate;
+}
+
+.timer-face[data-state='finished'] {
+  --ring-color: var(--red);
+}
+
+.timer-face[data-state='finished'] .timer-face__time {
+  color: var(--red-soft);
+}
+
+.timer-face[data-state='finished'] .timer-face__status {
+  color: var(--red-soft);
+}
+
+@keyframes overtime-glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes finish-pulse {
+  from {
+    box-shadow:
+      0 0 0 2px rgba(225, 6, 19, 0.3),
+      0 0 24px rgba(225, 6, 19, 0.2);
+  }
+  to {
+    box-shadow:
+      0 0 0 4px rgba(225, 6, 19, 0.85),
+      0 0 60px rgba(225, 6, 19, 0.55);
+  }
+}
+
+/* ---------- Identify ---------- */
+
+.identify {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  height: 100%;
+  border: 6px solid var(--red);
+  border-radius: 1.2rem;
+  background: #0b0b0b;
+}
+
+.identify__number {
+  color: var(--red);
+  font-family: var(--font-num);
+  font-size: 14rem;
+  font-weight: 700;
+  line-height: 0.85;
+}
+
+.identify__label {
+  font-family: var(--font-title);
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

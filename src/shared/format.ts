@@ -36,3 +36,11 @@ export function progressPercent(t: TimerState, now: number): number {
   }
   return Math.max(0, Math.min(100, (remaining / t.configuredDurationMs) * 100))
 }
+
+export type VisualState = 'ready' | 'running' | 'paused' | 'overtime' | 'finished'
+
+export function visualState(t: TimerState, now: number): VisualState {
+  if (t.status === 'finished') return 'finished'
+  if (remainingAt(t, now) < 0) return 'overtime'
+  return t.status
+}
