@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, Menu, powerSaveBlocker } from 'electron'
 import { IPC } from '@shared/api'
@@ -8,7 +7,7 @@ import type { AppState } from '@shared/model'
 import { parseState } from '@shared/persistence'
 import { registerIpc } from './ipc'
 import { handleMediaProtocol, registerMediaScheme } from './media'
-import { readStateFile, writeStateFileAtomic } from './state-file'
+import { loadStateFile, writeStateFileAtomic } from './state-file'
 import { createStore } from './store'
 import { createWindowManager, type WindowManager } from './windows'
 
@@ -28,13 +27,15 @@ function start(): void {
   const userData = app.getPath('userData')
   const statePath = join(userData, 'state.json')
   const mediaDir = join(userData, 'media')
-  const firstRun = !existsSync(statePath)
+  const loaded = loadStateFile(statePath)
+  if (loaded.source === 'tmp' || loaded.source === 'bak') console.warn(`Estado recuperado de ${loaded.source}`)
+  const firstRun = loaded.source === 'none'
 
   let windows: WindowManager | null = null
   let previous: AppState | null = null
 
   const store = createStore({
-    initial: parseState(readStateFile(statePath), Date.now(), randomUUID),
+    initial: parseState(loaded.raw, Date.now(), randomUUID),
     now: Date.now,
     newId: randomUUID,
     save: (state) => {
