@@ -14,7 +14,8 @@ import {
 
 const FIFTY_MIN = 50 * 60000
 const withOvertime = { overtimeEnabled: true, overtimeDurationMs: 300000 }
-const noOvertime = { overtimeEnabled: false, overtimeDurationMs: 300000 }
+/** Ends exactly at zero (no negative time). Overtime off now keeps counting while results come in. */
+const noOvertime = { overtimeEnabled: true, overtimeDurationMs: 0 }
 
 describe('createTimer', () => {
   test('starts ready with the full duration', () => {
@@ -64,7 +65,7 @@ describe('start / pause', () => {
 })
 
 describe('tickTimer', () => {
-  test('without overtime finishes at zero', () => {
+  test('a zero-minute overtime finishes at zero', () => {
     const running = startTimer(createTimer(FIFTY_MIN, noOvertime), 0)
     const t = tickTimer(running, running.endAt!)
     expect(t.status).toBe('finished')

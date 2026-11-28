@@ -27,8 +27,8 @@ describe('TvScreen', () => {
   })
 
   test('a finished, unconfirmed championship flashes with its end message', () => {
-    const base = makeChampionship({ overtimeEnabled: false, endMessage: 'TEMPO! 3 turnos extras' })
-    const timer = tickTimer(startTimer({ ...base.timer, overtimeEnabled: false }, NOW - 5_000_000), NOW)
+    const base = makeChampionship({ overtimeDurationMs: 0, endMessage: 'TEMPO! 3 turnos extras' })
+    const timer = tickTimer(startTimer({ ...base.timer, overtimeDurationMs: 0 }, NOW - 5_000_000), NOW)
     const done = { ...base, timer }
     const tv = makeTv({ slots: [done.id] })
     render(<TvScreen tv={tv} championships={[done]} now={NOW} />)

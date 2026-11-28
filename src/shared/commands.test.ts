@@ -133,7 +133,7 @@ describe('championships', () => {
   })
 
   test('acknowledge stops a finished timer from being unacknowledged', () => {
-    const input = { ...championshipInputFromPreset(magic()), durationMs: 1000, overtimeEnabled: false }
+    const input = { ...championshipInputFromPreset(magic()), durationMs: 1000, overtimeDurationMs: 0 }
     let s = run(base, [{ type: 'championship/create', input }])
     const id = s.championships[0]!.id
     s = run(s, [{ type: 'timer/toggle', id }], 0)

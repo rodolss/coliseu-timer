@@ -44,7 +44,7 @@ test('shows negative time in overtime', () => {
 })
 
 test('marks a finished timer', () => {
-  const finished = tickTimer(startTimer(createTimer(1000, { overtimeEnabled: false, overtimeDurationMs: 0 }), 0), 1000)
+  const finished = tickTimer(startTimer(createTimer(1000, { overtimeEnabled: true, overtimeDurationMs: 0 }), 0), 1000)
   render(<TimerFace championship={championship(finished)} now={2000} size="mini" />)
   expect(screen.getByTestId('timer-face')).toHaveAttribute('data-state', 'finished')
   expect(screen.getByText('Tempo encerrado')).toBeInTheDocument()

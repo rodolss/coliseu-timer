@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Championship } from '@shared/model'
+import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
 import { NextIcon, PauseIcon, PlayIcon } from '../components/icons'
@@ -50,7 +51,11 @@ export function TimerControls({ championship: c, compact = false }: Props) {
   }
 
   const reset = () => (running ? setConfirm('reset') : dispatch({ type: 'timer/reset', id: c.id }))
-  const next = () => (running ? setConfirm('next') : dispatch({ type: 'championship/nextRound', id: c.id }))
+  // Waiting for results (no overtime, past zero) is exactly when the organizer starts the next round: no question.
+  const next = () =>
+    running && !isWaitingResults(c.timer, Date.now())
+      ? setConfirm('next')
+      : dispatch({ type: 'championship/nextRound', id: c.id })
 
   return (
     <div className="timer-controls">

@@ -115,6 +115,12 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '' }: Pro
             </div>
           </div>
         )}
+        {!value.overtimeEnabled && (
+          <p className="field-hint">
+            Sem tempo extra: ao zerar, o relógio continua contando (negativo), a TV pisca pedindo os resultados e só para quando
+            você clicar em “Próxima rodada”.
+          </p>
+        )}
       </fieldset>
 
       <div className="form-row">
@@ -122,10 +128,17 @@ export function TimerConfigFields({ value, onChange, previewDeviceId = '' }: Pro
           Número de rodadas
           <input className="input" type="number" min={1} max={99} value={value.totalRounds} onChange={(e) => set({ totalRounds: Math.max(1, num(e.target.value)) })} />
         </label>
-        <label className="field form-row__grow">
-          Mensagem ao fim do tempo
-          <input className="input" value={value.endMessage} placeholder="Ex.: TEMPO! 5 turnos extras" onChange={(e) => set({ endMessage: e.target.value })} />
-        </label>
+        {value.overtimeEnabled ? (
+          <label className="field form-row__grow">
+            Mensagem ao fim do tempo
+            <input className="input" value={value.endMessage} placeholder="Ex.: TEMPO! 5 turnos extras" onChange={(e) => set({ endMessage: e.target.value })} />
+          </label>
+        ) : (
+          <label className="field form-row__grow">
+            Mensagem ao zerar o tempo
+            <input className="input" value={value.finalMessage} placeholder="Ex.: REPORTEM OS RESULTADOS" onChange={(e) => set({ finalMessage: e.target.value })} />
+          </label>
+        )}
       </div>
       {value.overtimeEnabled && (
         <label className="field">

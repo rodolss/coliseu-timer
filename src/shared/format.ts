@@ -1,4 +1,4 @@
-import { remainingAt, type TimerState } from './timer'
+import { isWaitingResults, remainingAt, type TimerState } from './timer'
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -22,6 +22,7 @@ export function roundLabel(round: number, total: number): string {
 
 export function statusLabel(t: TimerState, now: number): string {
   if (t.status === 'finished') return 'Tempo encerrado'
+  if (isWaitingResults(t, now)) return t.status === 'paused' ? 'Aguardando resultados (pausado)' : 'Aguardando resultados'
   if (remainingAt(t, now) < 0) return t.status === 'paused' ? 'Tempo extra (pausado)' : 'Tempo extra'
   if (t.status === 'running') return 'Em andamento'
   if (t.status === 'paused') return 'Pausado'
@@ -48,7 +49,7 @@ export function visualState(t: TimerState, now: number): VisualState {
 /** The banner a TV slot shows: the game message once time is up, "Reportem os resultados" after overtime. */
 export function slotMessage(c: { timer: TimerState; endMessage: string; finalMessage: string }, now: number): string | null {
   const state = visualState(c.timer, now)
-  const overtimeOver = state === 'finished' && c.timer.overtimeEnabled && c.timer.overtimeDurationMs > 0
+  const overtimeOver = (state === 'finished' && c.timer.overtimeEnabled && c.timer.overtimeDurationMs > 0) || isWaitingResults(c.timer, now)
   const message = overtimeOver ? c.finalMessage : state === 'overtime' || state === 'finished' ? c.endMessage : ''
   return message.trim() ? message : null
 }

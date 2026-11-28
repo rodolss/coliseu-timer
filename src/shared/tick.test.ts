@@ -8,9 +8,10 @@ import { tickState } from './tick'
 let n = 0
 const newId = () => `id${++n}`
 
-function stateWith(durationMs: number, overtimeEnabled: boolean): AppState {
+/** `overtime` false = the round ends exactly at zero (a zero-minute overtime). */
+function stateWith(durationMs: number, overtime: boolean): AppState {
   const base = defaultState(newId)
-  const input = { ...championshipInputFromPreset(base.presets[0]!), durationMs, overtimeEnabled }
+  const input = { ...championshipInputFromPreset(base.presets[0]!), durationMs, overtimeDurationMs: overtime ? 300000 : 0 }
   return applyCommand(base, { type: 'championship/create', input }, 0, newId)
 }
 

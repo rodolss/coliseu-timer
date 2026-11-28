@@ -1,5 +1,5 @@
 import type { AppState, Championship } from './model'
-import { remainingAt } from './timer'
+import { isWaitingResults, remainingAt } from './timer'
 
 /** How long the alarm sounds when a timer crosses zero into overtime. */
 export const OVERTIME_ALARM_MS = 8000
@@ -7,6 +7,8 @@ export const OVERTIME_ALARM_MS = 8000
 export function shouldAlarm(c: Championship, now: number): boolean {
   const t = c.timer
   if (t.status === 'finished') return !t.acknowledged
+  // No overtime: keep flashing until the organizer starts the next round.
+  if (isWaitingResults(t, now)) return true
   if (t.status !== 'running' || !t.overtimeEnabled) return false
   const remaining = remainingAt(t, now)
   return remaining <= 0 && remaining > -OVERTIME_ALARM_MS

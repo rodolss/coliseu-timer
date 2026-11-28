@@ -123,3 +123,11 @@ test('the title field suggests tournament formats', () => {
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
   expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveAttribute('placeholder', 'Ex.: Commander, Standard, Pauper')
 })
+
+test('without overtime the form explains the wait for results and edits that message', () => {
+  render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByLabelText('Permitir tempo extra negativo (Overtime)'))
+  expect(screen.getByText(/o relógio continua contando/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Mensagem ao zerar o tempo')).toHaveValue('REPORTEM OS RESULTADOS')
+  expect(screen.queryByLabelText('Mensagem ao fim do tempo')).not.toBeInTheDocument()
+})

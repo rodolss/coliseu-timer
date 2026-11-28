@@ -43,8 +43,8 @@ describe('ChampionshipCard', () => {
   })
 
   test('a finished, unconfirmed timer offers Confirmar término', () => {
-    const base = makeChampionship({ overtimeEnabled: false })
-    const c = { ...base, timer: tickTimer(startTimer({ ...base.timer, overtimeEnabled: false }, 0), base.durationMs) }
+    const base = makeChampionship({ overtimeDurationMs: 0 })
+    const c = { ...base, timer: tickTimer(startTimer({ ...base.timer, overtimeDurationMs: 0 }, 0), base.durationMs) }
     expect(c.timer.status).toBe('finished')
     renderCard(c)
     fireEvent.click(screen.getByRole('button', { name: /Confirmar término/ }))
@@ -152,4 +152,12 @@ describe('alarm play counter', () => {
     renderCard(makeChampionship())
     expect(screen.queryByText(/Alarme to/)).not.toBeInTheDocument()
   })
+})
+
+test('Próxima rodada goes straight on while waiting for results (no overtime, past zero)', () => {
+  const base = makeChampionship({ overtimeEnabled: false, overtimeDurationMs: 0, durationMs: 1000 })
+  const c = { ...base, timer: startTimer({ ...base.timer, overtimeEnabled: false, overtimeDurationMs: 0 }, NOW - 60_000) }
+  renderCard(c)
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
+  expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
 })

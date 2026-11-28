@@ -86,8 +86,8 @@ describe('slotMessage', () => {
     expect(slotMessage(finished(champ()), 10_000_000)).toBe('REPORTEM OS RESULTADOS')
   })
 
-  test('without overtime, the game message when time is up', () => {
-    expect(slotMessage(finished(champ({}, false)), 10_000_000)).toBe('TEMPO! 5 turnos extras')
+  test('without overtime, past zero the TV asks for the results', () => {
+    expect(slotMessage(finished(champ({}, false)), 10_000_000)).toBe('REPORTEM OS RESULTADOS')
   })
 
   test('empty messages show nothing', () => {

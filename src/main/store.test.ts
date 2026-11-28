@@ -50,7 +50,7 @@ describe('createStore', () => {
   test('tick broadcasts only when a timer changes status', () => {
     const base = defaultState(newId)
     const { store, broadcast, setNow } = setup(base)
-    const input = { ...championshipInputFromPreset(base.presets[0]!), durationMs: 1000, overtimeEnabled: false }
+    const input = { ...championshipInputFromPreset(base.presets[0]!), durationMs: 1000, overtimeDurationMs: 0 }
     store.dispatch({ type: 'championship/create', input })
     store.dispatch({ type: 'timer/toggle', id: store.getState().championships[0]!.id })
     broadcast.mockClear()

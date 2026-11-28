@@ -28,9 +28,19 @@ export function createTimer(durationMs: number, opts: OvertimeOptions): TimerSta
   }
 }
 
-/** Lowest value the countdown may reach before the timer is finished. */
+/**
+ * Lowest value the countdown may reach before the timer is finished. Without overtime there is no
+ * floor: past zero the clock keeps counting (negative) while the players report their results,
+ * until the organizer starts the next round.
+ */
 export function floorMs(t: TimerState): number {
-  return t.overtimeEnabled && t.overtimeDurationMs > 0 ? -t.overtimeDurationMs : 0
+  if (!t.overtimeEnabled) return -Infinity
+  return t.overtimeDurationMs > 0 ? -t.overtimeDurationMs : 0
+}
+
+/** No overtime and past zero: the round is over and the store is waiting for the results. */
+export function isWaitingResults(t: TimerState, now: number): boolean {
+  return !t.overtimeEnabled && (t.status === 'running' || t.status === 'paused') && remainingAt(t, now) < 0
 }
 
 export function remainingAt(t: TimerState, now: number): number {
