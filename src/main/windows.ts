@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, screen } from 'electron'
 import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
 import type { Store } from './store'
+import { lockNavigation, windowPreferences } from './window-security'
 
 const BACKGROUND = '#050505'
 const IDENTIFY_MS = 4000
@@ -31,16 +32,11 @@ export function createWindowManager(store: Store): WindowManager {
     quitting = true
   })
 
-  const webPreferences = {
-    preload,
-    contextIsolation: true,
-    sandbox: true,
-    nodeIntegration: false,
-    // TV windows never get a click, so alarms must be allowed to start on their own.
-    autoplayPolicy: 'no-user-gesture-required' as const
-  }
+  const webPreferences = windowPreferences(preload)
 
+  /** Every window goes through here once: lock it to the app's own pages, then load its view. */
   function load(win: BrowserWindow, query: Record<string, string>): void {
+    lockNavigation(win.webContents)
     if (devUrl) void win.loadURL(`${devUrl}?${new URLSearchParams(query).toString()}`)
     else void win.loadFile(join(__dirname, '../renderer/index.html'), { query })
   }

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { app, Menu, powerSaveBlocker } from 'electron'
+import { app, Menu, powerSaveBlocker, session } from 'electron'
 import { IPC } from '@shared/api'
 import { toDisplayRef, unassignedSecondaryDisplays } from '@shared/displays'
 import type { AppState } from '@shared/model'
@@ -9,6 +9,7 @@ import { registerIpc } from './ipc'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { loadStateFile, writeStateFileAtomic } from './state-file'
 import { createStore } from './store'
+import { isPermissionAllowed } from './window-security'
 import { createWindowManager, type WindowManager } from './windows'
 
 if (!app.requestSingleInstanceLock()) {
@@ -24,6 +25,9 @@ function applyLoginItem(openAtLogin: boolean): void {
 
 function start(): void {
   Menu.setApplicationMenu(null)
+  // Electron grants every permission by default; the app only needs audio outputs and fullscreen.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(isPermissionAllowed(permission)))
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => isPermissionAllowed(permission))
   const userData = app.getPath('userData')
   const statePath = join(userData, 'state.json')
   const mediaDir = join(userData, 'media')
