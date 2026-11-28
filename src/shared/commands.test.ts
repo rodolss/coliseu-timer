@@ -204,7 +204,8 @@ describe('tvs', () => {
       message: '',
       alarmOnTv: true,
       audioDeviceId: '',
-      released: false
+      released: false,
+      rotation: 0
     })
   })
 
@@ -287,4 +288,12 @@ test('a TV screen can be released and locked again', () => {
   expect(s.tvs[0]!.released).toBe(true)
   s = run(s, [{ type: 'tv/update', id, patch: { released: false } }])
   expect(s.tvs[0]!.released).toBe(false)
+})
+
+test('a TV picture can be rotated', () => {
+  let s = run(base, [{ type: 'tv/create', name: 'TV 1', display: null }])
+  const id = s.tvs[0]!.id
+  expect(s.tvs[0]!.rotation).toBe(0)
+  s = run(s, [{ type: 'tv/update', id, patch: { rotation: 90 } }])
+  expect(s.tvs[0]!.rotation).toBe(90)
 })

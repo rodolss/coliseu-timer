@@ -32,7 +32,9 @@ export function TvCard({ tv, championships, now, display, testMode = false }: Pr
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
-  const portrait = !testMode && !!display && display.bounds.height > display.bounds.width
+  // The preview follows what viewers see: the screen's shape, turned by 'Girar imagem'.
+  const screenPortrait = !testMode && !!display && display.bounds.height > display.bounds.width
+  const portrait = screenPortrait !== (tv.rotation === 90 || tv.rotation === 270)
   const { cols, rows } = layoutGrid(tv.layout)
   const status = displayStatus(display, testMode)
   // The window covers its screen only when it is fullscreen on a TV screen of its own.

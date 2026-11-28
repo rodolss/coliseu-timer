@@ -96,3 +96,17 @@ describe('Liberar tela', () => {
     expect(screen.queryByRole('button', { name: 'Liberar tela' })).not.toBeInTheDocument()
   })
 })
+
+describe('rotated TVs in the panel', () => {
+  const portraitScreen: DisplayInfo = { ...samsung, bounds: { x: 0, y: 0, width: 1080, height: 1920 } }
+
+  test('a landscape screen turned 90° shows a standing preview', () => {
+    const { container } = renderTv(makeTv({ rotation: 90 }), [])
+    expect(container.querySelector('.mini-screen--portrait')).not.toBeNull()
+  })
+
+  test('a portrait screen turned 90° shows a lying preview', () => {
+    const { container } = renderTv(makeTv({ rotation: 270 }), [], portraitScreen)
+    expect(container.querySelector('.mini-screen--portrait')).toBeNull()
+  })
+})

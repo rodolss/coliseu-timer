@@ -2,9 +2,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  height: 100vh;
-  padding: 1.2vmin;
-  gap: 1.2vmin;
+  height: 100%;
+  padding: 1.2cqmin;
+  gap: 1.2cqmin;
   cursor: none;
   user-select: none;
 }
@@ -17,12 +17,12 @@
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-  gap: 1.2vmin;
+  gap: 1.2cqmin;
   min-height: 0;
 }
 
 /* On a portrait TV, stack the slots instead of placing them side by side. */
-@media (orientation: portrait) {
+@container tv (orientation: portrait) {
   .tv__grid {
     grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
     grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
@@ -130,9 +130,9 @@
 .tv__bar {
   display: flex;
   align-items: center;
-  gap: 2vmin;
-  height: 6vh;
-  padding: 0 1.5vmin;
+  gap: 2cqmin;
+  height: 6cqh;
+  padding: 0 1.5cqmin;
   border-top: 1px solid #1f1f1f;
 }
 
@@ -144,7 +144,7 @@
   flex: 1;
   overflow: hidden;
   font-family: var(--font-title);
-  font-size: 3.2vh;
+  font-size: 3.2cqh;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-overflow: ellipsis;
@@ -155,7 +155,7 @@
 .tv__bar-clock {
   color: var(--steel);
   font-family: var(--font-num);
-  font-size: 3.6vh;
+  font-size: 3.6cqh;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -164,16 +164,16 @@
   grid-template-rows: none;
   place-content: center;
   justify-items: center;
-  gap: 3vmin;
+  gap: 3cqmin;
 }
 
 .tv-idle__logo {
-  width: min(60vw, 70vh);
+  width: min(60cqw, 70cqh);
 }
 
 .tv-idle__clock {
   font-family: var(--font-num);
-  font-size: 14vmin;
+  font-size: 14cqmin;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -181,11 +181,30 @@
 
 .tv-idle__message {
   margin: 0;
-  max-width: 80vw;
+  max-width: 80cqw;
   font-family: var(--font-title);
-  font-size: 5vmin;
+  font-size: 5cqmin;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-align: center;
   text-transform: uppercase;
+}
+
+/* The TV picture, turned by the program (Configurações › Girar imagem) without changing Windows.
+   It is the size container every TV measurement above refers to, so a turned TV lays out for its
+   turned shape. */
+.tv-rotor {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  container: tv / size;
+  transform: translate(-50%, -50%) rotate(var(--rotation, 0deg));
+}
+
+.tv-rotor[data-rotation='90'],
+.tv-rotor[data-rotation='270'] {
+  width: 100vh;
+  height: 100vw;
 }

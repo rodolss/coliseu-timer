@@ -58,3 +58,14 @@ test('TvView loads the state and renders its TV', async () => {
   render(<TvView tvId={tv.id} />)
   expect(await screen.findByText('POKEMON')).toBeInTheDocument()
 })
+
+describe('rotation', () => {
+  test.each([0, 90, 180, 270] as const)('the TV picture is drawn rotated by %i°', async (rotation) => {
+    const magic = makeChampionship({ name: 'MAGIC' })
+    const tv = makeTv({ slots: [magic.id], rotation })
+    installFakeApi(makeState({ championships: [magic], tvs: [tv] }))
+    render(<TvView tvId={tv.id} />)
+    await screen.findByText('MAGIC')
+    expect(screen.getByTestId('tv-rotor')).toHaveAttribute('data-rotation', String(rotation))
+  })
+})

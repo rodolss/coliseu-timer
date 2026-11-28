@@ -6,7 +6,15 @@ import {
   unassignedSecondaryDisplays,
   type DisplayInfo
 } from '@shared/displays'
-import type { AppState, Tv } from '@shared/model'
+import type { AppState, Tv, TvRotation } from '@shared/model'
+
+/** Turns the TV picture in the program only; Windows keeps its own orientation. */
+const ROTATIONS: [TvRotation, string][] = [
+  [0, 'Normal'],
+  [90, 'Girar 90° para a direita'],
+  [270, 'Girar 90° para a esquerda'],
+  [180, 'Girar 180° (de cabeça para baixo)']
+]
 import { api, dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { TrashIcon } from '../components/icons'
@@ -181,6 +189,20 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
           {outputs.map((o) => (
             <option key={o.deviceId} value={o.deviceId}>
               {o.label || 'Saída sem nome'}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        Girar imagem
+        <select
+          className="select"
+          value={tv.rotation}
+          onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { rotation: Number(e.target.value) as TvRotation } })}
+        >
+          {ROTATIONS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
             </option>
           ))}
         </select>

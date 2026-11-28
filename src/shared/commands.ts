@@ -23,7 +23,7 @@ export type ChampionshipInput = TimerConfig & {
 
 export type PresetInput = Omit<Preset, 'id'>
 
-export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released'>>
+export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation'>>
 
 export type Command =
   | { type: 'championship/create'; input: ChampionshipInput }
@@ -219,6 +219,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         message: '',
         alarmOnTv: true,
         released: false,
+        rotation: 0,
         audioDeviceId: ''
       }
       return { ...state, tvs: [...state.tvs, tv] }

@@ -35,7 +35,8 @@ function sampleState(): AppState {
         message: 'Pareamentos no mural',
         alarmOnTv: true,
         audioDeviceId: '',
-        released: false
+        released: false,
+        rotation: 0
       }
     ]
   }
@@ -158,4 +159,14 @@ test('older saved data gets the new fields, and counts are kept between 0 and 10
   expect(parsed.championships[0]!.finalMessage).toBe('REPORTEM OS RESULTADOS')
   expect(parsed.championships[0]!.alarmPlaysTimeUp).toBe(10)
   expect(parsed.presets[0]!.alarmPlaysFinal).toBe(2)
+})
+
+test('the TV rotation is kept, and anything invalid means no rotation', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.tvs[0].rotation = 270
+  expect(parseState(s, NOW, idGen()).tvs[0]!.rotation).toBe(270)
+  s.tvs[0].rotation = 45
+  expect(parseState(s, NOW, idGen()).tvs[0]!.rotation).toBe(0)
+  delete s.tvs[0].rotation
+  expect(parseState(s, NOW, idGen()).tvs[0]!.rotation).toBe(0)
 })

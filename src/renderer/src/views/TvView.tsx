@@ -52,6 +52,10 @@ export function TvView({ tvId }: { tvId: string }) {
   const audible = state && tv ? tvAlarmIds(state, tv.id, deviceKey) : null
   const toSound = audible?.size ? state!.championships.filter((c) => audible.has(c.id)) : NONE
   useAlarms(toSound, now, tv?.audioDeviceId ?? '', true)
-  if (!state || !tv) return <main className="tv tv--blank" />
-  return <TvScreen tv={tv} championships={state.championships} now={now} />
+  const rotation = tv?.rotation ?? 0
+  return (
+    <div className="tv-rotor" data-rotation={rotation} data-testid="tv-rotor" style={{ '--rotation': `${rotation}deg` } as CSSProperties}>
+      {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} /> : <main className="tv tv--blank" />}
+    </div>
+  )
 }

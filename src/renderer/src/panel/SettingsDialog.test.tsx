@@ -102,3 +102,11 @@ test('explains that a TV on the notebook output does not repeat the alarm', () =
   render(<SettingsDialog state={s} onClose={vi.fn()} />)
   expect(screen.getByText(/Mesma saída do notebook/)).toBeInTheDocument()
 })
+
+test('the picture of a TV can be rotated without touching Windows', () => {
+  const s = makeState({ tvs: [makeTv({ name: 'TV Entrada' })] })
+  const f = installFakeApi(s)
+  render(<SettingsDialog state={s} onClose={vi.fn()} />)
+  fireEvent.change(screen.getByLabelText('Girar imagem'), { target: { value: '90' } })
+  expect(f.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: s.tvs[0]!.id, patch: { rotation: 90 } })
+})

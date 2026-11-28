@@ -23,6 +23,7 @@ function tv(id: string, display: DisplayInfo | null): Tv {
     message: '',
     alarmOnTv: true,
     released: false,
+    rotation: 0,
     audioDeviceId: ''
   }
 }

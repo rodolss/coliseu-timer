@@ -43,6 +43,9 @@ export interface Championship extends TimerConfig {
 
 export type TvLayout = 1 | 2 | 3 | 4
 
+/** Degrees the program turns the TV picture (clockwise), without changing Windows. */
+export type TvRotation = 0 | 90 | 180 | 270
+
 export interface DisplayRef {
   id: number
   label: string
@@ -61,6 +64,7 @@ export interface Tv {
   alarmOnTv: boolean
   /** The operator freed this TV's screen: its window no longer stays above other windows. Reset on restart. */
   released: boolean
+  rotation: TvRotation
   /** '' = Windows default output */
   audioDeviceId: string
 }
