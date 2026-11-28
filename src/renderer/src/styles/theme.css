@@ -246,10 +246,17 @@ button {
 .timer-face__status {
   margin-top: calc(var(--d) * 0.05);
   color: var(--steel);
-  font-size: max(0.55rem, calc(var(--d) * 0.055));
+  font-size: calc(var(--d) * 0.055);
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* In the small previews the ring colour and the play/pause button already show the state,
+   and the status text cannot be read at that size: leave it out. */
+.timer-face--mini .timer-face__status {
+  display: none;
 }
 
 .timer-face[data-state='ready'] .timer-face__time {
