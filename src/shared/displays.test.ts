@@ -86,3 +86,44 @@ test('hasTaskbar spots a display whose work area is smaller than its bounds', as
   expect(hasTaskbar(bounds, { ...bounds, height: 1872 })).toBe(true)
   expect(hasTaskbar(bounds, { ...bounds })).toBe(false)
 })
+
+describe('one display per TV', () => {
+  const samsung = (id: number, x: number): DisplayInfo => ({
+    id,
+    label: 'SAMSUNG',
+    primary: false,
+    bounds: { x, y: 0, width: 1920, height: 1080 }
+  })
+  const before = [notebook, samsung(11, 1920), samsung(12, 3840), samsung(13, 5760)]
+  const tvs = [tv('t1', before[1]!), tv('t2', before[2]!), tv('t3', before[3]!)]
+
+  test('three identical TVs keep three different screens after Windows renumbers them', async () => {
+    const { assignDisplays } = await import('./displays')
+    const after = [notebook, samsung(21, 1920), samsung(22, 3840), samsung(23, 5760)]
+    const plans = planTvWindows(tvs, after, false)
+    expect(plans.map((p) => p.bounds?.x)).toEqual([1920, 3840, 5760])
+    const assigned = assignDisplays(tvs, after)
+    expect(new Set([...assigned.values()].map((d) => d?.id)).size).toBe(3)
+  })
+
+  test('an exact id match wins over a label match claimed by another TV', async () => {
+    const { assignDisplays } = await import('./displays')
+    const after = [notebook, samsung(21, 1920), samsung(12, 3840), samsung(23, 5760)]
+    const assigned = assignDisplays(tvs, after)
+    expect(assigned.get('t2')?.id).toBe(12)
+    expect(assigned.get('t1')?.id).not.toBe(12)
+    expect(assigned.get('t3')?.id).not.toBe(12)
+  })
+
+  test('two TVs saved on the same screen: only the first gets it', async () => {
+    const { assignDisplays } = await import('./displays')
+    const assigned = assignDisplays([tv('a', tvA), tv('b', tvA)], [notebook, tvA, tvB])
+    expect(assigned.get('a')).toBe(tvA)
+    expect(assigned.get('b')).toBeNull()
+  })
+
+  test('unassignedSecondaryDisplays counts screens claimed through the label fallback', () => {
+    const after = [notebook, samsung(21, 1920), samsung(22, 3840), samsung(23, 5760), samsung(24, 7680)]
+    expect(unassignedSecondaryDisplays(tvs, after).map((d) => d.id)).toEqual([24])
+  })
+})

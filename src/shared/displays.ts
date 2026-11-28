@@ -30,26 +30,55 @@ export function toDisplayRef(d: DisplayInfo): DisplayRef {
   return { id: d.id, label: d.label, width: d.bounds.width, height: d.bounds.height }
 }
 
+const sameModel = (ref: DisplayRef, d: DisplayInfo): boolean =>
+  d.label === ref.label && d.bounds.width === ref.width && d.bounds.height === ref.height
+
 export function matchDisplay(ref: DisplayRef | null, displays: DisplayInfo[]): DisplayInfo | null {
   if (!ref) return null
   return (
     displays.find((d) => d.id === ref.id) ??
-    displays.find((d) => d.label === ref.label && d.bounds.width === ref.width && d.bounds.height === ref.height) ??
+    displays.find((d) => sameModel(ref, d)) ??
     null
   )
 }
 
+/**
+ * Gives every TV its screen, never the same screen to two TVs. Exact ids are honoured first;
+ * the label+size fallback (Windows renumbers displays after reconnects) only picks screens no
+ * other TV has claimed, in screen order — so three identical TVs keep three different screens.
+ */
+export function assignDisplays(tvs: Tv[], displays: DisplayInfo[]): Map<string, DisplayInfo | null> {
+  const result = new Map<string, DisplayInfo | null>()
+  const claimed = new Set<number>()
+  for (const tv of tvs) {
+    const display = tv.display ? displays.find((d) => d.id === tv.display!.id && !claimed.has(d.id)) : undefined
+    if (display) {
+      claimed.add(display.id)
+      result.set(tv.id, display)
+    }
+  }
+  for (const tv of tvs) {
+    if (result.has(tv.id)) continue
+    const ref = tv.display
+    const display = ref ? displays.find((d) => !claimed.has(d.id) && sameModel(ref, d)) : undefined
+    if (display) claimed.add(display.id)
+    result.set(tv.id, display ?? null)
+  }
+  return result
+}
+
 export function planTvWindows(tvs: Tv[], displays: DisplayInfo[], testMode: boolean): TvWindowPlan[] {
+  const assigned = assignDisplays(tvs, displays)
   return tvs.map((tv) => {
     if (testMode) return { tvId: tv.id, mode: 'windowed', bounds: null }
-    const display = matchDisplay(tv.display, displays)
+    const display = assigned.get(tv.id)
     if (!display || display.primary) return { tvId: tv.id, mode: 'hidden', bounds: null }
     return { tvId: tv.id, mode: 'fullscreen', bounds: display.bounds }
   })
 }
 
 export function unassignedSecondaryDisplays(tvs: Tv[], displays: DisplayInfo[]): DisplayInfo[] {
-  const used = new Set(tvs.map((tv) => matchDisplay(tv.display, displays)?.id).filter((id) => id !== undefined))
+  const used = new Set([...assignDisplays(tvs, displays).values()].map((d) => d?.id))
   return displays.filter((d) => !d.primary && !used.has(d.id))
 }
 

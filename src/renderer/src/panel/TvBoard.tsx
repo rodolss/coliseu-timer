@@ -1,4 +1,4 @@
-import { matchDisplay, type DisplayInfo } from '@shared/displays'
+import { assignDisplays, type DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
 import { TvCard } from './TvCard'
 
@@ -20,6 +20,7 @@ export function TvBoard({ state, now, displays, onOpenSettings }: Props) {
       </div>
     )
   }
+  const assigned = displays ? assignDisplays(state.tvs, displays) : null
   return (
     <div className="tv-board">
       {state.tvs.map((tv) => (
@@ -28,7 +29,7 @@ export function TvBoard({ state, now, displays, onOpenSettings }: Props) {
           tv={tv}
           championships={state.championships}
           now={now}
-          display={displays === null ? undefined : matchDisplay(tv.display, displays)}
+          display={assigned ? (assigned.get(tv.id) ?? null) : undefined}
           testMode={state.settings.testMode}
         />
       ))}

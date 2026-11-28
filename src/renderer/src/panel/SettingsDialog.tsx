@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
+  assignDisplays,
   displayDescription,
-  matchDisplay,
   toDisplayRef,
   unassignedSecondaryDisplays,
   type DisplayInfo
@@ -16,6 +16,12 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   const displays = useDisplays()
   const outputs = useAudioOutputs()
   const taskbarOnTv = !state.settings.testMode && (displays ?? []).some((d) => !d.primary && d.taskbar)
+  const assigned = displays ? assignDisplays(state.tvs, displays) : null
+  const owners = new Map<number, Tv>()
+  for (const tv of state.tvs) {
+    const display = assigned?.get(tv.id)
+    if (display) owners.set(display.id, tv)
+  }
 
   const addTv = () => {
     const free = unassignedSecondaryDisplays(state.tvs, displays ?? [])[0]
@@ -53,7 +59,14 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         {state.tvs.length === 0 && <p className="empty-hint__text">Nenhuma TV. Clique em “+ Adicionar TV”.</p>}
         <div className="settings-tvs">
           {state.tvs.map((tv) => (
-            <TvSettingsRow key={tv.id} tv={tv} displays={displays} outputs={outputs} />
+            <TvSettingsRow
+              key={tv.id}
+              tv={tv}
+              displays={displays}
+              matched={assigned?.get(tv.id) ?? null}
+              owners={owners}
+              outputs={outputs}
+            />
           ))}
         </div>
       </section>
@@ -98,11 +111,20 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   )
 }
 
-function TvSettingsRow({ tv, displays, outputs }: { tv: Tv; displays: DisplayInfo[] | null; outputs: MediaDeviceInfo[] }) {
+interface RowProps {
+  tv: Tv
+  displays: DisplayInfo[] | null
+  /** The screen this TV got in the one-screen-per-TV assignment. */
+  matched: DisplayInfo | null
+  /** Which TV holds each screen. */
+  owners: Map<number, Tv>
+  outputs: MediaDeviceInfo[]
+}
+
+function TvSettingsRow({ tv, displays, matched, owners, outputs }: RowProps) {
   const [name, setName] = useState(tv.name)
   const [removing, setRemoving] = useState(false)
   useEffect(() => setName(tv.name), [tv.name])
-  const matched = displays ? matchDisplay(tv.display, displays) : null
   const missing = tv.display !== null && displays !== null && matched === null
 
   const saveName = () => {
@@ -139,6 +161,7 @@ function TvSettingsRow({ tv, displays, outputs }: { tv: Tv; displays: DisplayInf
           {(displays ?? []).map((d, i) => (
             <option key={d.id} value={String(d.id)}>
               {displayDescription(d, i)}
+              {owners.get(d.id) && owners.get(d.id)!.id !== tv.id ? ` — em uso: ${owners.get(d.id)!.name}` : ''}
             </option>
           ))}
         </select>

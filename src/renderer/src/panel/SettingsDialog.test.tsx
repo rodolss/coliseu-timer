@@ -83,3 +83,15 @@ describe('SettingsDialog', () => {
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/remove', id: tvId() })
   })
 })
+
+test('a screen already used by another TV is marked in the list', async () => {
+  const first = makeTv({ name: 'TV Entrada', display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 } })
+  const second = makeTv({ name: 'TV Fundo' })
+  const s = makeState({ tvs: [first, second] })
+  const f = installFakeApi(s)
+  f.api.listDisplays = vi.fn(() => Promise.resolve([notebook, samsung]))
+  render(<SettingsDialog state={s} onClose={vi.fn()} />)
+  const selects = screen.getAllByLabelText('Tela da TV')
+  expect(await within(selects[1]!).findByRole('option', { name: 'Tela 2 — SAMSUNG (1920×1080) — em uso: TV Entrada' })).toBeInTheDocument()
+  expect(within(selects[0]!).getByRole('option', { name: 'Tela 2 — SAMSUNG (1920×1080)' })).toBeInTheDocument()
+})
