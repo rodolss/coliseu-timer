@@ -30,8 +30,8 @@ function sampleState(): AppState {
         id: 'tv1',
         name: 'TV Entrada',
         display: { id: 7, label: 'SAMSUNG', width: 1920, height: 1080 },
-        layout: 2,
-        slots: ['c1', null],
+        layout: 1,
+        slots: ['c1'],
         message: 'Pareamentos no mural',
         alarmOnTv: true,
         audioDeviceId: '',
@@ -114,7 +114,7 @@ describe('parseState', () => {
     s.tvs[0].slots = ['fantasma']
     s.tvs[0].layout = 3
     const parsed = parseState(s, NOW, idGen())
-    expect(parsed.tvs[0]!.slots).toEqual([null, null, null])
+    expect(parsed.tvs[0]!.slots).toEqual([null])
   })
 
   test('clamps out-of-range values', () => {
@@ -177,4 +177,13 @@ test('screens the user removed a TV from are remembered', () => {
   expect(parseState(s, NOW, idGen()).settings.ignoredDisplayIds).toEqual([3, 5])
   delete s.settings.ignoredDisplayIds
   expect(parseState(s, NOW, idGen()).settings.ignoredDisplayIds).toEqual([])
+})
+
+test('empty slots between championships are closed when loading', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.tvs[0].layout = 4
+  s.tvs[0].slots = [null, 'c1', null, null]
+  const tv = parseState(s, NOW, idGen()).tvs[0]!
+  expect(tv.layout).toBe(1)
+  expect(tv.slots).toEqual(['c1'])
 })

@@ -9,7 +9,8 @@ import type {
   Settings,
   SoundRef,
   TimerConfig,
-  Tv
+  Tv,
+  TvLayout
 } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
 import { logoRef, type GameLogoId } from './game-logos'
@@ -157,16 +158,18 @@ export function parseDisplayRef(raw: unknown): DisplayRef | null {
 
 function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
   if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string') return null
-  const layout = isTvLayout(raw.layout) ? raw.layout : 1
-  const slots = Array.isArray(raw.slots)
-    ? raw.slots.map((s) => (typeof s === 'string' && championshipIds.has(s) ? s : null))
+  const savedLayout = isTvLayout(raw.layout) ? raw.layout : 1
+  // One slot per championship shown, gaps closed (saved data may have empty slots in between).
+  const filled = Array.isArray(raw.slots)
+    ? [...new Set(raw.slots.slice(0, savedLayout).filter((s): s is string => typeof s === 'string' && championshipIds.has(s)))]
     : []
+  const layout = Math.max(1, filled.length) as TvLayout
   return {
     id: raw.id,
     name: raw.name,
     display: parseDisplayRef(raw.display),
     layout,
-    slots: resizeSlots(slots, layout),
+    slots: resizeSlots(filled, layout),
     message: strOr(raw.message, ''),
     alarmOnTv: boolOr(raw.alarmOnTv, true),
     // Safety first: after a restart every TV is back on top of its screen.

@@ -235,7 +235,9 @@ describe('tvs', () => {
       { type: 'tv/assignSlot', tvId, slot: 1, championshipId: id },
       { type: 'tv/assignSlot', tvId, slot: 1, championshipId: null }
     ])
-    expect(s.tvs[0]!.slots).toEqual([id, null])
+    // Taking a championship off a TV closes the gap: the TV keeps one slot per championship.
+    expect(s.tvs[0]!.slots).toEqual([id])
+    expect(s.tvs[0]!.layout).toBe(1)
   })
 
   test('update and remove', () => {
@@ -323,5 +325,60 @@ describe('screens and all-TV changes', () => {
       [180, false, 'Pausa'],
       [180, false, 'Pausa']
     ])
+  })
+})
+
+describe('adding championships to a TV', () => {
+  function withFive(): AppState {
+    let s = run(base, [{ type: 'tv/create', name: 'TV 1', display: null }])
+    for (let i = 0; i < 5; i++) s = run(s, [{ type: 'championship/create', input: championshipInputFromPreset(base.presets[i]!) }])
+    return s
+  }
+
+  test('each new championship gets its own slot, up to four', () => {
+    let s = withFive()
+    const tvId = s.tvs[0]!.id
+    const [a, b, c, d, e] = s.championships.map((x) => x.id)
+    s = run(s, [{ type: 'tv/addChampionship', tvId, championshipId: a! }])
+    expect(s.tvs[0]).toMatchObject({ layout: 1, slots: [a] })
+    s = run(s, [
+      { type: 'tv/addChampionship', tvId, championshipId: b! },
+      { type: 'tv/addChampionship', tvId, championshipId: c! },
+      { type: 'tv/addChampionship', tvId, championshipId: d! }
+    ])
+    expect(s.tvs[0]).toMatchObject({ layout: 4, slots: [a, b, c, d] })
+    expect(applyCommand(s, { type: 'tv/addChampionship', tvId, championshipId: e! }, NOW, newId)).toBe(s)
+  })
+
+  test('a championship already on the TV, or unknown, is not added', () => {
+    let s = withFive()
+    const tvId = s.tvs[0]!.id
+    const a = s.championships[0]!.id
+    s = run(s, [{ type: 'tv/addChampionship', tvId, championshipId: a }])
+    expect(applyCommand(s, { type: 'tv/addChampionship', tvId, championshipId: a }, NOW, newId)).toBe(s)
+    expect(applyCommand(s, { type: 'tv/addChampionship', tvId, championshipId: 'nope' }, NOW, newId)).toBe(s)
+  })
+
+  test('taking the last championship off leaves the TV resting with one empty slot', () => {
+    let s = withFive()
+    const tvId = s.tvs[0]!.id
+    const a = s.championships[0]!.id
+    s = run(s, [
+      { type: 'tv/addChampionship', tvId, championshipId: a },
+      { type: 'tv/assignSlot', tvId, slot: 0, championshipId: null }
+    ])
+    expect(s.tvs[0]).toMatchObject({ layout: 1, slots: [null] })
+  })
+
+  test('removing a championship closes its gap on every TV', () => {
+    let s = withFive()
+    const tvId = s.tvs[0]!.id
+    const [a, b] = s.championships.map((x) => x.id)
+    s = run(s, [
+      { type: 'tv/addChampionship', tvId, championshipId: a! },
+      { type: 'tv/addChampionship', tvId, championshipId: b! },
+      { type: 'championship/remove', id: a! }
+    ])
+    expect(s.tvs[0]).toMatchObject({ layout: 1, slots: [b] })
   })
 })

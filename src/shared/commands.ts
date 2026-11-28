@@ -48,6 +48,7 @@ export type Command =
   | { type: 'tvs/updateAll'; patch: AllTvsPatch }
   | { type: 'tv/setLayout'; id: string; layout: TvLayout }
   | { type: 'tv/assignSlot'; tvId: string; slot: number; championshipId: string | null }
+  | { type: 'tv/addChampionship'; tvId: string; championshipId: string }
   | { type: 'settings/update'; patch: Partial<Settings> }
 
 export function championshipInputFromPreset(p: Preset): ChampionshipInput {
@@ -121,6 +122,16 @@ function updateChampionship(c: Championship, patch: Partial<ChampionshipInput>, 
  * never acts on a timer that has already expired but not yet been ticked.
  * Invalid commands return the (ticked) state unchanged.
  */
+/**
+ * A TV keeps one slot per championship it shows (gaps closed), at least one slot and at most four;
+ * its layout follows. The TV picture arranges itself for how many there are.
+ */
+function withSlots(tv: Tv, slots: (string | null)[]): Tv {
+  const filled = slots.filter((id): id is string => id !== null).slice(0, 4)
+  const layout = Math.max(1, filled.length) as TvLayout
+  return { ...tv, layout, slots: resizeSlots(filled, layout) }
+}
+
 export function applyCommand(state: AppState, cmd: Command, now: number, newId: NewId): AppState {
   return reduce(tickState(state, now), cmd, now, newId)
 }
@@ -147,7 +158,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         ...state,
         championships: state.championships.filter((c) => c.id !== cmd.id),
         tvs: state.tvs.map((tv) =>
-          tv.slots.includes(cmd.id) ? { ...tv, slots: tv.slots.map((s) => (s === cmd.id ? null : s)) } : tv
+          tv.slots.includes(cmd.id) ? withSlots(tv, tv.slots.map((s) => (s === cmd.id ? null : s))) : tv
         )
       }
     }
@@ -260,7 +271,15 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         if (tv.slots[slot] === championshipId) return null
         const slots = tv.slots.slice()
         slots[slot] = championshipId
-        return { ...tv, slots }
+        return withSlots(tv, slots)
+      })
+    }
+    case 'tv/addChampionship': {
+      if (!state.championships.some((c) => c.id === cmd.championshipId)) return state
+      return mapTv(state, cmd.tvId, (tv) => {
+        const filled = tv.slots.filter((id): id is string => id !== null)
+        if (filled.includes(cmd.championshipId) || filled.length >= 4) return null
+        return withSlots(tv, [...filled, cmd.championshipId])
       })
     }
     case 'settings/update':

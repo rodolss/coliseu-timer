@@ -1,14 +1,35 @@
 import { useEffect, useState, type CSSProperties, type DragEvent } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import { roundLabel } from '@shared/format'
-import { LAYOUTS, layoutGrid } from '@shared/layout'
-import type { Championship, Tv } from '@shared/model'
+import { layoutGrid } from '@shared/layout'
+import type { Championship, Tv, TvLayout } from '@shared/model'
 import { dispatch } from '../api'
-import { CloseIcon, GearIcon, LayoutIcon } from '../components/icons'
+import { CloseIcon, GearIcon } from '../components/icons'
 import { TimerFace } from '../components/TimerFace'
 import { TimerControls } from './TimerControls'
 
 export const DRAG_TYPE = 'application/x-coliseu-championship'
+const MAX_PER_TV = 4
+
+/** Drag-and-drop of a championship card onto a target; `onDrop` gets the championship id. */
+function dropTarget(setOver: (over: boolean) => void, onDrop: (id: string) => void) {
+  return {
+    onDragOver: (e: DragEvent) => {
+      if (!Array.from(e.dataTransfer.types).includes(DRAG_TYPE)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+      setOver(true)
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: DragEvent) => {
+      setOver(false)
+      const id = e.dataTransfer.getData(DRAG_TYPE)
+      if (!id) return
+      e.preventDefault()
+      onDrop(id)
+    }
+  }
+}
 
 interface Props {
   tv: Tv
@@ -34,11 +55,24 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
-  const onThisTv = new Set(tv.slots.filter((id): id is string => id !== null))
+  // What the TV shows: its championships in order, each with the slot it sits in.
+  const shown = tv.slots.flatMap((id, slot) => {
+    const c = id ? byId.get(id) : undefined
+    return c ? [{ slot, championship: c }] : []
+  })
+  const onThisTv = new Set(shown.map(({ championship }) => championship.id))
+  const available = championships.filter((c) => !onThisTv.has(c.id))
+  const full = shown.length >= MAX_PER_TV
+  const [overAdd, setOverAdd] = useState(false)
+  const add = (championshipId: string) => {
+    // A championship already on this TV is not placed a second time.
+    if (!onThisTv.has(championshipId) && !full) dispatch({ type: 'tv/addChampionship', tvId: tv.id, championshipId })
+  }
   // The preview follows what viewers see: the screen's shape, turned by 'Girar imagem'.
   const screenPortrait = !testMode && !!display && display.bounds.height > display.bounds.width
   const portrait = screenPortrait !== (tv.rotation === 90 || tv.rotation === 270)
-  const { cols, rows } = layoutGrid(tv.layout)
+  // The preview is arranged like the TV: by how many championships it shows.
+  const { cols, rows } = layoutGrid(Math.max(1, shown.length) as TvLayout)
   const status = displayStatus(display, testMode)
   // The window covers its screen only when it is fullscreen on a TV screen of its own.
   const fullscreen = !testMode && !!display && !display.primary
@@ -54,21 +88,6 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
         <div className="tv-card__title">
           <h3>{tv.name}</h3>
           <span className={`tv-card__status${status.warn ? ' tv-card__status--warn' : ''}`}>{status.text}</span>
-        </div>
-        <div className="layout-picker" role="group" aria-label="Espaços na TV">
-          {LAYOUTS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              className="layout-picker__btn"
-              aria-label={`${n} ${n === 1 ? 'espaço' : 'espaços'}`}
-              aria-pressed={tv.layout === n}
-              title={`${n} ${n === 1 ? 'espaço' : 'espaços'}`}
-              onClick={() => dispatch({ type: 'tv/setLayout', id: tv.id, layout: n })}
-            >
-              <LayoutIcon n={n} />
-            </button>
-          ))}
         </div>
         <button
           type="button"
@@ -103,17 +122,37 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
         className={`mini-screen${portrait ? ' mini-screen--portrait' : ''}`}
         style={{ '--cols': portrait ? rows : cols, '--rows': portrait ? cols : rows } as CSSProperties}
       >
-        {tv.slots.map((id, i) => (
-          <MiniSlot
-            key={i}
-            tvId={tv.id}
-            index={i}
-            championship={id ? (byId.get(id) ?? null) : null}
-            championships={championships}
-            onThisTv={onThisTv}
-            now={now}
-          />
+        {shown.length === 0 && <div className="mini-screen__rest">Tela de descanso</div>}
+        {shown.map(({ slot, championship }) => (
+          <MiniSlot key={slot} tvId={tv.id} index={slot} championship={championship} onThisTv={onThisTv} now={now} />
         ))}
+      </div>
+
+      <div
+        className={`tv-add${overAdd ? ' tv-add--over' : ''}`}
+        data-testid="tv-add"
+        {...dropTarget(setOverAdd, add)}
+      >
+        {full ? (
+          <span className="tv-add__full">TV cheia: até 4 campeonatos por TV</span>
+        ) : (
+          <>
+            <select
+              className="select tv-add__picker"
+              aria-label="Adicionar campeonato nesta TV"
+              value=""
+              onChange={(e) => e.target.value && add(e.target.value)}
+            >
+              <option value="">{available.length ? '+ Adicionar campeonato nesta TV…' : 'Todos os campeonatos já estão nesta TV'}</option>
+              {available.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.name} — {roundLabel(ch.round, ch.totalRounds).toLowerCase()}
+                </option>
+              ))}
+            </select>
+            <span className="tv-add__hint">ou arraste um campeonato para cá</span>
+          </>
+        )}
       </div>
 
       <label className="field tv-card__message">
@@ -136,64 +175,24 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
 interface SlotProps {
   tvId: string
   index: number
-  championship: Championship | null
-  championships: Championship[]
-  /** Championships already in a slot of this TV. */
+  championship: Championship
+  /** Championships already on this TV. */
   onThisTv: Set<string>
   now: number
 }
 
-function MiniSlot({ tvId, index, championship: c, championships, onThisTv, now }: SlotProps) {
+/** One championship in the TV preview: drop another one on it to replace it, × to take it off. */
+function MiniSlot({ tvId, index, championship: c, onThisTv, now }: SlotProps) {
   const [over, setOver] = useState(false)
   const assign = (championshipId: string | null) => dispatch({ type: 'tv/assignSlot', tvId, slot: index, championshipId })
-
-  const dropProps = {
-    onDragOver: (e: DragEvent) => {
-      if (!Array.from(e.dataTransfer.types).includes(DRAG_TYPE)) return
-      e.preventDefault()
-      e.dataTransfer.dropEffect = 'copy'
-      setOver(true)
-    },
-    onDragLeave: () => setOver(false),
-    onDrop: (e: DragEvent) => {
-      setOver(false)
-      const id = e.dataTransfer.getData(DRAG_TYPE)
-      if (!id) return
-      e.preventDefault()
-      // A championship already on this TV is not placed a second time.
-      if (!onThisTv.has(id)) assign(id)
-    }
-  }
-
-  if (!c) {
-    // Only the championships not on this TV yet.
-    const available = championships.filter((ch) => !onThisTv.has(ch.id))
-    return (
-      <div className={`mini-slot mini-slot--empty${over ? ' mini-slot--over' : ''}`} data-testid="mini-slot" {...dropProps}>
-        <select
-          className="select mini-slot__picker"
-          aria-label={`Escolher campeonato para o espaço ${index + 1}`}
-          value=""
-          onChange={(e) => e.target.value && assign(e.target.value)}
-        >
-          <option value="">{available.length ? 'Escolher campeonato…' : 'Todos os campeonatos já estão nesta TV'}</option>
-          {available.map((ch) => (
-            <option key={ch.id} value={ch.id}>
-              {ch.name} — {roundLabel(ch.round, ch.totalRounds).toLowerCase()}
-            </option>
-          ))}
-        </select>
-        <span className="mini-slot__hint">ou arraste um campeonato para cá</span>
-      </div>
-    )
-  }
-
   return (
     <div
       className={`mini-slot${over ? ' mini-slot--over' : ''}`}
       data-testid="mini-slot"
       style={{ '--c': c.color } as CSSProperties}
-      {...dropProps}
+      {...dropTarget(setOver, (id) => {
+        if (!onThisTv.has(id)) assign(id)
+      })}
     >
       <div className="mini-slot__head">
         <span className="mini-slot__name">{c.name}</span>

@@ -18,32 +18,6 @@ function renderTv(tv: Tv, championships: Championship[], display: DisplayInfo | 
 }
 
 describe('TvCard', () => {
-  test('layout buttons change how many slots the TV has', () => {
-    const tv = makeTv()
-    renderTv(tv, [])
-    fireEvent.click(screen.getByRole('button', { name: '2 espaços' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/setLayout', id: tv.id, layout: 2 })
-  })
-
-  test('an empty slot lets you pick a championship', () => {
-    const magic = makeChampionship({ name: 'MAGIC' })
-    const tv = makeTv()
-    renderTv(tv, [magic])
-    fireEvent.change(screen.getByRole('combobox', { name: 'Escolher campeonato para o espaço 1' }), {
-      target: { value: magic.id }
-    })
-    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/assignSlot', tvId: tv.id, slot: 0, championshipId: magic.id })
-  })
-
-  test('dropping a championship card on a slot assigns it', () => {
-    const magic = makeChampionship()
-    const tv = makeTv({ layout: 2, slots: [null, null] })
-    renderTv(tv, [magic])
-    const slot = screen.getAllByTestId('mini-slot')[1]!
-    fireEvent.drop(slot, { dataTransfer: { types: [DRAG_TYPE], getData: () => magic.id } })
-    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/assignSlot', tvId: tv.id, slot: 1, championshipId: magic.id })
-  })
-
   test('a filled slot can be cleared', () => {
     const magic = makeChampionship({ name: 'MAGIC' })
     const tv = makeTv({ slots: [magic.id] })
@@ -119,31 +93,71 @@ test('the gear opens the settings of that TV', () => {
   expect(onSettings).toHaveBeenCalled()
 })
 
-describe('choosing a championship for an empty slot', () => {
-  test('the list leaves out championships already on this TV', () => {
-    const magic = makeChampionship({ name: 'MAGIC' })
-    const poke = makeChampionship({ name: 'POKEMON' })
-    const tv = makeTv({ layout: 2, slots: [magic.id, null] })
-    renderTv(tv, [magic, poke])
-    const select = screen.getByRole('combobox', { name: 'Escolher campeonato para o espaço 2' })
-    const names = Array.from((select as HTMLSelectElement).options).map((o) => o.textContent)
-    expect(names.some((n) => n?.startsWith('POKEMON'))).toBe(true)
-    expect(names.some((n) => n?.startsWith('MAGIC'))).toBe(false)
+
+describe('adding championships to a TV', () => {
+  test('there are no layout buttons: the TV arranges itself', () => {
+    renderTv(makeTv(), [])
+    expect(screen.queryByRole('button', { name: '2 espaços' })).not.toBeInTheDocument()
   })
 
-  test('says so when every championship is already on this TV', () => {
+  test('a new championship is picked from a list of those not on the TV yet', () => {
     const magic = makeChampionship({ name: 'MAGIC' })
-    const tv = makeTv({ layout: 2, slots: [magic.id, null] })
-    renderTv(tv, [magic])
+    const poke = makeChampionship({ name: 'POKEMON' })
+    const tv = makeTv({ slots: [magic.id] })
+    renderTv(tv, [magic, poke])
+    const select = screen.getByRole('combobox', { name: 'Adicionar campeonato nesta TV' }) as HTMLSelectElement
+    const names = Array.from(select.options).map((o) => o.textContent)
+    expect(names.some((n) => n?.startsWith('POKEMON'))).toBe(true)
+    expect(names.some((n) => n?.startsWith('MAGIC'))).toBe(false)
+    fireEvent.change(select, { target: { value: poke.id } })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/addChampionship', tvId: tv.id, championshipId: poke.id })
+  })
+
+  test('says so when every championship is already on the TV', () => {
+    const magic = makeChampionship()
+    renderTv(makeTv({ slots: [magic.id] }), [magic])
     expect(screen.getByRole('option', { name: 'Todos os campeonatos já estão nesta TV' })).toBeInTheDocument()
   })
 
-  test('dropping a championship that is already on this TV does nothing', () => {
+  test('a TV with four championships is full', () => {
+    const cs = [makeChampionship(), makeChampionship(), makeChampionship(), makeChampionship()]
+    renderTv(makeTv({ layout: 4, slots: cs.map((c) => c.id) }), [...cs, makeChampionship()])
+    expect(screen.queryByRole('combobox', { name: 'Adicionar campeonato nesta TV' })).not.toBeInTheDocument()
+    expect(screen.getByText('TV cheia: até 4 campeonatos por TV')).toBeInTheDocument()
+  })
+
+  test('dropping a championship on the add area adds it', () => {
     const magic = makeChampionship()
-    const tv = makeTv({ layout: 2, slots: [magic.id, null] })
+    const tv = makeTv()
     renderTv(tv, [magic])
-    const empty = screen.getAllByTestId('mini-slot')[1]!
-    fireEvent.drop(empty, { dataTransfer: { types: [DRAG_TYPE], getData: () => magic.id } })
+    fireEvent.drop(screen.getByTestId('tv-add'), { dataTransfer: { types: [DRAG_TYPE], getData: () => magic.id } })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/addChampionship', tvId: tv.id, championshipId: magic.id })
+  })
+
+  test('dropping a championship on a shown one replaces it', () => {
+    const magic = makeChampionship()
+    const poke = makeChampionship()
+    const tv = makeTv({ slots: [magic.id] })
+    renderTv(tv, [magic, poke])
+    fireEvent.drop(screen.getByTestId('mini-slot'), { dataTransfer: { types: [DRAG_TYPE], getData: () => poke.id } })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/assignSlot', tvId: tv.id, slot: 0, championshipId: poke.id })
+  })
+
+  test('dropping a championship already on the TV does nothing', () => {
+    const magic = makeChampionship()
+    const tv = makeTv({ slots: [magic.id] })
+    renderTv(tv, [magic])
+    fireEvent.drop(screen.getByTestId('tv-add'), { dataTransfer: { types: [DRAG_TYPE], getData: () => magic.id } })
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  test('the preview shows only the championships on the TV, and a resting screen when none', () => {
+    const magic = makeChampionship()
+    const { unmount } = renderTv(makeTv({ layout: 1, slots: [magic.id] }), [magic])
+    expect(screen.getAllByTestId('mini-slot')).toHaveLength(1)
+    unmount()
+    renderTv(makeTv(), [])
+    expect(screen.queryByTestId('mini-slot')).not.toBeInTheDocument()
+    expect(screen.getByText('Tela de descanso')).toBeInTheDocument()
   })
 })

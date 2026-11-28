@@ -74,26 +74,3 @@ export const NextIcon = () => (
     <path d="M5 5l8 7-8 7M15 5v14" />
   </Svg>
 )
-
-/** Tiny picture of a TV layout: 1, 2, 3 columns or a 2×2 grid. */
-export function LayoutIcon({ n }: { n: 1 | 2 | 3 | 4 }) {
-  const cells =
-    n === 4
-      ? [
-          [3, 5, 8.5, 6.5],
-          [12.5, 5, 8.5, 6.5],
-          [3, 12.5, 8.5, 6.5],
-          [12.5, 12.5, 8.5, 6.5]
-        ]
-      : Array.from({ length: n }, (_, i) => {
-          const w = (18 - (n - 1) * 1.5) / n
-          return [3 + i * (w + 1.5), 5, w, 14]
-        })
-  return (
-    <svg width="22" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {cells.map(([x, y, w, h], i) => (
-        <rect key={i} x={x} y={y} width={w} height={h} rx="1.2" fill="currentColor" />
-      ))}
-    </svg>
-  )
-}
