@@ -33,7 +33,9 @@ export function PanelView() {
   if (!state) return <main className="panel panel--loading">Carregando…</main>
 
   const anyRunning = state.championships.some((c) => c.timer.status === 'running')
-  const resumeMode = isPauseAllActive(state)
+  // While anything runs, the big button always pauses (an emergency must never resume timers);
+  // it offers to resume only when nothing runs and Pausar tudo left timers paused.
+  const resumeMode = !anyRunning && isPauseAllActive(state)
 
   return (
     <main className="panel">
