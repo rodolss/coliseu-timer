@@ -237,5 +237,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'settings/update':
       return { ...state, settings: { ...state.settings, ...cmd.patch } }
+    default:
+      return state
   }
 }

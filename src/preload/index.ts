@@ -1,3 +1,18 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { IPC, type ColiseuApi } from '@shared/api'
+import type { AppState } from '@shared/model'
 
-contextBridge.exposeInMainWorld('coliseu', {})
+const api: ColiseuApi = {
+  getState: () => ipcRenderer.invoke(IPC.getState),
+  onState: (cb) => {
+    const listener = (_event: IpcRendererEvent, state: AppState): void => cb(state)
+    ipcRenderer.on(IPC.stateChanged, listener)
+    return () => ipcRenderer.removeListener(IPC.stateChanged, listener)
+  },
+  dispatch: (cmd) => ipcRenderer.send(IPC.command, cmd),
+  listDisplays: () => ipcRenderer.invoke(IPC.listDisplays),
+  identifyDisplays: () => ipcRenderer.send(IPC.identify),
+  pickMedia: (kind) => ipcRenderer.invoke(IPC.pickMedia, kind)
+}
+
+contextBridge.exposeInMainWorld('coliseu', api)

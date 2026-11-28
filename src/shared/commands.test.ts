@@ -272,3 +272,7 @@ describe('presets and settings', () => {
     expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true })
   })
 })
+
+test('an unknown command type leaves the state untouched', () => {
+  expect(applyCommand(base, { type: 'hack/everything' } as unknown as Command, NOW, newId)).toBe(base)
+})
