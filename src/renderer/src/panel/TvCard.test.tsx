@@ -118,3 +118,32 @@ test('the gear opens the settings of that TV', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Configurações da TV Fundo' }))
   expect(onSettings).toHaveBeenCalled()
 })
+
+describe('choosing a championship for an empty slot', () => {
+  test('the list leaves out championships already on this TV', () => {
+    const magic = makeChampionship({ name: 'MAGIC' })
+    const poke = makeChampionship({ name: 'POKEMON' })
+    const tv = makeTv({ layout: 2, slots: [magic.id, null] })
+    renderTv(tv, [magic, poke])
+    const select = screen.getByRole('combobox', { name: 'Escolher campeonato para o espaço 2' })
+    const names = Array.from((select as HTMLSelectElement).options).map((o) => o.textContent)
+    expect(names.some((n) => n?.startsWith('POKEMON'))).toBe(true)
+    expect(names.some((n) => n?.startsWith('MAGIC'))).toBe(false)
+  })
+
+  test('says so when every championship is already on this TV', () => {
+    const magic = makeChampionship({ name: 'MAGIC' })
+    const tv = makeTv({ layout: 2, slots: [magic.id, null] })
+    renderTv(tv, [magic])
+    expect(screen.getByRole('option', { name: 'Todos os campeonatos já estão nesta TV' })).toBeInTheDocument()
+  })
+
+  test('dropping a championship that is already on this TV does nothing', () => {
+    const magic = makeChampionship()
+    const tv = makeTv({ layout: 2, slots: [magic.id, null] })
+    renderTv(tv, [magic])
+    const empty = screen.getAllByTestId('mini-slot')[1]!
+    fireEvent.drop(empty, { dataTransfer: { types: [DRAG_TYPE], getData: () => magic.id } })
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})

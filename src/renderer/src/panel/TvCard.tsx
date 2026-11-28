@@ -34,6 +34,7 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
+  const onThisTv = new Set(tv.slots.filter((id): id is string => id !== null))
   // The preview follows what viewers see: the screen's shape, turned by 'Girar imagem'.
   const screenPortrait = !testMode && !!display && display.bounds.height > display.bounds.width
   const portrait = screenPortrait !== (tv.rotation === 90 || tv.rotation === 270)
@@ -109,6 +110,7 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
             index={i}
             championship={id ? (byId.get(id) ?? null) : null}
             championships={championships}
+            onThisTv={onThisTv}
             now={now}
           />
         ))}
@@ -136,10 +138,12 @@ interface SlotProps {
   index: number
   championship: Championship | null
   championships: Championship[]
+  /** Championships already in a slot of this TV. */
+  onThisTv: Set<string>
   now: number
 }
 
-function MiniSlot({ tvId, index, championship: c, championships, now }: SlotProps) {
+function MiniSlot({ tvId, index, championship: c, championships, onThisTv, now }: SlotProps) {
   const [over, setOver] = useState(false)
   const assign = (championshipId: string | null) => dispatch({ type: 'tv/assignSlot', tvId, slot: index, championshipId })
 
@@ -154,14 +158,16 @@ function MiniSlot({ tvId, index, championship: c, championships, now }: SlotProp
     onDrop: (e: DragEvent) => {
       setOver(false)
       const id = e.dataTransfer.getData(DRAG_TYPE)
-      if (id) {
-        e.preventDefault()
-        assign(id)
-      }
+      if (!id) return
+      e.preventDefault()
+      // A championship already on this TV is not placed a second time.
+      if (!onThisTv.has(id)) assign(id)
     }
   }
 
   if (!c) {
+    // Only the championships not on this TV yet.
+    const available = championships.filter((ch) => !onThisTv.has(ch.id))
     return (
       <div className={`mini-slot mini-slot--empty${over ? ' mini-slot--over' : ''}`} data-testid="mini-slot" {...dropProps}>
         <select
@@ -170,8 +176,8 @@ function MiniSlot({ tvId, index, championship: c, championships, now }: SlotProp
           value=""
           onChange={(e) => e.target.value && assign(e.target.value)}
         >
-          <option value="">Escolher campeonato…</option>
-          {championships.map((ch) => (
+          <option value="">{available.length ? 'Escolher campeonato…' : 'Todos os campeonatos já estão nesta TV'}</option>
+          {available.map((ch) => (
             <option key={ch.id} value={ch.id}>
               {ch.name} — {roundLabel(ch.round, ch.totalRounds).toLowerCase()}
             </option>
