@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { formatClock } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv } from '@shared/model'
+import { useAlarms } from '../audio/useAlarms'
 import { useAppState, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
 import '../styles/tv.css'
@@ -39,10 +40,14 @@ export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Ch
   )
 }
 
+const NONE: Championship[] = []
+
 export function TvView({ tvId }: { tvId: string }) {
   const state = useAppState()
   const now = useNow()
   const tv = state?.tvs.find((t) => t.id === tvId)
+  const onScreen = tv && state ? state.championships.filter((c) => tv.slots.includes(c.id)) : NONE
+  useAlarms(onScreen, now, tv?.audioDeviceId ?? '', tv?.alarmOnTv ?? false)
   if (!state || !tv) return <main className="tv tv--blank" />
   return <TvScreen tv={tv} championships={state.championships} now={now} />
 }

@@ -31,7 +31,14 @@ export function createWindowManager(store: Store): WindowManager {
     quitting = true
   })
 
-  const webPreferences = { preload, contextIsolation: true, sandbox: true, nodeIntegration: false }
+  const webPreferences = {
+    preload,
+    contextIsolation: true,
+    sandbox: true,
+    nodeIntegration: false,
+    // TV windows never get a click, so alarms must be allowed to start on their own.
+    autoplayPolicy: 'no-user-gesture-required' as const
+  }
 
   function load(win: BrowserWindow, query: Record<string, string>): void {
     if (devUrl) void win.loadURL(`${devUrl}?${new URLSearchParams(query).toString()}`)
