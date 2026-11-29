@@ -289,3 +289,20 @@ test('once the tournament is running, the board says registrations are closed in
   expect(screen.getByTestId('board-price')).toHaveTextContent('INSCRIÇÕES ENCERRADAS')
   expect(row).not.toHaveTextContent('R$ 30,00')
 })
+
+test('the next 15 days are whole days: an evening tournament on the 15th day is shown', () => {
+  const s = makeState()
+  const magic = s.presets.find((p) => p.name === 'MAGIC')!
+  const base = { presetId: magic.id, checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
+  const state = {
+    ...s,
+    schedule: [
+      { ...base, id: 'a', name: 'Dia 15 à noite', date: '2026-12-14', startTime: '19:30' },
+      { ...base, id: 'b', name: 'Dia 16', date: '2026-12-15', startTime: '10:00' }
+    ]
+  }
+  const t = new Date(2026, 10, 29, 17, 10).getTime() // 29/11 at 17:10
+  render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 50_000)} state={state} />)
+  const names = screen.getAllByTestId('board-row').map((r) => r.querySelector('strong')!.textContent)
+  expect(names).toEqual(['Dia 15 à noite'])
+})

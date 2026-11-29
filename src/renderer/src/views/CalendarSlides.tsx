@@ -12,7 +12,6 @@ import { imageSrc, LOGO_SRC } from '../media'
 export const SLIDE_MS = { today: 15_000, upcoming: 35_000, rest: 15_000 } as const
 /** How far ahead the next-days slide looks. */
 const UPCOMING_DAYS = 15
-const DAY = 24 * 60 * 60_000
 /** At most this many tournaments on the today slide; it keeps only those that fit whole. */
 const MAX_ROWS = 18
 
@@ -189,7 +188,11 @@ export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; no
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
   const todays = entries.filter(isToday).slice(0, MAX_ROWS)
-  const upcoming = entries.filter((e) => !isToday(e) && e.startAt <= now + UPCOMING_DAYS * DAY)
+  // Whole days: up to the end of the 15th day from today (an evening tournament that day counts).
+  const horizon = new Date(now)
+  horizon.setHours(0, 0, 0, 0)
+  horizon.setDate(horizon.getDate() + UPCOMING_DAYS + 1)
+  const upcoming = entries.filter((e) => !isToday(e) && e.startAt < horizon.getTime())
   type Kind = keyof typeof SLIDE_MS
   const kinds: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : []), 'rest']
   // Where the clock is in the cycle of slides: which one is on, and for how long it has been.
