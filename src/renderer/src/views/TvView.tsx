@@ -1,10 +1,10 @@
-import { useRef, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
-import { useLayoutAnimation } from '../components/useLayoutAnimation'
+import { GrowingSlots } from '../components/GrowingSlots'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
 import '../styles/tv.css'
@@ -19,9 +19,6 @@ export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Ch
     return c ? [{ slot, championship: c }] : []
   })
   const clock = formatClock(now)
-  // A championship added or taken off: the slots glide and resize instead of jumping.
-  const gridRef = useRef<HTMLDivElement>(null)
-  useLayoutAnimation(gridRef, `${tv.rotation}:${shown.map(({ championship }) => championship.id).join('|')}`)
 
   if (shown.length === 0) {
     return (
@@ -36,11 +33,12 @@ export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Ch
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
   return (
     <main className="tv" style={{ '--cols': cols, '--rows': rows } as CSSProperties}>
-      <div className="tv__grid" ref={gridRef}>
-        {shown.map(({ championship }) => (
-          <TvSlot key={championship.id} championship={championship} now={now} />
-        ))}
-      </div>
+      {/* A championship added grows in while the others make room; one taken off shrinks away. */}
+      <GrowingSlots
+        className="tv__grid"
+        items={shown.map(({ championship }) => ({ key: championship.id, value: championship }))}
+        render={(championship) => <TvSlot championship={championship} now={now} />}
+      />
       <footer className="tv__bar" data-testid="tv-bar">
         <img className="tv__bar-logo" src={LOGO_SRC} alt="ColiseuTCG" />
         <span className="tv__bar-message">{tv.message}</span>

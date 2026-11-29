@@ -22,7 +22,6 @@ export function TvSlot({ championship, now }: { championship: Championship | nul
       className={`tv-slot${alert ? ' tv-slot--alert' : ''}`}
       data-state={state}
       data-testid="tv-slot"
-      data-flip={championship.id}
       style={{ '--c': championship.color } as CSSProperties}
     >
       <header className="tv-slot__head" data-testid={championship.snapshot ? 'tv-slot-strip' : undefined}>

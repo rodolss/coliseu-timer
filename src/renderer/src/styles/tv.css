@@ -13,19 +13,33 @@
   background: var(--bg);
 }
 
+/* Slots: up to three side by side, four as two rows of two (GrowingSlots). */
 .tv__grid {
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-  gap: 1.2cqmin;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  margin: -0.6cqmin;
+}
+
+.tv__grid__row {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tv__grid__slot {
+  padding: 0.6cqmin;
 }
 
 /* On a portrait TV, stack the slots instead of placing them side by side. */
 @container tv (orientation: portrait) {
   .tv__grid {
-    grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
+    flex-direction: row;
+  }
+
+  .tv__grid__row {
+    flex-direction: column;
   }
 }
 

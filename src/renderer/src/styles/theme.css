@@ -419,3 +419,28 @@ button {
 .link-danger {
   transition: color 160ms ease;
 }
+
+/* A slot that grows in from nothing and shrinks away (GrowingSlots): the real size changes every
+   frame, so its content redraws at each size instead of stretching. */
+.growing-slot {
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition:
+    flex-grow var(--slot-ms, 700ms) cubic-bezier(0.65, 0, 0.35, 1),
+    opacity calc(var(--slot-ms, 700ms) * 0.8) ease;
+}
+
+.growing-slot > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.growing-slot[data-phase='entering'],
+.growing-slot[data-phase='leaving'] {
+  flex-grow: 0;
+  opacity: 0;
+}

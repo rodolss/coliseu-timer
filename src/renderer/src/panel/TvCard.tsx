@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import { roundLabel } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
@@ -6,7 +6,7 @@ import type { Championship, Tv, TvLayout } from '@shared/model'
 import { dispatch } from '../api'
 import { CloseIcon, GearIcon } from '../components/icons'
 import { TimerFace } from '../components/TimerFace'
-import { useLayoutAnimation } from '../components/useLayoutAnimation'
+import { GrowingSlots } from '../components/GrowingSlots'
 import { TimerControls } from './TimerControls'
 
 export const DRAG_TYPE = 'application/x-coliseu-championship'
@@ -56,8 +56,6 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
 
 export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onTitlePointerDown }: Props) {
   const [message, setMessage] = useState(tv.message)
-  // The preview rearranges smoothly, like the TV, when a championship is added or taken off.
-  const miniRef = useRef<HTMLDivElement>(null)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
   // What the TV shows: its championships in order, each with the slot it sits in.
@@ -76,7 +74,6 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
   // The preview follows what viewers see: the screen's shape, turned by 'Girar imagem'.
   const screenPortrait = !testMode && !!display && display.bounds.height > display.bounds.width
   const portrait = screenPortrait !== (tv.rotation === 90 || tv.rotation === 270)
-  useLayoutAnimation(miniRef, `${portrait}:${shown.map(({ championship }) => championship.id).join('|')}`)
   // The preview is arranged like the TV: by how many championships it shows.
   const { cols, rows } = layoutGrid(Math.max(1, shown.length) as TvLayout)
   const status = displayStatus(display, testMode)
@@ -126,14 +123,18 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
       )}
 
       <div
-        ref={miniRef}
         className={`mini-screen${portrait ? ' mini-screen--portrait' : ''}`}
         style={{ '--cols': portrait ? rows : cols, '--rows': portrait ? cols : rows } as CSSProperties}
       >
+        {/* The preview grows and shrinks its slots like the TV does. */}
+        <GrowingSlots
+          className="mini-grid"
+          items={shown.map(({ slot, championship }) => ({ key: championship.id, value: { slot, championship } }))}
+          render={({ slot, championship }) => (
+            <MiniSlot tvId={tv.id} index={slot} championship={championship} onThisTv={onThisTv} now={now} />
+          )}
+        />
         {shown.length === 0 && <div className="mini-screen__rest">Tela de descanso</div>}
-        {shown.map(({ slot, championship }) => (
-          <MiniSlot key={championship.id} tvId={tv.id} index={slot} championship={championship} onThisTv={onThisTv} now={now} />
-        ))}
       </div>
 
       <div
@@ -203,7 +204,6 @@ function MiniSlot({ tvId, index, championship: c, onThisTv, now }: SlotProps) {
     <div
       className={`mini-slot${over ? ' mini-slot--over' : ''}`}
       data-testid="mini-slot"
-      data-flip={c.id}
       style={{ '--c': c.color } as CSSProperties}
       {...dropTarget(setOver, (id) => {
         if (!onThisTv.has(id)) assign(id)
