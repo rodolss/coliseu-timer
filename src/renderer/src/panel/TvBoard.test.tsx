@@ -61,3 +61,24 @@ test('the computer screen is shown too, saying the timer does not open there', (
   expect(screen.getByText(/Tela do gerenciador · o timer não abre aqui/)).toBeInTheDocument()
   expect(screen.queryByText(/Sem tela conectada/)).not.toBeInTheDocument()
 })
+
+test('dragging a TV card onto another one puts it in that place', () => {
+  const third = makeTv({ name: 'TV Lateral', display: { id: 3, label: 'LG', width: 1920, height: 1080 } })
+  const lg: DisplayInfo = { id: 3, label: 'LG', primary: false, bounds: { x: 3840, y: 0, width: 1920, height: 1080 } }
+  const s = makeState({ tvs: [connected, third] })
+  board(s, [notebook, samsung, lg])
+  const data = new Map<string, string>()
+  const dataTransfer = {
+    types: [] as string[],
+    setData: (k: string, v: string) => {
+      data.set(k, v)
+      dataTransfer.types.push(k)
+    },
+    getData: (k: string) => data.get(k) ?? '',
+    effectAllowed: '',
+    dropEffect: ''
+  }
+  fireEvent.dragStart(screen.getByRole('button', { name: 'Arrastar TV Lateral para mudar a ordem' }), { dataTransfer })
+  fireEvent.drop(screen.getByRole('heading', { name: 'TV Entrada' }).closest('section')!, { dataTransfer })
+  expect(dispatch).toHaveBeenCalledWith({ type: 'tv/move', id: third.id, toIndex: 0 })
+})

@@ -51,6 +51,7 @@ export type Command =
   | { type: 'tv/update'; id: string; patch: TvPatch }
   | { type: 'tv/remove'; id: string }
   | { type: 'tvs/updateAll'; patch: AllTvsPatch }
+  | { type: 'tv/move'; id: string; toIndex: number }
   | { type: 'tv/setLayout'; id: string; layout: TvLayout }
   | { type: 'tv/assignSlot'; tvId: string; slot: number; championshipId: string | null }
   | { type: 'tv/addChampionship'; tvId: string; championshipId: string }
@@ -264,6 +265,16 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       // Only TVs without a connected screen are forgotten (the panel offers nothing else); if that
       // screen is connected again it simply becomes a TV again.
       return state.tvs.some((t) => t.id === cmd.id) ? { ...state, tvs: state.tvs.filter((t) => t.id !== cmd.id) } : state
+    case 'tv/move': {
+      const from = state.tvs.findIndex((t) => t.id === cmd.id)
+      if (from < 0 || !Number.isInteger(cmd.toIndex)) return state
+      const to = Math.max(0, Math.min(state.tvs.length - 1, cmd.toIndex))
+      if (to === from) return state
+      const tvs = state.tvs.slice()
+      const [moved] = tvs.splice(from, 1)
+      tvs.splice(to, 0, moved!)
+      return { ...state, tvs }
+    }
     case 'tvs/updateAll':
       return state.tvs.length ? { ...state, tvs: state.tvs.map((tv) => ({ ...tv, ...cmd.patch })) } : state
     case 'tv/setLayout':

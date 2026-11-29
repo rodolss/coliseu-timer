@@ -415,3 +415,29 @@ test('forgetting a TV does not stop its screen from becoming a TV again when con
   expect(s2.tvs).toEqual([])
   expect(s2.settings.ignoredDisplayIds).toEqual([])
 })
+
+describe('reordering TVs', () => {
+  function threeTvs(): AppState {
+    return run(base, [
+      { type: 'tv/create', name: 'A', display: null },
+      { type: 'tv/create', name: 'B', display: null },
+      { type: 'tv/create', name: 'C', display: null }
+    ])
+  }
+  const names = (s: AppState) => s.tvs.map((t) => t.name)
+
+  test('a TV moves to the chosen position', () => {
+    const s = threeTvs()
+    const c = s.tvs[2]!.id
+    expect(names(run(s, [{ type: 'tv/move', id: c, toIndex: 0 }]))).toEqual(['C', 'A', 'B'])
+    const a = s.tvs[0]!.id
+    expect(names(run(s, [{ type: 'tv/move', id: a, toIndex: 2 }]))).toEqual(['B', 'C', 'A'])
+  })
+
+  test('positions beyond the list go to the end; the same place or an unknown TV changes nothing', () => {
+    const s = threeTvs()
+    expect(names(run(s, [{ type: 'tv/move', id: s.tvs[0]!.id, toIndex: 99 }]))).toEqual(['B', 'C', 'A'])
+    expect(applyCommand(s, { type: 'tv/move', id: s.tvs[1]!.id, toIndex: 1 }, NOW, newId)).toBe(s)
+    expect(applyCommand(s, { type: 'tv/move', id: 'nope', toIndex: 0 }, NOW, newId)).toBe(s)
+  })
+})

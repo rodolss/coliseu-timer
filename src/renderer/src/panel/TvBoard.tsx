@@ -42,6 +42,7 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
               display={assigned ? (assigned.get(tv.id) ?? null) : undefined}
               testMode={testMode}
               onSettings={() => onTvSettings(tv.id)}
+              onTvDropped={(id) => dispatch({ type: 'tv/move', id, toIndex: state.tvs.findIndex((t) => t.id === tv.id) })}
             />
           ))}
         </div>

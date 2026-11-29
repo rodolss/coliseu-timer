@@ -1023,3 +1023,31 @@
 .tv-board__unplugged .link-danger {
   margin-right: 0.6rem;
 }
+
+.tv-card__grip {
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: #6b6b6b;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: grab;
+}
+
+.tv-card__grip:hover {
+  background: #222;
+  color: #e6e6e6;
+}
+
+.tv-card__grip:active {
+  cursor: grabbing;
+}
+
+.tv-card--drop {
+  border-color: var(--red-soft);
+  box-shadow: 0 0 0 2px rgba(255, 77, 88, 0.35);
+}
