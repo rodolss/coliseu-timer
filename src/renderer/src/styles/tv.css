@@ -156,6 +156,7 @@
 
 .tv__bar-message {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-family: var(--font-title);
   font-size: 3.2cqh;
@@ -330,5 +331,40 @@
 @container (max-width: 380px) {
   .tv-slot__forecast {
     display: none;
+  }
+}
+
+/* News-style ticker (the TV message). */
+.ticker {
+  display: block;
+  overflow: hidden;
+  text-overflow: clip;
+  /* Fade the text in and out at the edges of the bar. */
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.ticker__track {
+  display: inline-flex;
+  will-change: transform;
+}
+
+.ticker__track--running {
+  animation: ticker-run var(--ticker-duration) linear infinite;
+}
+
+.ticker__item {
+  flex: none;
+}
+
+/* A dot between one pass of the message and the next. */
+.ticker__item::after {
+  content: '•';
+  margin: 0 1.6em;
+  color: var(--red);
+}
+
+@keyframes ticker-run {
+  to {
+    transform: translateX(var(--ticker-shift));
   }
 }

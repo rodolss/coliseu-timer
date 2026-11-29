@@ -6,6 +6,7 @@ import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
 import { GrowingSlots } from '../components/GrowingSlots'
+import { Ticker } from '../components/Ticker'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
 import '../styles/tv.css'
@@ -50,7 +51,8 @@ export function TvScreen({ tv, championships, now, forecastAt }: ScreenProps) {
       />
       <footer className="tv__bar" data-testid="tv-bar">
         <img className="tv__bar-logo" src={LOGO_SRC} alt="ColiseuTCG" />
-        <span className="tv__bar-message">{tv.message}</span>
+        {/* The message runs like a news ticker. */}
+        {tv.message.trim() ? <Ticker className="tv__bar-message" text={tv.message} /> : <span className="tv__bar-message" />}
         <time className="tv__bar-clock">{clock}</time>
       </footer>
     </main>
