@@ -131,9 +131,9 @@ describe('tournament format', () => {
   test('the official formats of the chosen game are offered', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
     fill('Preset', magic().id)
-    expect(options()).toEqual(expect.arrayContaining(['Commander', 'Standart', 'Modern', 'Pauper']))
+    expect(options()).toEqual(expect.arrayContaining(['Commander', 'Standard', 'Modern', 'Pauper']))
     fill('Preset', pokemon().id)
-    expect(options()).toEqual(expect.arrayContaining(['Standart', 'Expanded']))
+    expect(options()).toEqual(expect.arrayContaining(['Standard', 'Expanded']))
     expect(options()).not.toContain('Commander')
   })
 

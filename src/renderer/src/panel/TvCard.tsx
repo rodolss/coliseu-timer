@@ -240,7 +240,7 @@ interface AddMenuProps {
 /**
  * "+ Adicionar campeonato nesta TV": a menu where each championship shows its game's logo, its
  * name, the game's name, the round and how it is going, so championships with the same format
- * name (two "Standart") are told apart at a glance.
+ * name (two "Standard") are told apart at a glance.
  */
 function AddMenu({ available, emptyLabel, onPick }: AddMenuProps) {
   const [open, setOpen] = useState(false)

@@ -42,7 +42,7 @@ const SWU_BO1 = rule(25, 5, SWU_MESSAGE)
 /** Rules per official format (names as in OFFICIAL_FORMATS). */
 export const FORMAT_RULES: Record<GameLogoId, Record<string, FormatRule>> = {
   magic: {
-    Standart: MAGIC,
+    Standard: MAGIC,
     Pioneer: MAGIC,
     Modern: MAGIC,
     Legacy: MAGIC,
@@ -54,11 +54,11 @@ export const FORMAT_RULES: Record<GameLogoId, Record<string, FormatRule>> = {
     Sealed: MAGIC,
     'Pré-release': MAGIC
   },
-  pokemon: { Standart: POKEMON_BO3, Expanded: POKEMON_BO3, 'Pré-release': POKEMON_BO1 },
-  'one-piece': { Standart: ONE_PIECE, 'Extra Regulation': ONE_PIECE, Sealed: ONE_PIECE, 'Pré-release': ONE_PIECE },
-  riftbound: { Standart: RIFTBOUND, Sealed: RIFTBOUND, Draft: RIFTBOUND, '2v2': RIFTBOUND, 'Pré-release': RIFTBOUND },
+  pokemon: { Standard: POKEMON_BO3, Expanded: POKEMON_BO3, 'Pré-release': POKEMON_BO1 },
+  'one-piece': { Standard: ONE_PIECE, 'Extra Regulation': ONE_PIECE, Sealed: ONE_PIECE, 'Pré-release': ONE_PIECE },
+  riftbound: { Standard: RIFTBOUND, Sealed: RIFTBOUND, Draft: RIFTBOUND, '2v2': RIFTBOUND, 'Pré-release': RIFTBOUND },
   'yu-gi-oh': { Advanced: YUGIOH, Genesys: YUGIOH, Traditional: YUGIOH, 'Speed Duel': YUGIOH, Sealed: YUGIOH, 'Pré-release': YUGIOH },
-  lorcana: { Standart: LORCANA, Infinity: LORCANA, Sealed: LORCANA, Draft: LORCANA, 'Pack Rush': LORCANA, 'Pré-release': LORCANA },
+  lorcana: { Standard: LORCANA, Infinity: LORCANA, Sealed: LORCANA, Draft: LORCANA, 'Pack Rush': LORCANA, 'Pré-release': LORCANA },
   'flesh-and-blood': {
     'Classic Constructed': FAB_LONG,
     'Living Legend': FAB_LONG,
@@ -89,12 +89,12 @@ export function ruleFor(game: GameLogoId | null, format: string): FormatRule | n
 
 /** The main format each shipped preset follows. */
 export const MAIN_FORMAT: Record<GameLogoId, string> = {
-  magic: 'Standart',
-  pokemon: 'Standart',
-  'one-piece': 'Standart',
-  riftbound: 'Standart',
+  magic: 'Standard',
+  pokemon: 'Standard',
+  'one-piece': 'Standard',
+  riftbound: 'Standard',
   'yu-gi-oh': 'Advanced',
-  lorcana: 'Standart',
+  lorcana: 'Standard',
   'flesh-and-blood': 'Classic Constructed',
   'star-wars-unlimited': 'Premier'
 }

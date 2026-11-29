@@ -56,7 +56,7 @@ export interface Championship extends TimerConfig {
 /** A tournament that was ended: kept to forecast how long the next ones will take. */
 export interface TournamentRecord {
   id: string
-  /** The format, as named on the championship (e.g. Standart). */
+  /** The format, as named on the championship (e.g. Standard). */
   name: string
   /** The game (logo id), or null for a game without a logo. */
   game: string | null

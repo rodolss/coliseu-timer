@@ -13,7 +13,7 @@ const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime(
 
 describe('what is said, per game', () => {
   test('a round starting: the game and format in English, the rest in Portuguese, a line of its own per game', () => {
-    const s = roundSpeech('one-piece', 'Standart', 3, 5)
+    const s = roundSpeech('one-piece', 'Standard', 3, 5)
     expect(speechText(s)).toBe('One Piece Standard: rodada 3! Zarpando!')
     expect(s.filter((p) => p.en).map((p) => p.text)).toEqual(['One Piece', 'Standard'])
     expect(speechText(roundSpeech('yu-gi-oh', 'Advanced', 2, 4))).toBe("Yu-Gi-Oh! Advanced: rodada 2! It's time to duel!")
@@ -24,10 +24,10 @@ describe('what is said, per game', () => {
     expect(speechText(checkinOpenSpeech('magic', 'Commander', '20:00', true))).toBe(
       'Check-in aberto para o Commander de Magic, às 20 horas! Façam o check-in pelo QR code na TV ou no balcão.'
     )
-    expect(speechText(checkinOpenSpeech('pokemon', 'Standart', '19:30', false))).toBe(
+    expect(speechText(checkinOpenSpeech('pokemon', 'Standard', '19:30', false))).toBe(
       'Check-in aberto para o Standard de Pokémon, às 19 e 30! Façam o check-in no balcão.'
     )
-    expect(speechText(checkinClosedSpeech('lorcana', 'Standart'))).toBe('Check-in encerrado para o Standard de Lorcana. O torneio vai começar!')
+    expect(speechText(checkinClosedSpeech('lorcana', 'Standard'))).toBe('Check-in encerrado para o Standard de Lorcana. O torneio vai começar!')
   })
 
   test('time is over: report the results', () => {
@@ -40,7 +40,7 @@ describe('what is said, per game', () => {
   })
 
   test('SSML: Portuguese with Daniel, the English parts with an English voice', () => {
-    const ssml = speechSsml(roundSpeech('one-piece', 'Standart', 3, 5))
+    const ssml = speechSsml(roundSpeech('one-piece', 'Standard', 3, 5))
     expect(ssml).toContain('<voice name="Microsoft Daniel">')
     expect(ssml).toContain('<voice name="Microsoft Mark">One Piece</voice>')
     expect(ssml).toContain('rodada 3! Zarpando!')
@@ -55,7 +55,7 @@ describe('when it is said', () => {
   function withChampionship(over: Record<string, unknown> = {}): AppState {
     const base = defaultState(newId)
     const p = base.presets.find((x) => x.name === 'ONE PIECE')!
-    return applyCommand(base, { type: 'championship/create', input: { ...championshipInputFromPreset(p), name: 'Standart', ...over } }, 0, newId)
+    return applyCommand(base, { type: 'championship/create', input: { ...championshipInputFromPreset(p), name: 'Standard', ...over } }, 0, newId)
   }
   const kinds = (s: AppState, now: number) => announcementFacts(s, now).map((f) => f.kind)
 

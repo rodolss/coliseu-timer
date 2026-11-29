@@ -8,11 +8,11 @@ let n = 0
 const newId = () => `id${++n}`
 const MIN = 60_000
 
-/** A Magic Standart of `rounds` rounds of 50 min, overtime limited to 5 min. */
+/** A Magic Standard of `rounds` rounds of 50 min, overtime limited to 5 min. */
 function standart(base: AppState = defaultState(newId), rounds = 4): AppState {
   const input = {
     ...championshipInputFromPreset(base.presets[0]!),
-    name: 'Standart',
+    name: 'Standard',
     image: 'logo:magic',
     durationMs: 50 * MIN,
     overtimeEnabled: true,
@@ -24,7 +24,7 @@ function standart(base: AppState = defaultState(newId), rounds = 4): AppState {
 }
 const last = (s: AppState) => s.championships[s.championships.length - 1]!
 const record = (over: Partial<TournamentRecord>): TournamentRecord => ({
-  id: newId(), name: 'Standart', game: 'magic', rounds: 4, startedAt: 0, endedAt: 4 * 60 * MIN, durationMs: 4 * 60 * MIN, ...over
+  id: newId(), name: 'Standard', game: 'magic', rounds: 4, startedAt: 0, endedAt: 4 * 60 * MIN, durationMs: 4 * 60 * MIN, ...over
 })
 
 describe('history of ended tournaments', () => {
@@ -41,7 +41,7 @@ describe('history of ended tournaments', () => {
     s = applyCommand(s, { type: 'championship/end', id }, 3 * 60 * MIN + 1000, newId)
     expect(last(s).endedAt).toBe(3 * 60 * MIN + 1000)
     expect(s.history).toEqual([
-      { id: expect.any(String), name: 'Standart', game: 'magic', rounds: 2, startedAt: 1000, endedAt: 3 * 60 * MIN + 1000, durationMs: 3 * 60 * MIN }
+      { id: expect.any(String), name: 'Standard', game: 'magic', rounds: 2, startedAt: 1000, endedAt: 3 * 60 * MIN + 1000, durationMs: 3 * 60 * MIN }
     ])
   })
 

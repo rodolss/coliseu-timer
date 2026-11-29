@@ -14,7 +14,7 @@ const MIN = 60_000
 function onePiece(over: Record<string, unknown> = {}): AppState {
   const base = defaultState(newId)
   const p = base.presets.find((x) => x.name === 'ONE PIECE')!
-  return applyCommand(base, { type: 'championship/create', input: { ...championshipInputFromPreset(p), name: 'Standart', durationMs: MIN, overtimeEnabled: false, ...over } }, 0, newId)
+  return applyCommand(base, { type: 'championship/create', input: { ...championshipInputFromPreset(p), name: 'Standard', durationMs: MIN, overtimeEnabled: false, ...over } }, 0, newId)
 }
 
 function setup(initial: AppState, now: number) {

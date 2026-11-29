@@ -292,10 +292,10 @@ describe('check-in open', () => {
 })
 
 test('removing a championship that came from the calendar says it cancels that day', () => {
-  const c = makeChampionship({ name: 'Standart' })
+  const c = makeChampionship({ name: 'Standard' })
   render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} calendarDay="domingo, 29/11 às 16:55" />)
   fireEvent.click(screen.getByRole('button', { name: /Remover/ }))
-  const dialog = screen.getByRole('dialog', { name: 'Remover Standart?' })
+  const dialog = screen.getByRole('dialog', { name: 'Remover Standard?' })
   expect(dialog).toHaveTextContent('Este campeonato vem do Calendário (domingo, 29/11 às 16:55)')
   expect(dialog).toHaveTextContent('Removê-lo cancela o torneio desse dia')
 })

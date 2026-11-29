@@ -85,7 +85,7 @@ describe('tournaments', () => {
     const withHistory = {
       ...state,
       history: [
-        { id: 'r1', name: 'Standart', game: 'magic', rounds: 4, startedAt: day(20, 14), endedAt: day(20, 18), durationMs: 4 * 3_600_000 },
+        { id: 'r1', name: 'Standard', game: 'magic', rounds: 4, startedAt: day(20, 14), endedAt: day(20, 18), durationMs: 4 * 3_600_000 },
         { id: 'r2', name: 'Pré-release', game: 'pokemon', rounds: 5, startedAt: day(27, 9), endedAt: day(27, 14), durationMs: (5 * 60 + 12) * 60_000 }
       ]
     }
@@ -96,8 +96,8 @@ describe('tournaments', () => {
     expect(rows[0]).toContain('Pokémon TCG · Pré-release')
     expect(rows[0]).toContain('5 rodadas')
     expect(rows[0]).toContain('5h 12min')
-    expect(rows[1]).toContain('Magic: The Gathering · Standart')
-    fireEvent.click(screen.getByRole('button', { name: 'Excluir Standart de 20/11/2026' }))
+    expect(rows[1]).toContain('Magic: The Gathering · Standard')
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Standard de 20/11/2026' }))
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'history/remove', id: 'r1' })
   })
 

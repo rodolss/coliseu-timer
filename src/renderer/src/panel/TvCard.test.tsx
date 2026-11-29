@@ -102,15 +102,15 @@ describe('adding championships to a TV', () => {
 
   test('a new championship is picked from a menu of those not on the TV yet, each with its game', () => {
     const onTv = makeChampionship({ name: 'Commander', image: 'logo:magic' })
-    const magic = makeChampionship({ name: 'Standart', image: 'logo:magic', round: 2, totalRounds: 4 })
-    const lorcana = makeChampionship({ name: 'Standart', image: 'logo:lorcana' })
+    const magic = makeChampionship({ name: 'Standard', image: 'logo:magic', round: 2, totalRounds: 4 })
+    const lorcana = makeChampionship({ name: 'Standard', image: 'logo:lorcana' })
     const tv = makeTv({ slots: [onTv.id] })
     renderTv(tv, [onTv, magic, lorcana])
     fireEvent.click(screen.getByRole('button', { name: '+ Adicionar campeonato nesta TV' }))
     const menu = screen.getByRole('menu', { name: 'Campeonatos para esta TV' })
     const items = within(menu).getAllByRole('menuitem')
     expect(items).toHaveLength(2) // Commander is already on the TV
-    expect(items[0]).toHaveTextContent('Standart')
+    expect(items[0]).toHaveTextContent('Standard')
     expect(items[0]).toHaveTextContent('Magic: The Gathering')
     expect(items[0]).toHaveTextContent(/rodada 2 de 4/i)
     expect(items[0]!.querySelector('img')).toHaveAttribute('src', expect.stringContaining('magic'))

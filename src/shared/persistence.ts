@@ -265,7 +265,7 @@ export function parseState(raw: unknown, now: number, newId: NewId): AppState {
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) }
+  const state: AppState = fixFormatNames({ version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) })
   const withLogos = state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
   return withLogos.settings.presetRulesVersion >= PRESET_RULES_VERSION ? withLogos : applyPresetRules(withLogos, newId)
 }
@@ -328,4 +328,24 @@ function parseSchedule(raw: unknown): ScheduledEvent[] {
 function parseLinks(raw: unknown): Record<string, string> {
   if (!isObj(raw)) return {}
   return Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string'))
+}
+
+/** Format names saved with an old spelling, and the right one. */
+const RENAMED_FORMATS: Record<string, string> = { Standart: 'Standard' }
+const fixFormat = (name: string): string => RENAMED_FORMATS[name.trim()] ?? name
+
+/**
+ * Data saved before a format's name was corrected ("Standart" → "Standard") takes the right name:
+ * championships, calendar events, the history and the formats the store created.
+ */
+function fixFormatNames(state: AppState): AppState {
+  return {
+    ...state,
+    championships: state.championships.map((c) => ({ ...c, name: fixFormat(c.name) })),
+    schedule: state.schedule.map((e) => ({ ...e, name: fixFormat(e.name) })),
+    history: state.history.map((r) => ({ ...r, name: fixFormat(r.name) })),
+    customFormats: Object.fromEntries(
+      Object.entries(state.customFormats).map(([game, names]) => [game, [...new Set(names.map(fixFormat))]])
+    )
+  }
 }

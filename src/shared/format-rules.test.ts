@@ -15,14 +15,14 @@ describe('round rules of every official format', () => {
   })
 
   test.each([
-    ['magic', 'Standart', 50, 10, 'TEMPO! 5 TURNOS EXTRAS'],
+    ['magic', 'Standard', 50, 10, 'TEMPO! 5 TURNOS EXTRAS'],
     ['magic', 'Commander', 90, null, ''],
-    ['pokemon', 'Standart', 50, 6, 'TEMPO! 3 TURNOS EXTRAS'],
+    ['pokemon', 'Standard', 50, 6, 'TEMPO! 3 TURNOS EXTRAS'],
     ['pokemon', 'Pré-release', 30, 6, 'TEMPO! 3 TURNOS EXTRAS'],
-    ['one-piece', 'Standart', 35, 5, 'TEMPO! 3 TURNOS EXTRAS'],
-    ['riftbound', 'Standart', 55, 6, 'TEMPO! 3 TURNOS EXTRAS'],
+    ['one-piece', 'Standard', 35, 5, 'TEMPO! 3 TURNOS EXTRAS'],
+    ['riftbound', 'Standard', 55, 6, 'TEMPO! 3 TURNOS EXTRAS'],
     ['yu-gi-oh', 'Advanced', 50, null, ''],
-    ['lorcana', 'Standart', 50, 10, 'TEMPO! 5 TURNOS EXTRAS'],
+    ['lorcana', 'Standard', 50, 10, 'TEMPO! 5 TURNOS EXTRAS'],
     ['flesh-and-blood', 'Classic Constructed', 55, 3, 'TEMPO! 1 TURNO EXTRA'],
     ['flesh-and-blood', 'Blitz', 35, 3, 'TEMPO! 1 TURNO EXTRA'],
     ['star-wars-unlimited', 'Premier', 55, 5, 'TEMPO! TERMINEM O ROUND + 1 FASE DE AÇÃO'],
@@ -33,7 +33,7 @@ describe('round rules of every official format', () => {
 
   test('formats you created have no rule (the preset values stay)', () => {
     expect(ruleFor('magic', 'Cube')).toBeNull()
-    expect(ruleFor(null, 'Standart')).toBeNull()
+    expect(ruleFor(null, 'Standard')).toBeNull()
   })
 })
 

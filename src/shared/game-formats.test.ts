@@ -9,13 +9,13 @@ const newId = () => `id${++n}`
 describe('official formats', () => {
   test('every shipped game has its sanctioned formats', () => {
     expect(OFFICIAL_FORMATS.magic).toEqual(
-      expect.arrayContaining(['Standart', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper', 'Commander', 'Draft', 'Sealed'])
+      expect.arrayContaining(['Standard', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper', 'Commander', 'Draft', 'Sealed'])
     )
-    expect(OFFICIAL_FORMATS.pokemon).toEqual(expect.arrayContaining(['Standart', 'Expanded']))
-    expect(OFFICIAL_FORMATS['one-piece']).toEqual(expect.arrayContaining(['Standart', 'Extra Regulation']))
-    expect(OFFICIAL_FORMATS.riftbound).toEqual(expect.arrayContaining(['Standart', 'Sealed', 'Draft']))
+    expect(OFFICIAL_FORMATS.pokemon).toEqual(expect.arrayContaining(['Standard', 'Expanded']))
+    expect(OFFICIAL_FORMATS['one-piece']).toEqual(expect.arrayContaining(['Standard', 'Extra Regulation']))
+    expect(OFFICIAL_FORMATS.riftbound).toEqual(expect.arrayContaining(['Standard', 'Sealed', 'Draft']))
     expect(OFFICIAL_FORMATS['yu-gi-oh']).toEqual(expect.arrayContaining(['Advanced', 'Genesys']))
-    expect(OFFICIAL_FORMATS.lorcana).toEqual(expect.arrayContaining(['Standart', 'Infinity']))
+    expect(OFFICIAL_FORMATS.lorcana).toEqual(expect.arrayContaining(['Standard', 'Infinity']))
     expect(OFFICIAL_FORMATS['flesh-and-blood']).toEqual(expect.arrayContaining(['Classic Constructed', 'Silver Age', 'Blitz']))
     expect(OFFICIAL_FORMATS['star-wars-unlimited']).toEqual(expect.arrayContaining(['Premier', 'Eternal', 'Twin Suns']))
   })
@@ -40,7 +40,7 @@ describe('formats you create', () => {
     const s = defaultState(newId)
     expect(applyCommand(s, { type: 'format/add', game: 'magic', name: '   ' }, 0, newId)).toBe(s)
     expect(applyCommand(s, { type: 'format/add', game: 'magic', name: 'commander' }, 0, newId)).toBe(s)
-    expect(applyCommand(s, { type: 'format/add', game: 'magic', name: 'standart' }, 0, newId)).toBe(s)
+    expect(applyCommand(s, { type: 'format/add', game: 'magic', name: 'standard' }, 0, newId)).toBe(s)
   })
 
   test('a format you created can be removed', () => {
@@ -60,12 +60,12 @@ describe('formats you create', () => {
   })
 })
 
-test('formats use the names players use: rotating constructed is "Standart"', () => {
+test('formats use the names players use: rotating constructed is "Standard"', () => {
   for (const game of ['magic', 'pokemon', 'one-piece', 'riftbound', 'lorcana'] as const) {
-    expect(OFFICIAL_FORMATS[game][0]).toBe('Standart')
+    expect(OFFICIAL_FORMATS[game][0]).toBe('Standard')
   }
   const all = Object.values(OFFICIAL_FORMATS).flat()
-  for (const name of ['Standard', 'Core Constructed', 'Constructed', 'Infinity Constructed', 'Booster Draft', 'Limited (Pré-release)']) {
+  for (const name of ['Standart', 'Core Constructed', 'Constructed', 'Infinity Constructed', 'Booster Draft', 'Limited (Pré-release)']) {
     expect(all).not.toContain(name)
   }
 })

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { AppState } from './model'
+import { applyCommand, championshipInputFromPreset } from './commands'
 import { defaultState, parseState } from './persistence'
 import { createTimer, startTimer } from './timer'
 
@@ -229,4 +230,32 @@ test('a TV runs no slideshow during tournaments unless turned on', () => {
   const tvRaw = { id: 't1', name: 'TV', display: null, layout: 1, slots: [null], message: '', alarmOnTv: true, released: false, rotation: 0, audioDeviceId: '' }
   expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]!.slideshow).toBe(false)
   expect(parseState({ ...base, tvs: [{ ...tvRaw, slideshow: true }] }, 0, id).tvs[0]!.slideshow).toBe(true)
+})
+
+test('saved "Standart" becomes "Standard" everywhere (championships, calendar, history, own formats)', () => {
+  let n = 0
+  const id = () => `m${++n}`
+  const base = defaultState(id)
+  const magic = base.presets.find((p) => p.name === 'MAGIC')!
+  const raw = JSON.parse(
+    JSON.stringify({
+      ...base,
+      championships: [{ ...base.championships[0], ...{} }].filter(Boolean),
+      schedule: [{ id: 'e1', presetId: magic.id, name: 'Standart', date: '2026-12-04', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: true, until: null }],
+      history: [{ id: 'h1', name: 'Standart', game: 'magic', rounds: 4, startedAt: 0, endedAt: 1, durationMs: 1 }],
+      customFormats: { outros: ['Standart', 'Liga da casa'] }
+    })
+  )
+  const s = parseState(raw, 0, id)
+  expect(s.schedule[0]!.name).toBe('Standard')
+  expect(s.history[0]!.name).toBe('Standard')
+  expect(s.customFormats.outros).toEqual(['Standard', 'Liga da casa'])
+})
+
+test('a saved championship named "Standart" is renamed "Standard"', () => {
+  let n = 0
+  const id = () => `c${++n}`
+  const base = defaultState(id)
+  const created = applyCommand(base, { type: 'championship/create', input: { ...championshipInputFromPreset(base.presets[0]!), name: 'Standart' } }, 0, id)
+  expect(parseState(JSON.parse(JSON.stringify(created)), 0, id).championships[0]!.name).toBe('Standard')
 })

@@ -181,7 +181,7 @@ describe('featured tournaments', () => {
   const openForm = () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: /Agendar torneio em .* 28\/11/ }))
-    fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Standart' } })
+    fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Standard' } })
   }
 
   test('a one-off tournament can be featured', () => {
@@ -215,7 +215,7 @@ describe('featured tournaments', () => {
 test('a weekly tournament has no check-in link in the calendar (each week gets its own on the championship)', () => {
   render(<CalendarDialog state={state} now={NOW} onClose={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: /Agendar torneio em .* 28\/11/ }))
-  fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Standart' } })
+  fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Standard' } })
   fireEvent.change(screen.getByLabelText('Link do check-in (QR code na TV)'), { target: { value: 'forms.gle/x' } })
   fireEvent.click(screen.getByRole('radio', { name: 'Toda semana' }))
   expect(screen.queryByLabelText('Link do check-in (QR code na TV)')).not.toBeInTheDocument()
