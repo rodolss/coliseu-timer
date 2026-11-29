@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, startLockedUntil } from './commands'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
-import { boardEntries, countdownLabel, openCheckins, parsePrice, priceLabel, pruneSchedule, type EventInput } from './schedule'
+import { boardEntries, countdownLabel, openCheckins, priceLabel, pruneSchedule, type EventInput } from './schedule'
 
 let n = 0
 const newId = () => `id${++n}`
@@ -178,11 +178,6 @@ test('entry fees read like money', () => {
   expect(priceLabel(1550)).toBe('INSCRIÇÃO R$ 15,50')
   expect(priceLabel(0)).toBe('ENTRADA GRATUITA')
   expect(priceLabel(null)).toBe('ENTRADA GRATUITA') // left empty: free
-  expect(parsePrice('30')).toBe(3000)
-  expect(parsePrice('30,5')).toBe(3050)
-  expect(parsePrice('R$ 1.250,00')).toBe(125000)
-  expect(parsePrice('')).toBeNull()
-  expect(parsePrice('abc')).toBeNull()
 })
 
 describe('no start while check-in is open', () => {

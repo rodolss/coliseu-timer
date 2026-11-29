@@ -15,10 +15,6 @@ export function shouldAlarm(c: Championship, now: number): boolean {
   return remaining <= 0 && remaining > -OVERTIME_ALARM_MS
 }
 
-export function activeAlarms(championships: Championship[], now: number, onlyIds?: Set<string>): Championship[] {
-  return championships.filter((c) => (!onlyIds || onlyIds.has(c.id)) && shouldAlarm(c, now))
-}
-
 export function isPauseAllActive(state: AppState): boolean {
   return state.championships.some((c) => c.pausedByPauseAll)
 }

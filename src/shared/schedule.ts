@@ -1,7 +1,6 @@
 import { applyCommand, championshipInputFromPreset, type EventInput } from './commands'
 import { ruleFor } from './format-rules'
 import { gameOf } from './game-formats'
-import { forecastEnd } from './history'
 import { localDate, localTime } from './local-time'
 import { timingFromRule } from './persistence'
 import type { AppState, Championship, NewId, Preset, ScheduledEvent } from './model'
@@ -97,11 +96,6 @@ export function boardEntries(state: AppState, now: number): BoardEntry[] {
   return entries.sort((a, b) => a.startAt - b.startAt)
 }
 
-/** When a running board entry should end (its championship's forecast). */
-export function entryEnd(state: AppState, entry: BoardEntry, now: number): number | null {
-  return entry.championship ? (forecastEnd(entry.championship, state, now)?.at ?? null) : null
-}
-
 /**
  * Check-in opened: the event's championship appears in the list by itself, configured from its
  * preset, and comes back if it disappears during check-in.
@@ -161,16 +155,6 @@ export function priceLabel(cents: number | null): string {
   if (!cents) return 'ENTRADA GRATUITA'
   const value = (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return `INSCRIÇÃO R$ ${value}`
-}
-
-/** What the organizer typed as a fee (30 · 30,50 · R$ 1.250,00), in cents; null when empty or not a number. */
-export function parsePrice(text: string): number | null {
-  const digits = text.replace(/[^\d,.]/g, '')
-  if (!digits) return null
-  // Brazilian style: dots group thousands, the comma marks cents (a lone dot is taken as cents too).
-  const normal = digits.includes(',') ? digits.replace(/\./g, '').replace(',', '.') : digits
-  const value = Number(normal)
-  return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null
 }
 
 /** The dates (YYYY-MM-DD) of an event that start between `from` and `to` (a month on the calendar). */

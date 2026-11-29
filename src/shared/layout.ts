@@ -1,7 +1,5 @@
 import type { TvLayout } from './model'
 
-export const LAYOUTS: TvLayout[] = [1, 2, 3, 4]
-
 const GRIDS: Record<TvLayout, { cols: number; rows: number }> = {
   1: { cols: 1, rows: 1 },
   2: { cols: 2, rows: 1 },

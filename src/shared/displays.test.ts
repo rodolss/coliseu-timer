@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import {
   displayDescription,
-  matchDisplay,
   planTvWindows,
   toDisplayRef,
-  unassignedSecondaryDisplays,
   type DisplayInfo
 } from './displays'
 import type { Tv } from './model'
@@ -27,22 +25,6 @@ function tv(id: string, display: DisplayInfo | null): Tv {
     audioDeviceId: ''
   }
 }
-
-describe('matchDisplay', () => {
-  test('matches by id', () => {
-    expect(matchDisplay(toDisplayRef(tvA), [notebook, tvA, tvB])).toBe(tvA)
-  })
-
-  test('falls back to label and size when Windows renumbers displays', () => {
-    const renumbered = { ...tvA, id: 99 }
-    expect(matchDisplay(toDisplayRef(tvA), [notebook, renumbered])).toBe(renumbered)
-  })
-
-  test('returns null when the display is gone', () => {
-    expect(matchDisplay(toDisplayRef(tvA), [notebook, tvB])).toBeNull()
-    expect(matchDisplay(null, [notebook, tvA])).toBeNull()
-  })
-})
 
 describe('planTvWindows', () => {
   test('fullscreen on the matched secondary display', () => {
@@ -71,10 +53,6 @@ describe('planTvWindows', () => {
       { tvId: 't2', mode: 'windowed', bounds: null, onTop: false }
     ])
   })
-})
-
-test('unassignedSecondaryDisplays skips the primary and displays already in use', () => {
-  expect(unassignedSecondaryDisplays([tv('t1', tvA)], [notebook, tvA, tvB])).toEqual([tvB])
 })
 
 test('displayDescription is human readable', () => {
@@ -122,11 +100,6 @@ describe('one display per TV', () => {
     const assigned = assignDisplays([tv('a', tvA), tv('b', tvA)], [notebook, tvA, tvB])
     expect(assigned.get('a')).toBe(tvA)
     expect(assigned.get('b')).toBeNull()
-  })
-
-  test('unassignedSecondaryDisplays counts screens claimed through the label fallback', () => {
-    const after = [notebook, samsung(21, 1920), samsung(22, 3840), samsung(23, 5760), samsung(24, 7680)]
-    expect(unassignedSecondaryDisplays(tvs, after).map((d) => d.id)).toEqual([24])
   })
 })
 

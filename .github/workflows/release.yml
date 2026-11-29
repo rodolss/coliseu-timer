@@ -31,7 +31,7 @@ jobs:
       # The release exists before the upload: electron-builder uploads its files in parallel, and
       # each upload would otherwise create its own release (one with the installer, one without).
       - name: Create the release (draft)
-        run: gh release create ${{ github.ref_name }} --draft --title "${{ github.ref_name }}" --notes "Versão ${{ github.ref_name }} do ColiseuTCG Timer. **Primeira instalação:** baixe o **LEIA-ME.pdf** (passo a passo) e o instalador **ColiseuTCG-Timer-Setup-….exe**, aqui embaixo em Assets. Os programas já instalados se atualizam sozinhos."
+        run: gh release create ${{ github.ref_name }} --draft --title "${{ github.ref_name }}" --notes-file .github/release-notes.md
 
       - name: Build and upload the installer
         run: npx electron-vite build && npx electron-builder --win --publish always

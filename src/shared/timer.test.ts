@@ -3,7 +3,6 @@ import {
   acknowledgeTimer,
   addTime,
   createTimer,
-  isInOvertime,
   pauseTimer,
   remainingAt,
   resetTimer,
@@ -79,7 +78,7 @@ describe('tickTimer', () => {
     const endAt = running.endAt!
     const inOvertime = tickTimer(running, endAt + 1000)
     expect(inOvertime.status).toBe('running')
-    expect(isInOvertime(inOvertime, endAt + 1000)).toBe(true)
+    expect(remainingAt(inOvertime, endAt + 1000)).toBeLessThan(0)
     const finished = tickTimer(running, endAt + 300000)
     expect(finished.status).toBe('finished')
     expect(finished.remainingMs).toBe(-300000)

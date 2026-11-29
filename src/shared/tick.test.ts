@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { activeAlarms, isPauseAllActive, shouldAlarm } from './alarms'
+import { isPauseAllActive, shouldAlarm } from './alarms'
 import { applyCommand, championshipInputFromPreset } from './commands'
 import type { AppState, Championship } from './model'
 import { defaultState } from './persistence'
@@ -59,12 +59,6 @@ describe('shouldAlarm', () => {
     const s = tickState(started(1000, false), 1000)
     const added = applyCommand(s, { type: 'timer/add', id: first(s).id, ms: 60000 }, 1000, newId)
     expect(shouldAlarm(first(added), 1000)).toBe(false)
-  })
-
-  test('activeAlarms filters by id', () => {
-    const s = tickState(started(1000, false), 1000)
-    expect(activeAlarms(s.championships, 1000).map((c) => c.id)).toEqual([first(s).id])
-    expect(activeAlarms(s.championships, 1000, new Set(['other']))).toEqual([])
   })
 })
 

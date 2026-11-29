@@ -48,10 +48,6 @@ export function remainingAt(t: TimerState, now: number): number {
   return t.remainingMs
 }
 
-export function isInOvertime(t: TimerState, now: number): boolean {
-  return remainingAt(t, now) < 0
-}
-
 export function tickTimer(t: TimerState, now: number): TimerState {
   if (t.status !== 'running' || t.endAt === null) return t
   const floor = floorMs(t)
