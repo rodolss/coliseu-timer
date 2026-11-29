@@ -1829,3 +1829,31 @@
 .settings-version {
   margin-top: 0.4rem;
 }
+
+/* The store's brand in settings: its logo next to its name. */
+.store-brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.store-brand__logo {
+  width: 7rem;
+  height: 4.5rem;
+  padding: 0.4rem;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.6rem;
+  background: #0b0b0b;
+  object-fit: contain;
+}
+
+.store-brand__fields {
+  display: grid;
+  flex: 1;
+  gap: 0.5rem;
+}
+
+.store-brand__actions {
+  display: flex;
+  gap: 0.5rem;
+}

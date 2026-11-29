@@ -6,7 +6,7 @@ import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
 import { CalendarIcon, GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
 import { useAppState, useDisplays, useNow, useUpdate } from '../hooks'
-import { LOGO_SRC } from '../media'
+import { brandLogo, brandName } from '../media'
 import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
 import { ChampionshipList } from '../panel/ChampionshipList'
@@ -48,10 +48,10 @@ export function PanelView() {
     <main className="panel">
       <header className="panel__header">
         <div className="brand">
-          <img className="brand__logo" src={LOGO_SRC} alt="ColiseuTCG" />
+          <img className="brand__logo" src={brandLogo(state.settings)} alt={brandName(state.settings)} />
           <div>
             <p className="kicker">Painel de campeonato</p>
-            <h1 className="brand__title">ColiseuTCG Timer</h1>
+            <h1 className="brand__title">{brandName(state.settings)} Timer</h1>
           </div>
         </div>
         <time className="panel__clock">{formatClock(now)}</time>

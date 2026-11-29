@@ -3,7 +3,7 @@ import { formatClock, formatTime } from '@shared/format'
 import type { AppState, Tv } from '@shared/model'
 import { boardEntries, countdownLabel, localDate, priceLabel, type BoardEntry } from '@shared/schedule'
 import { Ticker } from '../components/Ticker'
-import { imageSrc, LOGO_SRC } from '../media'
+import { brandLogo, brandName, imageSrc } from '../media'
 
 /**
  * How long each slide stays (ms). The slideshow follows the clock, so every TV shows the same
@@ -91,7 +91,7 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
   return (
     <main className="tv tv--board" data-testid="tv-board">
       <header className="board__head">
-        <img className="board__logo" src={LOGO_SRC} alt="ColiseuTCG" />
+        <img className="board__logo" src={brandLogo(state.settings)} alt={brandName(state.settings)} />
         <div className="board__title">
           <span className="board__kicker">Torneios</span>
           <h1>{title}</h1>
@@ -172,7 +172,7 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
 }
 
 /** The Coliseu resting screen: logo, clock and the TV's message. */
-export function RestScreen({ tv, now }: { tv: Tv; now: number }) {
+export function RestScreen({ tv, now, logo, name }: { tv: Tv; now: number; logo: string; name: string }) {
   // Against burn-in: the content drifts slowly around the screen on two unrelated periods, so its
   // path takes very long to repeat. The drift follows the wall clock (taken once, when the screen
   // appears), so it carries on where it was instead of restarting from the centre every time.
@@ -184,7 +184,7 @@ export function RestScreen({ tv, now }: { tv: Tv; now: number }) {
         style={{ '--drift-x-delay': `-${delays.x}ms`, '--drift-y-delay': `-${delays.y}ms` } as CSSProperties}
       >
         <div className="tv-idle__drift-y">
-          <img className="tv-idle__logo" src={LOGO_SRC} alt="ColiseuTCG" />
+          <img className="tv-idle__logo" src={logo} alt={name} />
           <time className="tv-idle__clock">{formatClock(now)}</time>
           {tv.message && <p className="tv-idle__message">{tv.message}</p>}
         </div>
@@ -232,7 +232,7 @@ export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; no
         scroll={{ durationMs: SLIDE_MS.upcoming, elapsedMs: into }}
       />
     ),
-    rest: () => <RestScreen tv={tv} now={now} />
+    rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} />
   }
   return (
     <div key={kind} className="tv-slide">

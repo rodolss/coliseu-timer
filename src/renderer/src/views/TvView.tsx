@@ -8,7 +8,7 @@ import { useAlarms } from '../audio/useAlarms'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { Ticker } from '../components/Ticker'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
-import { LOGO_SRC } from '../media'
+import { brandLogo, brandName } from '../media'
 import '../styles/tv.css'
 import { CalendarSlides, RestScreen } from './CalendarSlides'
 import { TvSlot } from './TvSlot'
@@ -34,7 +34,7 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   const clock = formatClock(now)
 
   // No timers: the calendar slideshow (today, next 30 days, Coliseu screen), or just the Coliseu screen.
-  if (shown.length === 0) return state ? <CalendarSlides tv={tv} state={state} now={now} /> : <RestScreen tv={tv} now={now} />
+  if (shown.length === 0) return state ? <CalendarSlides tv={tv} state={state} now={now} /> : <RestScreen tv={tv} now={now} logo={brandLogo(undefined)} name={brandName(undefined)} />
 
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
   return (
@@ -46,7 +46,7 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
         render={(championship) => <TvSlot championship={championship} now={now} forecast={forecastAt?.(championship) ?? null} />}
       />
       <footer className="tv__bar" data-testid="tv-bar">
-        <img className="tv__bar-logo" src={LOGO_SRC} alt="ColiseuTCG" />
+        <img className="tv__bar-logo" src={brandLogo(state?.settings)} alt={brandName(state?.settings)} />
         {/* The message runs like a news ticker. */}
         {tv.message.trim() ? <Ticker className="tv__bar-message" text={tv.message} /> : <span className="tv__bar-message" />}
         <time className="tv__bar-clock">{clock}</time>

@@ -5,6 +5,7 @@ import { api, dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
 import { updateLabel } from '@shared/update'
+import { brandLogo } from '../media'
 import { HistoryDialog } from './HistoryDialog'
 import { ROTATIONS } from './TvSettingsDialog'
 
@@ -19,6 +20,17 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   const update = useUpdate()
   const [message, setMessage] = useState('')
   const [showHistory, setShowHistory] = useState(false)
+  const [storeName, setStoreName] = useState(state.settings.storeName)
+  useEffect(() => setStoreName(state.settings.storeName), [state.settings.storeName])
+  const saveStoreName = () => {
+    const name = storeName.trim()
+    if (!name) return setStoreName(state.settings.storeName)
+    if (name !== state.settings.storeName) dispatch({ type: 'settings/update', patch: { storeName: name } })
+  }
+  const pickStoreLogo = async () => {
+    const picked = await api().pickMedia('image')
+    if (picked) dispatch({ type: 'settings/update', patch: { storeLogo: picked.file } })
+  }
   const breakMinutes = Math.round(state.settings.roundBreakMs / 60_000)
   const [breakDraft, setBreakDraft] = useState(String(breakMinutes))
   useEffect(() => setBreakDraft(String(breakMinutes)), [breakMinutes])
@@ -128,6 +140,40 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
             </div>
           </div>
         )}
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <h3>Sua loja</h3>
+        </div>
+        <p className="field-hint">O nome e o logo aparecem nas TVs (faixa de baixo, tela de descanso, calendário) e no topo do painel.</p>
+        <div className="store-brand">
+          <img className="store-brand__logo" src={brandLogo(state.settings)} alt="" />
+          <div className="store-brand__fields">
+            <label className="field">
+              Nome da loja
+              <input
+                className="input"
+                value={storeName}
+                onChange={(e) => setStoreName(e.target.value)}
+                onBlur={saveStoreName}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveStoreName()
+                }}
+              />
+            </label>
+            <div className="store-brand__actions">
+              <button type="button" className="btn btn--sm" onClick={() => void pickStoreLogo()}>
+                Escolher logo da loja…
+              </button>
+              {state.settings.storeLogo && (
+                <button type="button" className="btn btn--sm btn--ghost" onClick={() => dispatch({ type: 'settings/update', patch: { storeLogo: null } })}>
+                  Usar o logo do Coliseu
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="settings-section">

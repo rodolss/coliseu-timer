@@ -130,6 +130,10 @@ export interface Settings {
   ignoredDisplayIds: number[]
   /** Usual time between rounds (results, pairings), used to forecast when there is no history. */
   roundBreakMs: number
+  /** The store's name, shown on the TVs and the panel. */
+  storeName: string
+  /** The store's own logo (a media file), or null for the Coliseu logo. */
+  storeLogo: string | null
 }
 
 export interface AppState {

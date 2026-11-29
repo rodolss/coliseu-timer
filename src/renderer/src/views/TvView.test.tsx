@@ -371,3 +371,12 @@ test('every TV screen orbits a few pixels against burn-in, timed from the wall c
   expect(orbit.style.getPropertyValue('--orbit-x-delay')).toMatch(/^-\d+ms$/)
   expect(orbit.style.getPropertyValue('--orbit-y-delay')).toMatch(/^-\d+ms$/)
 })
+
+test('the TVs show the store brand: its logo and name', () => {
+  const magic = makeChampionship({ name: 'MAGIC' })
+  const base = makeState({ championships: [magic] })
+  const state = { ...base, settings: { ...base.settings, storeName: 'Loja do Zé', storeLogo: 'logo-ze.png' } }
+  render(<TvScreen tv={makeTv({ slots: [magic.id] })} championships={[magic]} now={NOW} state={state} />)
+  const logo = screen.getByAltText('Loja do Zé')
+  expect(logo.getAttribute('src')).toContain('logo-ze.png')
+})

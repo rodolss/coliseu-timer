@@ -11,3 +11,13 @@ export function mediaSrc(file: string): string {
 export function imageSrc(image: string): string {
   return isGameLogo(image) ? `./${logoFile(image)}` : mediaSrc(image)
 }
+
+/** The store's logo: its own, or the Coliseu one. */
+export function brandLogo(settings: { storeLogo: string | null } | undefined): string {
+  return settings?.storeLogo ? mediaSrc(settings.storeLogo) : LOGO_SRC
+}
+
+/** The store's name, shown with its logo. */
+export function brandName(settings: { storeName: string } | undefined): string {
+  return settings?.storeName.trim() || 'ColiseuTCG'
+}

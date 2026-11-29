@@ -66,7 +66,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000 })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null })
     expect(s.version).toBe(1)
   })
 })
@@ -208,4 +208,15 @@ test('a print saved after its time is gone when loading', () => {
   s.championships[0].snapshot = 'abc.png'
   s.championships[0].snapshotUntil = NOW - 1
   expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBeNull()
+})
+
+test('the store brand: Coliseu by default; a name and logo of their own survive a restart', () => {
+  let n = 0
+  const id = () => `b${++n}`
+  const fresh = defaultState(id)
+  expect(fresh.settings.storeName).toBe('ColiseuTCG')
+  expect(fresh.settings.storeLogo).toBeNull()
+  const own = { ...fresh, settings: { ...fresh.settings, storeName: 'Loja do Zé', storeLogo: 'logo-ze.png' } }
+  const back = parseState(JSON.parse(JSON.stringify(own)), 0, id)
+  expect(back.settings).toMatchObject({ storeName: 'Loja do Zé', storeLogo: 'logo-ze.png' })
 })

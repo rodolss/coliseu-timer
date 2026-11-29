@@ -112,3 +112,24 @@ test('settings show the version and how updates are going', async () => {
   render(<SettingsDialog state={state} onClose={vi.fn()} />)
   expect(await screen.findByText('Versão 1.1.0 · atualizado')).toBeInTheDocument()
 })
+
+describe('your store', () => {
+  test('the store name shown on the TVs and the panel', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    const name = screen.getByLabelText('Nome da loja')
+    expect(name).toHaveValue('ColiseuTCG')
+    fireEvent.change(name, { target: { value: 'Loja do Zé' } })
+    fireEvent.blur(name)
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { storeName: 'Loja do Zé' } })
+  })
+
+  test('a logo of their own, and back to the Coliseu one', async () => {
+    fake.api.pickMedia = vi.fn(() => Promise.resolve({ file: 'logo-ze.png', label: 'logo-ze.png' }))
+    const { rerender } = render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher logo da loja…' }))
+    await vi.waitFor(() => expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { storeLogo: 'logo-ze.png' } }))
+    rerender(<SettingsDialog state={{ ...state, settings: { ...state.settings, storeLogo: 'logo-ze.png' } }} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Usar o logo do Coliseu' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { storeLogo: null } })
+  })
+})
