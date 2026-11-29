@@ -4,6 +4,8 @@ Programa para Windows que controla, **de um painel único no notebook do balcão
 campeonatos mostrados nas TVs da loja. Cada TV pode mostrar de 1 a 4 campeonatos, e o mesmo
 campeonato pode aparecer em várias TVs ao mesmo tempo, sempre sincronizado.
 
+> **Vai instalar numa loja?** Siga o passo a passo em **[LEIA-ME.md](LEIA-ME.md)**.
+
 ## Instalação no notebook
 
 1. Baixe o instalador mais recente em **https://github.com/rodolss/coliseu-timer/releases/latest**
