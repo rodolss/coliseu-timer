@@ -690,7 +690,9 @@
   color: #8d8d8d;
 }
 
-/* ---------- A featured (big, one-off) tournament on the board ---------- */
+/* ---------- A featured (big, one-off) tournament on the board ----------
+   Electric cyan: the opposite of the board's amber (times, days, fees), and apart from the red
+   (running) and green (check-in) statuses, so it stands out from every other line. */
 
 .board__title-line {
   display: flex;
@@ -707,42 +709,51 @@
   flex: none;
   padding: 0.3cqmin 1cqmin;
   border-radius: 0.5cqmin;
-  background: linear-gradient(135deg, #ffe08a, #f5b82e);
-  color: #241800;
+  background: #22d3ee;
+  color: #031a22;
   font-family: var(--font-title);
   font-size: 1.8cqmin;
   font-weight: 900;
   letter-spacing: 0.12em;
   line-height: 1.3;
+  box-shadow: 0 0 1.4cqmin rgba(34, 211, 238, 0.6);
 }
 
 .board__row--featured {
   padding-top: 1.3cqmin;
   padding-bottom: 1.3cqmin;
-  background: linear-gradient(90deg, rgba(245, 184, 46, 0.24), #15120b 62%);
+  background: linear-gradient(90deg, #0b4f66 0%, #0a2f3f 45%, #0b1a22 100%);
   box-shadow:
-    inset 0 0 0 0.25cqmin #f5c542,
-    0 0 2.4cqmin rgba(245, 197, 66, 0.28);
+    inset 0 0 0 0.3cqmin #22d3ee,
+    0 0 2.6cqmin rgba(34, 211, 238, 0.35);
   animation:
     board-flip 520ms cubic-bezier(0.65, 0, 0.35, 1) both,
-    board-glow 3.2s ease-in-out 900ms infinite;
+    board-glow 3s ease-in-out 900ms infinite;
   animation-delay: calc(var(--i, 0) * 70ms + 150ms), 900ms;
 }
 
 .board__row--featured::before {
-  width: 0.8cqmin;
-  background: #f5c542;
+  width: 0.9cqmin;
+  background: #22d3ee;
 }
 
 .board__row--featured .board__name strong {
-  color: #ffe08a;
-  font-size: 3.8cqmin;
+  color: #fff;
+  font-size: 3.9cqmin;
+}
+
+.board__row--featured .board__time {
+  color: #fff;
+}
+
+.board__row--featured .board__name small {
+  color: #a5e9f7;
 }
 
 @keyframes board-glow {
   50% {
     box-shadow:
-      inset 0 0 0 0.25cqmin #ffd666,
-      0 0 4.2cqmin rgba(245, 197, 66, 0.5);
+      inset 0 0 0 0.3cqmin #67e8f9,
+      0 0 4.6cqmin rgba(34, 211, 238, 0.6);
   }
 }

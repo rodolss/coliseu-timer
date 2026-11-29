@@ -1776,24 +1776,24 @@
   color: #ff8a8a;
 }
 
-/* A featured tournament on the month grid, and the toggle in the form. */
+/* A featured tournament on the month grid, and the toggle in the form (the board's electric cyan). */
 .cal__event--featured {
-  border-left-color: #f5c542;
-  background: linear-gradient(90deg, rgba(245, 184, 46, 0.32), #1a160c);
-  color: #ffe08a;
-  box-shadow: 0 0 0 1px rgba(245, 197, 66, 0.55);
+  border-left-color: #22d3ee;
+  background: linear-gradient(90deg, #0b4f66, #0a2430);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.7), 0 0 0.6rem rgba(34, 211, 238, 0.3);
 }
 
 .cal__event--featured:hover {
-  background: linear-gradient(90deg, rgba(245, 184, 46, 0.45), #1f1a0d);
+  background: linear-gradient(90deg, #0e6482, #0b2c3a);
 }
 
 .feature-toggle {
   padding: 0.45rem 0.9rem;
-  border: 1px solid #3a3320;
+  border: 1px solid #1d3d47;
   border-radius: 0.65rem;
-  background: #15130d;
-  color: #b8a77a;
+  background: #0d171b;
+  color: #7fb6c4;
   font-size: 0.8rem;
   font-weight: 800;
   cursor: pointer;
@@ -1801,13 +1801,13 @@
 }
 
 .feature-toggle:hover {
-  border-color: #6b5a2a;
-  color: #ffe08a;
+  border-color: #2b7a8f;
+  color: #a5e9f7;
 }
 
 .feature-toggle--on {
-  border-color: #f5c542;
-  background: linear-gradient(135deg, #ffe08a, #f5b82e);
-  color: #241800;
-  box-shadow: 0 0 0.8rem rgba(245, 197, 66, 0.35);
+  border-color: #22d3ee;
+  background: #22d3ee;
+  color: #031a22;
+  box-shadow: 0 0 0.9rem rgba(34, 211, 238, 0.45);
 }
