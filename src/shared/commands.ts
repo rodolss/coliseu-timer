@@ -213,12 +213,17 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       const current = state.schedule.find((e) => e.id === cmd.id)
       const event = current && sanitizeEvent({ ...current, ...cmd.patch })
       if (!current || !event) return state
-      // Edited: a championship of it that was removed is forgotten, so its check-in makes a new one.
-      const alive = new Set(state.championships.map((c) => c.id))
+      // Edited: a championship of it that was removed is forgotten; rescheduled (date or start
+      // changed), an ended one too. Its next check-in then makes a new one.
+      const rescheduled = event.date !== current.date || event.startTime !== current.startTime
+      const byId = new Map(state.championships.map((c) => [c.id, c]))
       return {
         ...state,
         schedule: state.schedule.map((e) => (e.id === cmd.id ? { ...event, id: e.id } : e)),
-        scheduleLinks: withoutLinks(state.scheduleLinks, cmd.id, (championshipId) => !alive.has(championshipId))
+        scheduleLinks: withoutLinks(state.scheduleLinks, cmd.id, (championshipId) => {
+          const c = byId.get(championshipId)
+          return !c || (rescheduled && c.ended)
+        })
       }
     }
     case 'schedule/remove':

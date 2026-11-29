@@ -70,11 +70,31 @@ describe('what the board shows', () => {
     expect(entries).toHaveLength(5) // 27/11, 4, 11, 18, 25/12
   })
 
-  test('removing the championship does not cancel the tournament: it stays on the board, and is not made again', () => {
+  test('the calendar rules: a championship of the event that disappeared during check-in is made again', () => {
     let s = openCheckins(withEvent(), at(27, 18, 40), newId)
     s = applyCommand(s, { type: 'championship/remove', id: s.championships[0]!.id }, at(27, 18, 41), newId)
     expect(boardEntries(s, at(27, 18, 42)).map((e) => e.status)).toEqual(['checkin'])
-    expect(openCheckins(s, at(27, 18, 43), newId).championships).toEqual([])
+    s = openCheckins(s, at(27, 18, 43), newId)
+    expect(s.championships.map((c) => c.name)).toEqual(['Commander'])
+    expect(Object.values(s.scheduleLinks)).toEqual([s.championships[0]!.id])
+  })
+
+  test('rescheduled later the same day after its championship ended: the new check-in makes a new one', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 30), newId)
+    const first = s.championships[0]!.id
+    s = applyCommand(s, { type: 'timer/toggle', id: first }, at(27, 19), newId)
+    s = applyCommand(s, { type: 'championship/end', id: first }, at(27, 19, 10), newId)
+    s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { startTime: '21:00' } }, at(27, 19, 15), newId)
+    expect(openCheckins(s, at(27, 20, 20), newId).championships).toHaveLength(1) // check-in not open yet
+    s = openCheckins(s, at(27, 20, 30), newId)
+    expect(s.championships.map((c) => c.ended)).toEqual([true, false])
+  })
+
+  test('only the time changed while its championship waits to start: the same one is kept', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 30), newId)
+    s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { startTime: '19:30' } }, at(27, 18, 40), newId)
+    s = openCheckins(s, at(27, 19, 0), newId)
+    expect(s.championships).toHaveLength(1)
   })
 
   test('editing the event forgets a removed championship: check-in makes a new one', () => {

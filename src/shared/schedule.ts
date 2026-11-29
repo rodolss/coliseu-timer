@@ -115,12 +115,13 @@ export function entryEnd(state: AppState, entry: BoardEntry, now: number): numbe
 
 /**
  * Check-in opened: the event's championship appears in the list by itself, configured from its
- * preset, once per date.
+ * preset, and comes back if it disappears during check-in.
  */
 export function openCheckins(state: AppState, now: number, newId: NewId): AppState {
   let next = state
   for (const entry of boardEntries(state, now)) {
-    if (entry.status !== 'checkin' || state.scheduleLinks[entry.key]) continue
+    // The calendar rules: a championship of the event that is not there (never made, or gone) is made.
+    if (entry.status !== 'checkin' || entry.championship) continue
     const preset = state.presets.find((p) => p.id === entry.event.presetId) ?? state.presets[0]
     if (!preset) continue
     const before = new Set(next.championships.map((c) => c.id))
