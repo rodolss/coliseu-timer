@@ -5,10 +5,23 @@ import { boardEntries, countdownLabel, localDate, priceLabel, type BoardEntry } 
 import { Ticker } from '../components/Ticker'
 import { imageSrc, LOGO_SRC } from '../media'
 
-/** How long each slide stays (ms). Every TV shows the same slide at the same time. */
-export const SLIDE_MS = 15_000
-/** At most this many tournaments per slide; the board then keeps only those that fit whole. */
+/**
+ * How long each slide stays (ms). The slideshow follows the clock, so every TV shows the same
+ * slide at the same time. The next days get longer: their list scrolls through all of them.
+ */
+export const SLIDE_MS = { today: 15_000, upcoming: 35_000, rest: 15_000 } as const
+/** How far ahead the next-days slide looks. */
+const UPCOMING_DAYS = 15
+const DAY = 24 * 60 * 60_000
+/** At most this many tournaments on the today slide; it keeps only those that fit whole. */
 const MAX_ROWS = 18
+
+/** A list that scrolls up over the whole slide: from when the slide came in to when it leaves. */
+interface Scroll {
+  durationMs: number
+  /** How long the slide has been on screen. */
+  elapsedMs: number
+}
 
 const WEEKDAYS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO']
 
@@ -34,20 +47,45 @@ function statusOf(entry: BoardEntry, now: number): { text: string; tone: string;
   return { text: `CHECK-IN EM ${sameDay ? formatTime(left) : countdownLabel(left)}`, tone: 'scheduled' }
 }
 
-function Board({ title, entries: all, state, now, withDate }: { title: string; entries: BoardEntry[]; state: AppState; now: number; withDate: boolean }) {
-  // Shows only the tournaments that fit whole: the last ones are dropped, before the slide is
-  // painted, until the last line ends inside the screen (any TV size, standing or lying).
+interface BoardProps {
+  title: string
+  entries: BoardEntry[]
+  state: AppState
+  now: number
+  withDate: boolean
+  /** Scroll through every tournament instead of keeping only those that fit. */
+  scroll?: Scroll
+}
+
+function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps) {
+  const viewport = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLOListElement>(null)
+  // Without scrolling, only the tournaments that fit whole are shown: the last ones are dropped,
+  // before the slide is painted, until the last line ends inside the screen (any TV, any way up).
   const keys = all.map((e) => e.key).join('|')
   const [fit, setFit] = useState({ keys, count: all.length })
   if (fit.keys !== keys) setFit({ keys, count: all.length })
-  const entries = all.slice(0, fit.keys === keys ? fit.count : all.length)
+  const entries = scroll ? all : all.slice(0, fit.keys === keys ? fit.count : all.length)
+  // Scrolling: how far the list goes past the screen, and where in the slide it started (taken once,
+  // so the animation runs on its own clock from there).
+  const [overflow, setOverflow] = useState(0)
+  const [startedAt] = useState(() => scroll?.elapsedMs ?? 0)
   useLayoutEffect(() => {
+    const box = viewport.current
     const ol = list.current
-    const last = ol?.lastElementChild as HTMLElement | null | undefined
-    if (!ol || !last || entries.length <= 1) return
-    if (last.offsetTop + last.offsetHeight > ol.clientHeight + 1) setFit((f) => ({ ...f, count: Math.max(1, f.count - 1) }))
+    if (!box || !ol) return
+    if (scroll) {
+      const past = Math.max(0, Math.ceil(ol.offsetHeight - box.clientHeight))
+      if (past !== overflow) setOverflow(past)
+      return
+    }
+    const last = ol.lastElementChild as HTMLElement | null
+    if (!last || entries.length <= 1) return
+    if (last.offsetTop + last.offsetHeight > box.clientHeight + 1) setFit((f) => ({ ...f, count: Math.max(1, f.count - 1) }))
   })
+  const scrollStyle = scroll
+    ? { '--scroll-ms': `${scroll.durationMs}ms`, '--scroll-delay': `-${startedAt}ms`, '--scroll-shift': `-${overflow}px` }
+    : {}
   return (
     <main className="tv tv--board" data-testid="tv-board">
       <header className="board__head">
@@ -64,7 +102,12 @@ function Board({ title, entries: all, state, now, withDate }: { title: string; e
         <span>Torneio</span>
         <span>Status</span>
       </div>
-      <ol className="board__rows" ref={list}>
+      <div className="board__viewport" ref={viewport}>
+      <ol
+        className={`board__rows${scroll ? ' board__rows--scroll' : ''}${scroll && overflow > 0 ? ' board__rows--moving' : ''}`}
+        ref={list}
+        style={scrollStyle as CSSProperties}
+      >
         {entries.flatMap((entry, i) => {
           const preset = state.presets.find((p) => p.id === entry.event.presetId)
           const status = statusOf(entry, now)
@@ -113,6 +156,7 @@ function Board({ title, entries: all, state, now, withDate }: { title: string; e
           )]
         })}
       </ol>
+      </div>
     </main>
   )
 }
@@ -129,21 +173,44 @@ export function RestScreen({ tv, now }: { tv: Tv; now: number }) {
 }
 
 /**
- * A TV without timers runs a slideshow like an airport board: today's tournaments, then the next
- * 30 days, then the Coliseu screen. Slides with nothing to show are skipped.
+ * A TV without timers runs a slideshow like an airport board: today's tournaments (15 s), the next
+ * 15 days (35 s, scrolling through all of them), then the Coliseu screen (15 s). Slides with
+ * nothing to show are skipped.
  */
 export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; now: number }) {
   const entries = boardEntries(state, now)
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
   const todays = entries.filter(isToday).slice(0, MAX_ROWS)
-  const upcoming = entries.filter((e) => !isToday(e)).slice(0, MAX_ROWS)
-  const slides: { key: string; render: () => ReactNode }[] = []
-  if (todays.length) slides.push({ key: 'today', render: () => <Board title="HOJE" entries={todays} state={state} now={now} withDate={false} /> })
-  if (upcoming.length) {
-    slides.push({ key: 'upcoming', render: () => <Board title="PRÓXIMOS 30 DIAS" entries={upcoming} state={state} now={now} withDate /> })
+  const upcoming = entries.filter((e) => !isToday(e) && e.startAt <= now + UPCOMING_DAYS * DAY)
+  type Kind = keyof typeof SLIDE_MS
+  const kinds: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : []), 'rest']
+  // Where the clock is in the cycle of slides: which one is on, and for how long it has been.
+  const cycle = kinds.reduce((sum, k) => sum + SLIDE_MS[k], 0)
+  let into = now % cycle
+  let kind: Kind = kinds[0]!
+  for (const k of kinds) {
+    kind = k
+    if (into < SLIDE_MS[k]) break
+    into -= SLIDE_MS[k]
   }
-  slides.push({ key: 'rest', render: () => <RestScreen tv={tv} now={now} /> })
-  const slide = slides[Math.floor(now / SLIDE_MS) % slides.length]!
-  return <div key={slide.key} className="tv-slide">{slide.render()}</div>
+  const render: Record<Kind, () => ReactNode> = {
+    today: () => <Board title="HOJE" entries={todays} state={state} now={now} withDate={false} />,
+    upcoming: () => (
+      <Board
+        title={`PRÓXIMOS ${UPCOMING_DAYS} DIAS`}
+        entries={upcoming}
+        state={state}
+        now={now}
+        withDate
+        scroll={{ durationMs: SLIDE_MS.upcoming, elapsedMs: into }}
+      />
+    ),
+    rest: () => <RestScreen tv={tv} now={now} />
+  }
+  return (
+    <div key={kind} className="tv-slide">
+      {render[kind]()}
+    </div>
+  )
 }

@@ -452,20 +452,44 @@
   text-align: right;
 }
 
-.board__rows {
-  /* Always the last, flexible track: the list gets all the room left on the screen. */
+/* The window the list shows through: always the last, flexible track, so it gets all the room left
+   on the screen. The lines measure their place against it. */
+.board__viewport {
   grid-row: 3;
-  position: relative; /* the lines measure their place against the list */
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.board__rows {
   display: grid;
-  /* Lines keep their full height (never squeezed to fit); the slide holds only what fits. */
+  /* Lines keep their full height (never squeezed to fit). */
   grid-auto-rows: max-content;
   align-content: start;
   gap: 0.7cqmin;
-  min-height: 0;
   margin: 0;
   padding: 0;
-  overflow: hidden;
   list-style: none;
+}
+
+/* The next-days list scrolls up through everything over the whole slide: still for a moment at the
+   start, glides up, still for a moment at the end. It starts from wherever the slide is now. */
+.board__rows--moving {
+  animation: board-scroll var(--scroll-ms) linear var(--scroll-delay) both;
+  will-change: transform;
+}
+
+@keyframes board-scroll {
+  0%,
+  12% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+
+  88%,
+  100% {
+    transform: translateY(var(--scroll-shift));
+  }
 }
 
 .board__row {

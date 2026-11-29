@@ -138,8 +138,9 @@ describe('forecast on the TV', () => {
 })
 
 describe('calendar slides on a TV without timers', () => {
-  const SLIDE = 15_000
-  const t0 = Math.floor(NOW / (3 * SLIDE)) * 3 * SLIDE // the first slide of a cycle
+  // Today 15 s, next 15 days 35 s, Coliseu 15 s: a 65 s cycle, the same on every TV.
+  const CYCLE = 65_000
+  const t0 = Math.floor(NOW / CYCLE) * CYCLE // the first slide of a cycle
   function calendarState() {
     const s = makeState()
     const magic = s.presets.find((p) => p.name === 'MAGIC')!
@@ -177,13 +178,24 @@ describe('calendar slides on a TV without timers', () => {
     expect(note).not.toContainElement(screen.getByTestId('board-price'))
   })
 
-  test('then the next 30 days, then the Coliseu screen', () => {
-    const { unmount } = screenAt(t0 + SLIDE)
-    expect(screen.getByRole('heading', { name: 'PRÓXIMOS 30 DIAS' })).toBeInTheDocument()
-    expect(screen.getAllByTestId('board-row').length).toBeGreaterThanOrEqual(4)
-    unmount()
-    screenAt(t0 + 2 * SLIDE)
+  test('then the next 15 days for 35 seconds, then the Coliseu screen', () => {
+    const first = screenAt(t0 + 15_000)
+    expect(screen.getByRole('heading', { name: 'PRÓXIMOS 15 DIAS' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('board-row')).toHaveLength(2) // next week and the one after; not 21 or 28 days ahead
+    first.unmount()
+    const late = screenAt(t0 + 15_000 + 34_000)
+    expect(screen.getByRole('heading', { name: 'PRÓXIMOS 15 DIAS' })).toBeInTheDocument()
+    late.unmount()
+    screenAt(t0 + 50_000)
     expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
+  })
+
+  test('the next-15-days list scrolls up over the whole slide, from its start to its end', () => {
+    screenAt(t0 + 15_000 + 10_000)
+    const list = document.querySelector<HTMLElement>('.board__rows')!
+    expect(list.style.getPropertyValue('--scroll-ms')).toBe('35000ms')
+    expect(list.style.getPropertyValue('--scroll-delay')).toBe('-10000ms') // 10 s into the slide
+    expect(list).toHaveClass('board__rows--scroll')
   })
 
   test('with no calendar the TV rests on the Coliseu screen', () => {
@@ -192,11 +204,11 @@ describe('calendar slides on a TV without timers', () => {
   })
 })
 
-test('the next 30 days are grouped by day, each day as a heading above its tournaments', () => {
+test('the next 15 days are grouped by day, each day as a heading above its tournaments', () => {
   const s = makeState()
   const magic = s.presets.find((p) => p.name === 'MAGIC')!
   const noon = new Date(2026, 10, 28, 12, 0).getTime()
-  const now = noon - (noon % 30_000) // nothing today: slides are [next 30 days, Coliseu]; this is the first
+  const now = noon - (noon % 50_000) // nothing today: slides are [next 15 days 35 s, Coliseu 15 s]; this is the first
   const ev = (id: string, name: string, date: string, startTime: string) => ({ id, presetId: magic.id, name, date, startTime, checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null })
   const state = { ...s, schedule: [ev('a', 'Commander', '2026-11-29', '19:00'), ev('b', 'Modern', '2026-11-29', '15:00'), ev('c', 'Draft', '2026-12-02', '20:00')] }
   render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={now} state={state} />)
@@ -250,8 +262,8 @@ test('check-in countdown: a clock with seconds today, days on another day', () =
       { ...base, id: 'b', name: 'Draft', date: '2026-12-04', startTime: '19:00' }
     ]
   }
-  // Slides: today, next 30 days, Coliseu. Find an instant (seconds past 12:00) on each.
-  const cycle = Math.floor(at / 45_000) * 45_000 + 45_000
+  // Slides: today 15 s, next 15 days 35 s, Coliseu 15 s. The first cycle after 12:00.
+  const cycle = Math.floor(at / 65_000) * 65_000 + 65_000
   const { unmount } = render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={cycle} state={state} />)
   const left = new Date(2026, 11, 1, 13, 30).getTime() - cycle
   expect(screen.getByTestId('board-row')).toHaveTextContent(`CHECK-IN EM ${formatTime(left)}`)
