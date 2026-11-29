@@ -13,6 +13,7 @@ import type {
   TvLayout
 } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
+import { FORMAT_RULES, MAIN_FORMAT, type FormatRule } from './format-rules'
 import { logoRef, type GameLogoId } from './game-logos'
 import { tickTimer, type TimerState, type TimerStatus } from './timer'
 
@@ -22,7 +23,10 @@ export const DEFAULT_ALARM_PLAYS_TIME_UP = 1
 export const DEFAULT_ALARM_PLAYS_FINAL = 2
 export const MAX_ALARM_PLAYS = 10
 export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, ignoredDisplayIds: [] }
+/** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
+export const PRESET_RULES_VERSION = 1
+
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [] }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -48,25 +52,40 @@ export function defaultPresets(newId: NewId): Preset[] {
     alarmPlaysTimeUp: DEFAULT_ALARM_PLAYS_TIME_UP,
     alarmPlaysFinal: DEFAULT_ALARM_PLAYS_FINAL
   }
-  const game = (name: string, logo: GameLogoId, color: string, minutes: number, endMessage: string): Preset => ({
+  // Each game's preset follows the round rules of its main format (see format-rules.ts).
+  const game = (name: string, logo: GameLogoId, color: string): Preset => ({
     ...common,
     id: newId(),
     name,
     color,
     image: logoRef(logo),
-    durationMs: minutes * 60000,
-    endMessage
+    ...mainFormatTiming(logo)
   })
   return [
-    game('MAGIC', 'magic', '#d97706', 50, 'TEMPO! 5 turnos extras'),
-    game('POKEMON', 'pokemon', '#2563eb', 50, 'TEMPO! 3 turnos extras'),
-    game('ONE PIECE', 'one-piece', '#e10613', 35, 'TEMPO ENCERRADO'),
-    game('RIFTBOUND', 'riftbound', '#ea580c', 50, 'TEMPO ENCERRADO'),
-    game('YU-GI-OH!', 'yu-gi-oh', '#ca8a04', 40, 'TEMPO ENCERRADO'),
-    game('LORCANA', 'lorcana', '#7c3aed', 50, 'TEMPO ENCERRADO'),
-    game('FLESH AND BLOOD', 'flesh-and-blood', '#b91c1c', 50, 'TEMPO ENCERRADO'),
-    game('STAR WARS: UNLIMITED', 'star-wars-unlimited', '#0891b2', 50, 'TEMPO ENCERRADO')
+    game('MAGIC', 'magic', '#d97706'),
+    game('POKEMON', 'pokemon', '#2563eb'),
+    game('ONE PIECE', 'one-piece', '#e10613'),
+    game('RIFTBOUND', 'riftbound', '#ea580c'),
+    game('YU-GI-OH!', 'yu-gi-oh', '#ca8a04'),
+    game('LORCANA', 'lorcana', '#7c3aed'),
+    game('FLESH AND BLOOD', 'flesh-and-blood', '#b91c1c'),
+    game('STAR WARS: UNLIMITED', 'star-wars-unlimited', '#0891b2')
   ]
+}
+
+/** Round time, overtime and end message of a game's main format, as preset fields. */
+function mainFormatTiming(game: GameLogoId): Pick<Preset, 'durationMs' | 'overtimeEnabled' | 'overtimeDurationMs' | 'endMessage'> {
+  return timingFromRule(FORMAT_RULES[game][MAIN_FORMAT[game]]!)
+}
+
+/** A format rule as the timer fields of a preset or championship. */
+export function timingFromRule(rule: FormatRule): Pick<Preset, 'durationMs' | 'overtimeEnabled' | 'overtimeDurationMs' | 'endMessage'> {
+  return {
+    durationMs: rule.minutes * 60000,
+    overtimeEnabled: rule.overtimeMinutes !== null,
+    overtimeDurationMs: (rule.overtimeMinutes ?? DEFAULT_OVERTIME_MS / 60000) * 60000,
+    endMessage: rule.endMessage || 'TEMPO ENCERRADO'
+  }
 }
 
 export function defaultState(newId: NewId): AppState {
@@ -207,6 +226,7 @@ function parseSettings(raw: unknown): Settings {
     testMode: boolOr(raw.testMode, DEFAULT_SETTINGS.testMode),
     // Missing in data saved before the logos shipped: those get them once, below.
     gameLogosAdded: boolOr(raw.gameLogosAdded, false),
+    presetRulesVersion: isNum(raw.presetRulesVersion) ? raw.presetRulesVersion : 0,
     ignoredDisplayIds: Array.isArray(raw.ignoredDisplayIds) ? raw.ignoredDisplayIds.filter(isNum) : []
   }
 }
@@ -233,7 +253,24 @@ export function parseState(raw: unknown, now: number, newId: NewId): AppState {
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
   const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats) }
-  return state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
+  const withLogos = state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
+  return withLogos.settings.presetRulesVersion >= PRESET_RULES_VERSION ? withLogos : applyPresetRules(withLogos, newId)
+}
+
+/**
+ * One-time correction of the shipped presets saved before the round rules were researched: each
+ * one named like a shipped game takes the timing of that game's main format. Presets you renamed
+ * or created are left as they are.
+ */
+function applyPresetRules(state: AppState, newId: NewId): AppState {
+  const shipped = new Map(defaultPresets(newId).map((p) => [p.name, p]))
+  const presets = state.presets.map((p) => {
+    const game = shipped.get(p.name.trim().toUpperCase())
+    if (!game) return p
+    const { durationMs, overtimeEnabled, overtimeDurationMs, endMessage } = game
+    return { ...p, durationMs, overtimeEnabled, overtimeDurationMs, endMessage }
+  })
+  return { ...state, presets, settings: { ...state.settings, presetRulesVersion: PRESET_RULES_VERSION } }
 }
 
 /**

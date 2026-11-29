@@ -49,16 +49,11 @@ describe('defaultState', () => {
 
   test('ships a preset for each game', () => {
     expect(s.presets.map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE', 'RIFTBOUND', 'YU-GI-OH!', 'LORCANA', 'FLESH AND BLOOD', 'STAR WARS: UNLIMITED'])
-    expect(s.presets.map((p) => p.durationMs)).toEqual([3000000, 3000000, 2100000, 3000000, 2400000, 3000000, 3000000, 3000000])
-    expect(s.presets.slice(0, 3).map((p) => p.endMessage)).toEqual([
-      'TEMPO! 5 turnos extras',
-      'TEMPO! 3 turnos extras',
-      'TEMPO ENCERRADO'
-    ])
+    // Round time of each game's main format (see format-rules.ts).
+    expect(s.presets.map((p) => p.durationMs / 60000)).toEqual([50, 50, 35, 55, 50, 50, 55, 55])
+    expect(s.presets.slice(0, 3).map((p) => p.endMessage)).toEqual(['TEMPO! 5 TURNOS EXTRAS', 'TEMPO! 3 TURNOS EXTRAS', 'TEMPO! 3 TURNOS EXTRAS'])
     for (const p of s.presets) {
       expect(p.totalRounds).toBe(4)
-      expect(p.overtimeEnabled).toBe(true)
-      expect(p.overtimeDurationMs).toBe(300000)
       expect(p.sound).toEqual({ kind: 'builtin', id: 'classic' })
       expect(p.volume).toBe(1)
       expect(p.image).toMatch(/^logo:/)
@@ -68,7 +63,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, ignoredDisplayIds: [] })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [] })
     expect(s.version).toBe(1)
   })
 })

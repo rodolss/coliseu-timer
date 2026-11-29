@@ -182,3 +182,35 @@ test('the logo is not chosen when creating a championship: it comes from the pre
   if (cmd.type !== 'championship/create') throw new Error('expected create')
   expect(cmd.input.image).toBe('logo:pokemon')
 })
+
+describe('the format sets the round time and overtime', () => {
+  const preset = (name: string) => state.presets.find((p) => p.name === name)!
+
+  test('Flesh and Blood Blitz: 35 minutes, 3 minutes of extra time', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    fill('Preset', preset('FLESH AND BLOOD').id)
+    fill('Formato / tipo de torneio', 'Blitz')
+    expect(screen.getByLabelText('Minutos')).toHaveValue(35)
+    expect(screen.getByLabelText('Limitar tempo extra')).toBeChecked()
+    expect(screen.getByLabelText('Limite do tempo extra (min)')).toHaveValue(3)
+  })
+
+  test('Magic Commander: 90 minutes, no limit on the extra time', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    fill('Preset', preset('MAGIC').id)
+    fill('Formato / tipo de torneio', 'Commander')
+    expect(screen.getByLabelText('Horas')).toHaveValue(1)
+    expect(screen.getByLabelText('Minutos')).toHaveValue(30)
+    expect(screen.getByLabelText('Limitar tempo extra')).not.toBeChecked()
+  })
+
+  test('the extra-turns message of the format goes with the championship', () => {
+    render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    fill('Preset', preset('POKEMON').id)
+    fill('Formato / tipo de torneio', 'Pré-release')
+    fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ input: expect.objectContaining({ durationMs: 30 * 60000, endMessage: 'TEMPO! 3 TURNOS EXTRAS' }) })
+    )
+  })
+})

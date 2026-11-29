@@ -79,6 +79,8 @@ export interface Settings {
   testMode: boolean
   /** The shipped game logos were added to the presets (done once, so deleted games stay deleted). */
   gameLogosAdded: boolean
+  /** Version of the round rules applied to the shipped presets (to correct older saved presets once). */
+  presetRulesVersion: number
   /** Screens whose TV the user removed: they are not turned into a TV again automatically. */
   ignoredDisplayIds: number[]
 }

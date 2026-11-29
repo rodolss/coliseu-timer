@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { championshipInputFromPreset, type ChampionshipInput, type PresetInput } from '@shared/commands'
+import { ruleFor } from '@shared/format-rules'
 import { gameOf } from '@shared/game-formats'
 import type { AppState, Championship, TimerConfig } from '@shared/model'
 import { DEFAULT_COLOR } from '@shared/palette'
@@ -8,7 +9,8 @@ import {
   DEFAULT_ALARM_PLAYS_TIME_UP,
   DEFAULT_FINAL_MESSAGE,
   DEFAULT_OVERTIME_MS,
-  DEFAULT_SOUND
+  DEFAULT_SOUND,
+  timingFromRule
 } from '@shared/persistence'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
@@ -84,6 +86,15 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
     setInput(preset ? { ...championshipInputFromPreset(preset), name: '' } : { ...input, presetId: null })
   }
 
+  const game = gameOf(state.presets.find((p) => p.id === input.presetId) ?? { image: input.image, name: '' })
+
+  /** An official format brings its round time, overtime and extra-turns message (see format-rules.ts). */
+  const chooseFormat = (name: string) => {
+    const rule = ruleFor(game, name)
+    setError('')
+    set(rule ? { name, ...timingFromRule(rule) } : { name })
+  }
+
   const submit = () => {
     if (input.durationMs <= 0) {
       setError('Defina uma duração maior que zero.')
@@ -144,12 +155,7 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
               </select>
             </label>
           )}
-          <FormatPicker
-            state={state}
-            game={gameOf(state.presets.find((p) => p.id === input.presetId) ?? { image: input.image, name: '' })}
-            value={input.name}
-            onChange={(name) => set({ name })}
-          />
+          <FormatPicker state={state} game={game} value={input.name} onChange={chooseFormat} />
           <label className="field form-row__narrow">
             Rodada atual
             <input

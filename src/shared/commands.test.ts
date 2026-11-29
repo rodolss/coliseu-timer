@@ -39,7 +39,7 @@ describe('championships', () => {
     expect(c.round).toBe(1)
     expect(c.timer.status).toBe('ready')
     expect(c.timer.remainingMs).toBe(3000000)
-    expect(c.timer.overtimeDurationMs).toBe(300000)
+    expect(c.timer.overtimeDurationMs).toBe(magic().overtimeDurationMs)
   })
 
   test('create with zero duration is rejected', () => {
@@ -274,7 +274,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, ignoredDisplayIds: [] })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [] })
   })
 })
 
