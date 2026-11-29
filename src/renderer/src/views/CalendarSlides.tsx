@@ -120,9 +120,10 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
           return [...heading, (
             <li
               key={entry.key}
-              className="board__row"
+              className={`board__row${entry.event.featured ? ' board__row--featured' : ''}`}
               data-testid="board-row"
               data-status={status.tone}
+              data-featured={entry.event.featured ? 'true' : undefined}
               style={{ '--c': preset?.color ?? '#e10600', '--i': i } as CSSProperties}
             >
               <span className="board__when">
@@ -130,7 +131,11 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
               </span>
               <span className="board__game">{preset?.image && <img src={imageSrc(preset.image)} alt="" />}</span>
               <span className="board__name">
-                <strong>{entry.event.name}</strong>
+                <span className="board__title-line">
+                  {/* A big one-off tournament stands out from the weekly ones. */}
+                  {entry.event.featured && <span className="board__featured">★ DESTAQUE</span>}
+                  <strong>{entry.event.name}</strong>
+                </span>
                 <small className="board__info">
                   {/* Once it is running, registrations are closed: that replaces the fee (empty fee = free). */}
                   {entry.status === 'running' ? (
@@ -188,7 +193,8 @@ export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; no
   const horizon = new Date(now)
   horizon.setHours(0, 0, 0, 0)
   horizon.setDate(horizon.getDate() + UPCOMING_DAYS + 1)
-  const upcoming = entries.filter((e) => !isToday(e) && e.startAt < horizon.getTime())
+  // A featured tournament is announced earlier: up to the end of the board's look-ahead (30 days).
+  const upcoming = entries.filter((e) => !isToday(e) && (e.startAt < horizon.getTime() || e.event.featured))
   type Kind = keyof typeof SLIDE_MS
   const kinds: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : []), 'rest']
   // Where the clock is in the cycle of slides: which one is on, and for how long it has been.

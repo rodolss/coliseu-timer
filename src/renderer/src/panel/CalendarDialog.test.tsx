@@ -93,7 +93,7 @@ describe('scheduling from a day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
     expect(fake.dispatch).toHaveBeenCalledWith({
       type: 'schedule/add',
-      event: { presetId: magic().id, name: 'Commander', date: '2026-12-04', startTime: '19:00', checkinMinutes: 45, note: 'Premiação em booster', priceCents: 3000, weekly: true, until: null }
+      event: { presetId: magic().id, name: 'Commander', date: '2026-12-04', startTime: '19:00', checkinMinutes: 45, note: 'Premiação em booster', priceCents: 3000, weekly: true, until: null, featured: false }
     })
     // Back on the calendar.
     expect(screen.getByTestId('calendar-month')).toBeInTheDocument()
@@ -174,5 +174,40 @@ describe('entry fee field', () => {
     expect(field().value).toBe('1.250,00')
     type('0')
     expect(field().value).toBe('0,00')
+  })
+})
+
+describe('featured tournaments', () => {
+  const openForm = () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: /Agendar torneio em .* 28\/11/ }))
+    fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Standart' } })
+  }
+
+  test('a one-off tournament can be featured', () => {
+    openForm()
+    const star = screen.getByRole('button', { name: '★ Torneio em destaque' })
+    expect(star).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(star)
+    expect(star).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/add', event: expect.objectContaining({ featured: true, weekly: false }) })
+  })
+
+  test('only one-off: choosing Toda semana hides it and turns it off', () => {
+    openForm()
+    fireEvent.click(screen.getByRole('button', { name: '★ Torneio em destaque' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Toda semana' }))
+    expect(screen.queryByRole('button', { name: '★ Torneio em destaque' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/add', event: expect.objectContaining({ featured: false, weekly: true }) })
+  })
+
+  test('on the month grid a featured tournament stands out with a star', () => {
+    open({ ...state, schedule: [event({ id: 'big', name: 'Regional', date: '2026-12-12', featured: true })] })
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    const chip = within(day('2026-12-12')).getByRole('button', { name: /Regional/ })
+    expect(chip).toHaveClass('cal__event--featured')
+    expect(chip).toHaveTextContent('★')
   })
 })

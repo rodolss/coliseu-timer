@@ -86,6 +86,8 @@ export interface ScheduledEvent {
   weekly: boolean
   /** Last date of a weekly event (YYYY-MM-DD), or null for no end. */
   until: string | null
+  /** A big one-off tournament, highlighted on the board (never a weekly one). */
+  featured?: boolean
 }
 
 export type TvLayout = 1 | 2 | 3 | 4

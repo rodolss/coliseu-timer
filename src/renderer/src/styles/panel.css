@@ -1775,3 +1775,39 @@
   background: color-mix(in srgb, var(--red) 14%, #111);
   color: #ff8a8a;
 }
+
+/* A featured tournament on the month grid, and the toggle in the form. */
+.cal__event--featured {
+  border-left-color: #f5c542;
+  background: linear-gradient(90deg, rgba(245, 184, 46, 0.32), #1a160c);
+  color: #ffe08a;
+  box-shadow: 0 0 0 1px rgba(245, 197, 66, 0.55);
+}
+
+.cal__event--featured:hover {
+  background: linear-gradient(90deg, rgba(245, 184, 46, 0.45), #1f1a0d);
+}
+
+.feature-toggle {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid #3a3320;
+  border-radius: 0.65rem;
+  background: #15130d;
+  color: #b8a77a;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.feature-toggle:hover {
+  border-color: #6b5a2a;
+  color: #ffe08a;
+}
+
+.feature-toggle--on {
+  border-color: #f5c542;
+  background: linear-gradient(135deg, #ffe08a, #f5b82e);
+  color: #241800;
+  box-shadow: 0 0 0.8rem rgba(245, 197, 66, 0.35);
+}

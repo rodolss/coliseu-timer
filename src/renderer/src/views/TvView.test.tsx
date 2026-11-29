@@ -315,3 +315,33 @@ test('a tournament with the fee left empty shows as free', () => {
   render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 30_000)} state={state} />)
   expect(screen.getByTestId('board-price')).toHaveTextContent('ENTRADA GRATUITA')
 })
+
+describe('featured tournaments on the board', () => {
+  const s = makeState()
+  const magic = s.presets.find((p) => p.name === 'MAGIC')!
+  const base = { presetId: magic.id, checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
+
+  test('a featured tournament today stands out', () => {
+    const state = { ...s, schedule: [{ ...base, id: 'big', name: 'Regional', date: '2026-11-28', startTime: '19:00', featured: true }, { ...base, id: 'n', name: 'Draft', date: '2026-11-28', startTime: '20:00' }] }
+    const t = new Date(2026, 10, 28, 16, 0).getTime()
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 30_000)} state={state} />)
+    const [big, normal] = screen.getAllByTestId('board-row')
+    expect(big).toHaveAttribute('data-featured', 'true')
+    expect(big).toHaveTextContent('★ DESTAQUE')
+    expect(normal).not.toHaveAttribute('data-featured')
+  })
+
+  test('the next-days slide announces a featured tournament up to 30 days ahead', () => {
+    const state = {
+      ...s,
+      schedule: [
+        { ...base, id: 'big', name: 'Regional', date: '2026-12-20', startTime: '10:00', featured: true },
+        { ...base, id: 'n', name: 'Draft', date: '2026-12-20', startTime: '19:00' }
+      ]
+    }
+    const t = new Date(2026, 10, 28, 16, 0).getTime()
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 50_000)} state={state} />)
+    const names = screen.getAllByTestId('board-row').map((r) => r.querySelector('strong')!.textContent)
+    expect(names).toEqual(['Regional']) // 22 days ahead: only the featured one
+  })
+})

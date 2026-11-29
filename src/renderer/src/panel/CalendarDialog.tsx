@@ -149,13 +149,14 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
                       <button
                         key={e.id}
                         type="button"
-                        className="cal__event"
+                        className={`cal__event${e.featured ? ' cal__event--featured' : ''}`}
                         style={{ '--c': preset?.color ?? '#e10600' } as CSSProperties}
-                        title={`${e.name} · ${preset?.name ?? ''} · ${priceLabel(e.priceCents).toLowerCase()}${e.note ? ` · ${e.note}` : ''}${e.weekly ? ' · toda semana' : ''}`}
+                        title={`${e.featured ? 'Destaque · ' : ''}${e.name} · ${preset?.name ?? ''} · ${priceLabel(e.priceCents).toLowerCase()}${e.note ? ` · ${e.note}` : ''}${e.weekly ? ' · toda semana' : ''}`}
                         onClick={() => setEditing({ kind: 'edit', event: e })}
                       >
                         {preset?.image && <img src={imageSrc(preset.image)} alt="" />}
                         <span>
+                          {e.featured && '★ '}
                           {e.startTime} {e.name}
                         </span>
                       </button>
@@ -175,7 +176,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
   const [input, setInput] = useState<EventInput>(() =>
     editing.kind === 'edit'
       ? { ...editing.event }
-      : { presetId: state.presets[0]?.id ?? null, name: '', date: editing.date, startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
+      : { presetId: state.presets[0]?.id ?? null, name: '', date: editing.date, startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null, featured: false }
   )
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -310,15 +311,27 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
               <button type="button" role="radio" aria-checked={!input.weekly} onClick={() => set({ weekly: false })}>
                 Uma vez
               </button>
-              <button type="button" role="radio" aria-checked={input.weekly} onClick={() => set({ weekly: true })}>
+              {/* A weekly tournament is never featured. */}
+              <button type="button" role="radio" aria-checked={input.weekly} onClick={() => set({ weekly: true, featured: false })}>
                 Toda semana
               </button>
             </div>
-            {input.weekly && (
+            {input.weekly ? (
               <label className="field cal-form__until">
                 Até (opcional)
                 <input className="input" type="date" value={input.until ?? ''} onChange={(e) => set({ until: e.target.value || null })} />
               </label>
+            ) : (
+              // A big one-off tournament can stand out on the TVs.
+              <button
+                type="button"
+                className={`feature-toggle${input.featured ? ' feature-toggle--on' : ''}`}
+                aria-pressed={!!input.featured}
+                title="Fica destacado no telão (Hoje e Próximos dias)"
+                onClick={() => set({ featured: !input.featured })}
+              >
+                ★ Torneio em destaque
+              </button>
             )}
           </div>
         </div>

@@ -413,7 +413,9 @@ export function sanitizeEvent(e: Partial<EventInput>): EventInput | null {
     note: typeof e.note === 'string' ? e.note.trim() : '',
     priceCents: typeof e.priceCents === 'number' && Number.isFinite(e.priceCents) && e.priceCents >= 0 ? Math.round(e.priceCents) : null,
     weekly: e.weekly === true,
-    until: e.weekly === true && isEventDate(e.until) ? e.until : null
+    until: e.weekly === true && isEventDate(e.until) ? e.until : null,
+    // Only a one-off tournament can be featured.
+    featured: e.featured === true && e.weekly !== true
   }
 }
 

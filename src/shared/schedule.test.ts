@@ -203,3 +203,22 @@ describe('no start while check-in is open', () => {
     expect(startLockedUntil(s, s.championships[0]!.id, at(27, 18, 41))).toBeNull()
   })
 })
+
+describe('featured tournaments', () => {
+  test('a one-off tournament can be featured, and stays so after a restart', () => {
+    const s = withEvent({ featured: true })
+    expect(only(s).featured).toBe(true)
+    expect(parseState(JSON.parse(JSON.stringify(s)), 0, newId).schedule[0]!.featured).toBe(true)
+  })
+
+  test('a weekly one never is', () => {
+    expect(only(withEvent({ weekly: true, featured: true })).featured).toBe(false)
+    let s = withEvent({ featured: true })
+    s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { weekly: true } }, 0, newId)
+    expect(only(s).featured).toBe(false)
+  })
+
+  test('not featured unless chosen', () => {
+    expect(only(withEvent()).featured).toBe(false)
+  })
+})
