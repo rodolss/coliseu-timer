@@ -62,23 +62,30 @@ test('the computer screen is shown too, saying the timer does not open there', (
   expect(screen.queryByText(/Sem tela conectada/)).not.toBeInTheDocument()
 })
 
-test('dragging a TV card onto another one puts it in that place', () => {
+test('dragging a TV by its title onto another one puts it in that place', () => {
   const third = makeTv({ name: 'TV Lateral', display: { id: 3, label: 'LG', width: 1920, height: 1080 } })
   const lg: DisplayInfo = { id: 3, label: 'LG', primary: false, bounds: { x: 3840, y: 0, width: 1920, height: 1080 } }
-  const s = makeState({ tvs: [connected, third] })
-  board(s, [notebook, samsung, lg])
-  const data = new Map<string, string>()
-  const dataTransfer = {
-    types: [] as string[],
-    setData: (k: string, v: string) => {
-      data.set(k, v)
-      dataTransfer.types.push(k)
-    },
-    getData: (k: string) => data.get(k) ?? '',
-    effectAllowed: '',
-    dropEffect: ''
-  }
-  fireEvent.dragStart(screen.getByRole('button', { name: 'Arrastar TV Lateral para mudar a ordem' }), { dataTransfer })
-  fireEvent.drop(screen.getByRole('heading', { name: 'TV Entrada' }).closest('section')!, { dataTransfer })
+  board(makeState({ tvs: [connected, third] }), [notebook, samsung, lg])
+  // Lay the two cards side by side for the hit test.
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-tv-id]')]
+  cards.forEach((el, i) => {
+    el.getBoundingClientRect = () => ({ left: i * 420, right: i * 420 + 400, top: 0, bottom: 500, width: 400, height: 500, x: i * 420, y: 0, toJSON: () => ({}) }) as DOMRect
+  })
+  const title = screen.getByRole('heading', { name: 'TV Lateral' })
+  fireEvent.pointerDown(title, { clientX: 500, clientY: 20, pointerId: 1, button: 0 })
+  fireEvent.pointerMove(title, { clientX: 300, clientY: 30, pointerId: 1 })
+  fireEvent.pointerMove(title, { clientX: 100, clientY: 40, pointerId: 1 })
+  fireEvent.pointerUp(title, { clientX: 100, clientY: 40, pointerId: 1 })
   expect(dispatch).toHaveBeenCalledWith({ type: 'tv/move', id: third.id, toIndex: 0 })
+})
+
+test('a click on the title without moving does not move the TV, and the gear still opens its settings', () => {
+  const onTvSettings = vi.fn()
+  render(<TvBoard state={makeState({ tvs: [connected] })} now={0} displays={[notebook, samsung]} onOpenSettings={vi.fn()} onTvSettings={onTvSettings} />)
+  const title = screen.getByRole('heading', { name: 'TV Entrada' })
+  fireEvent.pointerDown(title, { clientX: 10, clientY: 10, pointerId: 1, button: 0 })
+  fireEvent.pointerUp(title, { clientX: 11, clientY: 10, pointerId: 1 })
+  expect(dispatch).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Configurações da TV Entrada' }))
+  expect(onTvSettings).toHaveBeenCalledWith(connected.id)
 })

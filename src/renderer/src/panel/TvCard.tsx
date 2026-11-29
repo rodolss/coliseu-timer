@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type DragEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import { roundLabel } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
@@ -9,8 +9,6 @@ import { TimerFace } from '../components/TimerFace'
 import { TimerControls } from './TimerControls'
 
 export const DRAG_TYPE = 'application/x-coliseu-championship'
-/** Drag type of a TV card being moved to another place on the panel. */
-export const TV_DRAG_TYPE = 'application/x-coliseu-tv'
 const MAX_PER_TV = 4
 
 /** Drag-and-drop of a championship card onto a target; `onDrop` gets the championship id. */
@@ -42,8 +40,8 @@ interface Props {
   testMode?: boolean
   /** Opens the settings of this TV (the gear). */
   onSettings?: () => void
-  /** Another TV card was dropped on this one: move it to this place. */
-  onTvDropped?: (tvId: string) => void
+  /** A press on the title, where dragging the card to another place starts. */
+  onTitlePointerDown?: (e: ReactPointerEvent) => void
 }
 
 function displayStatus(display: DisplayInfo | null | undefined, testMode: boolean): { text: string; warn: boolean } {
@@ -55,8 +53,7 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
   return display.taskbar ? { text: `${name} · barra do Windows visível`, warn: true } : { text: name, warn: false }
 }
 
-export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onTvDropped }: Props) {
-  const [tvOver, setTvOver] = useState(false)
+export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onTitlePointerDown }: Props) {
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
@@ -88,37 +85,9 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
   }
 
   return (
-    <section
-      className={`tv-card${tvOver ? ' tv-card--drop' : ''}`}
-      onDragOver={(e) => {
-        if (!Array.from(e.dataTransfer.types).includes(TV_DRAG_TYPE)) return
-        e.preventDefault()
-        e.dataTransfer.dropEffect = 'move'
-        setTvOver(true)
-      }}
-      onDragLeave={() => setTvOver(false)}
-      onDrop={(e) => {
-        const id = e.dataTransfer.getData(TV_DRAG_TYPE)
-        setTvOver(false)
-        if (!id) return
-        e.preventDefault()
-        if (id !== tv.id) onTvDropped?.(id)
-      }}
-    >
-      <header className="tv-card__head">
-        <button
-          type="button"
-          className="tv-card__grip"
-          draggable
-          aria-label={`Arrastar ${tv.name} para mudar a ordem`}
-          title="Arraste para mudar a ordem das telas"
-          onDragStart={(e) => {
-            e.dataTransfer.setData(TV_DRAG_TYPE, tv.id)
-            e.dataTransfer.effectAllowed = 'move'
-          }}
-        >
-          ⠿
-        </button>
+    <section className="tv-card">
+      {/* Press anywhere on the title (not on the gear) and drag to change the order of the TVs. */}
+      <header className="tv-card__head" onPointerDown={onTitlePointerDown} title="Arraste para mudar a ordem das telas">
         <div className="tv-card__title">
           <h3>{tv.name}</h3>
           <span className={`tv-card__status${status.warn ? ' tv-card__status--warn' : ''}`}>{status.text}</span>
