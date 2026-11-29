@@ -5,6 +5,7 @@ import { createUpdater, type AutoUpdaterLike } from './updater'
 class FakeAutoUpdater extends EventEmitter implements AutoUpdaterLike {
   autoDownload = false
   autoInstallOnAppQuit = false
+  requestHeaders: Record<string, string> | null = null
   checkForUpdates = vi.fn(async () => null)
   quitAndInstall = vi.fn()
 }
@@ -25,6 +26,11 @@ describe('automatic updates', () => {
     start()
     expect(fake.autoDownload).toBe(true)
     expect(fake.autoInstallOnAppQuit).toBe(true)
+  })
+
+  test('asks GitHub for the files as binaries (otherwise GitHub answers 404 to the update manifest)', () => {
+    start()
+    expect(fake.requestHeaders).toEqual({ accept: 'application/octet-stream' })
   })
 
   test('checks when it opens and again every few hours', () => {

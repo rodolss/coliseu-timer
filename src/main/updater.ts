@@ -1,9 +1,11 @@
+import type { OutgoingHttpHeaders } from 'node:http'
 import type { UpdateInfo, UpdateStatus } from '@shared/update'
 
 /** The parts of electron-updater's autoUpdater this module uses (a fake one in tests). */
 export interface AutoUpdaterLike {
   autoDownload: boolean
   autoInstallOnAppQuit: boolean
+  requestHeaders: OutgoingHttpHeaders | null
   checkForUpdates(): Promise<unknown>
   quitAndInstall(isSilent?: boolean, isForceRunAfter?: boolean): void
   // The events carry different payloads (see the handlers below).
@@ -45,6 +47,9 @@ export function createUpdater({ autoUpdater, packaged, currentVersion, send, eve
   if (packaged) {
     autoUpdater.autoDownload = true
     autoUpdater.autoInstallOnAppQuit = true
+    // GitHub answers 404 to Electron's plain request for the update manifest (latest.yml); asking
+    // for a binary file gets it. The releases feed and the installer download work this way too.
+    autoUpdater.requestHeaders = { accept: 'application/octet-stream' }
     autoUpdater.on('checking-for-update', () => {
       if (status.kind !== 'downloading' && status.kind !== 'ready') set({ kind: 'checking' })
     })

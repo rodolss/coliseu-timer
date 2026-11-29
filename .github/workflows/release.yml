@@ -13,6 +13,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
 
@@ -26,7 +28,14 @@ jobs:
       - name: Tests
         run: npm test
 
-      - name: Build and publish the installer
+      # The release exists before the upload: electron-builder uploads its files in parallel, and
+      # each upload would otherwise create its own release (one with the installer, one without).
+      - name: Create the release (draft)
+        run: gh release create ${{ github.ref_name }} --draft --title "${{ github.ref_name }}" --notes "Versão ${{ github.ref_name }} do ColiseuTCG Timer. Os programas instalados se atualizam sozinhos."
+
+      - name: Build and upload the installer
         run: npx electron-vite build && npx electron-builder --win --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Only now do installed copies see it: everything is in place.
+      - name: Publish the release
+        run: gh release edit ${{ github.ref_name }} --draft=false --latest
