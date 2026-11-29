@@ -198,3 +198,31 @@ test('the next 30 days are grouped by day, each day as a heading above its tourn
   expect(items[2]).toContain('Commander')
   expect(items[3]).toContain('QUARTA')
 })
+
+describe('check-in open', () => {
+  const s = makeState()
+  const magic = s.presets.find((p) => p.name === 'MAGIC')!
+  const ev = { id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: '', weekly: false, until: null }
+  const at = (h: number, m: number) => {
+    const t = new Date(2026, 10, 28, h, m).getTime()
+    return t - (t % 30_000) // the today slide (slides: today, Coliseu)
+  }
+  const state = { ...s, schedule: [ev] }
+
+  test('shows, quietly, how long until check-in closes', () => {
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={at(18, 35)} state={state} />)
+    const row = screen.getByTestId('board-row')
+    expect(row).toHaveTextContent('CHECK-IN ABERTO')
+    expect(screen.getByTestId('board-substatus')).toHaveTextContent('ENCERRA EM 25MIN')
+  })
+
+  test('past the start, while the tournament has not begun', () => {
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={at(19, 5)} state={state} />)
+    expect(screen.getByTestId('board-substatus')).toHaveTextContent('INÍCIO EM INSTANTES')
+  })
+
+  test('nothing extra before check-in', () => {
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={at(16, 0)} state={state} />)
+    expect(screen.queryByTestId('board-substatus')).not.toBeInTheDocument()
+  })
+})

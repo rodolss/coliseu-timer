@@ -601,9 +601,9 @@
     grid-area: name;
   }
 
-  .board__status {
+  .board__state {
     grid-area: status;
-    justify-self: start;
+    justify-items: start;
   }
 }
 
@@ -633,4 +633,20 @@
   flex: 1;
   height: 0.3cqmin;
   background: linear-gradient(90deg, color-mix(in srgb, var(--ot-soft) 60%, transparent), transparent);
+}
+
+/* The status and, under it, a quiet detail (check-in closing time). */
+.board__state {
+  display: grid;
+  justify-items: end;
+  gap: 0.6cqmin;
+}
+
+.board__substatus {
+  color: #8d8d8d;
+  font-family: var(--font-title);
+  font-size: 2.2cqmin;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
 }

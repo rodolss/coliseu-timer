@@ -20,9 +20,13 @@ function dayLabel(ms: number, now: number): string {
   return localDate(ms) === localDate(tomorrow.getTime()) ? `AMANHÃ · ${date}` : date
 }
 
-function statusOf(entry: BoardEntry, now: number): { text: string; tone: string } {
+function statusOf(entry: BoardEntry, now: number): { text: string; tone: string; sub?: string } {
   if (entry.status === 'running') return { text: 'EM ANDAMENTO', tone: 'running' }
-  if (entry.status === 'checkin') return { text: 'CHECK-IN ABERTO', tone: 'checkin' }
+  if (entry.status === 'checkin') {
+    // Quietly, how long until check-in closes (the start).
+    const sub = now < entry.startAt ? `ENCERRA EM ${countdownLabel(entry.startAt - now)}` : 'INÍCIO EM INSTANTES'
+    return { text: 'CHECK-IN ABERTO', tone: 'checkin', sub }
+  }
   return { text: `CHECK-IN EM ${countdownLabel(entry.checkinAt - now)}`, tone: 'scheduled' }
 }
 
@@ -83,7 +87,14 @@ function Board({ title, entries: all, state, now, withDate }: { title: string; e
                 <strong>{entry.event.name}</strong>
                 {entry.event.note && <small>{entry.event.note}</small>}
               </span>
-              <span className="board__status">{status.text}</span>
+              <span className="board__state">
+                <span className="board__status">{status.text}</span>
+                {status.sub && (
+                  <small className="board__substatus" data-testid="board-substatus">
+                    {status.sub}
+                  </small>
+                )}
+              </span>
             </li>
           )]
         })}
