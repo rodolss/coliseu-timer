@@ -141,7 +141,11 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
             >
               <span className="board__when">
                 {/* A championship made by hand, not started yet, has no time: it is on now. */}
-                <span className="board__time">{entry.manual && entry.status === 'checkin' ? 'AGORA' : formatClock(entry.startAt)}</span>
+                {entry.manual && entry.status === 'checkin' ? (
+                  <span className="board__time board__time--now">AGORA</span>
+                ) : (
+                  <span className="board__time">{formatClock(entry.startAt)}</span>
+                )}
               </span>
               <span className="board__game">{preset?.image && <img src={imageSrc(preset.image)} alt="" />}</span>
               <span className="board__name">

@@ -661,7 +661,7 @@
 
   .board__cols,
   .board__row {
-    grid-template-columns: 10cqmin 6cqmin minmax(0, 1fr) auto;
+    grid-template-columns: 11.5cqmin 6cqmin minmax(0, 1fr) auto;
     gap: 1.4cqmin;
   }
 }
@@ -898,7 +898,7 @@
 
 @container tv (orientation: portrait) {
   .board__row--qr {
-    grid-template-columns: 10cqmin 6cqmin minmax(0, 1fr) auto 14cqmin;
+    grid-template-columns: 11.5cqmin 6cqmin minmax(0, 1fr) auto 14cqmin;
   }
 }
 
@@ -945,4 +945,10 @@
   .tv-slot__qr {
     width: 48cqmin;
   }
+}
+
+/* "AGORA" (a championship made by hand, not started) fits the time column like a clock does. */
+.board__time--now {
+  font-size: 2.9cqmin;
+  letter-spacing: 0.04em;
 }
