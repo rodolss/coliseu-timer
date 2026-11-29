@@ -41,7 +41,8 @@ function sampleState(): AppState {
         alarmOnTv: true,
         audioDeviceId: '',
         released: false,
-        rotation: 0
+        rotation: 0,
+        slideshow: false
       }
     ]
   }
@@ -219,4 +220,13 @@ test('the store brand: Coliseu by default; a name and logo of their own survive 
   const own = { ...fresh, settings: { ...fresh.settings, storeName: 'Loja do Zé', storeLogo: 'logo-ze.png' } }
   const back = parseState(JSON.parse(JSON.stringify(own)), 0, id)
   expect(back.settings).toMatchObject({ storeName: 'Loja do Zé', storeLogo: 'logo-ze.png' })
+})
+
+test('a TV runs no slideshow during tournaments unless turned on', () => {
+  let n = 0
+  const id = () => `s${++n}`
+  const base = defaultState(id)
+  const tvRaw = { id: 't1', name: 'TV', display: null, layout: 1, slots: [null], message: '', alarmOnTv: true, released: false, rotation: 0, audioDeviceId: '' }
+  expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]!.slideshow).toBe(false)
+  expect(parseState({ ...base, tvs: [{ ...tvRaw, slideshow: true }] }, 0, id).tvs[0]!.slideshow).toBe(true)
 })

@@ -116,3 +116,12 @@ test('the computer screen cannot be removed either', async () => {
   await within(screen.getByLabelText('Tela da TV')).findByRole('option', { name: /SAMSUNG/ })
   expect(screen.queryByRole('button', { name: 'Remover Tela Principal' })).not.toBeInTheDocument()
 })
+
+test('the calendar slideshow can run on a TV while its tournaments are on', () => {
+  const tvId = state.tvs[0]!.id
+  render(<TvSettingsDialog tvId={tvId} state={state} onClose={vi.fn()} />)
+  const box = screen.getByLabelText('Slideshow do calendário durante os torneios')
+  expect(box).not.toBeChecked()
+  fireEvent.click(box)
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId, patch: { slideshow: true } })
+})

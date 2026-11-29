@@ -381,3 +381,44 @@ test('the TVs show the store brand: its logo and name', () => {
   const logo = screen.getByAltText('Loja do Zé')
   expect(logo.getAttribute('src')).toContain('logo-ze.png')
 })
+
+describe('calendar slideshow during tournaments', () => {
+  const CYCLE = 60_000 + 15_000 // timers 60 s, then today 15 s (nothing in the next days)
+  const day = new Date(2026, 10, 28, 14, 0).getTime()
+  const t0 = Math.floor(day / CYCLE) * CYCLE + CYCLE // a cycle start after 14:00
+  function setup(champ = makeChampionship({ name: 'MAGIC' }), slideshow = true) {
+    const s = makeState({ championships: [champ] })
+    const magic = s.presets.find((p) => p.name === 'MAGIC')!
+    const state = {
+      ...s,
+      schedule: [{ id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '20:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }]
+    }
+    const tv = makeTv({ slots: [champ.id], slideshow })
+    return (now: number) => render(<TvScreen tv={tv} championships={[champ]} now={now} state={state} />)
+  }
+
+  test('the timers for 60 s, then the calendar, then the timers again', () => {
+    const at = setup()
+    const a = at(t0 + 30_000)
+    expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
+    a.unmount()
+    const b = at(t0 + 65_000)
+    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+    b.unmount()
+    at(t0 + CYCLE + 1000)
+    expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
+  })
+
+  test('the timers stay when one needs attention (last 2 minutes, overtime, alarm)', () => {
+    const base = makeChampionship({ name: 'MAGIC', durationMs: 50 * 60_000 })
+    const ending = { ...base, timer: startTimer(base.timer, t0 + 65_000 - 49 * 60_000) } // 1 min left at t0 + 65 s
+    setup(ending)(t0 + 65_000)
+    expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'HOJE' })).not.toBeInTheDocument()
+  })
+
+  test('turned off: only the timers', () => {
+    setup(makeChampionship({ name: 'MAGIC' }), false)(t0 + 65_000)
+    expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
+  })
+})

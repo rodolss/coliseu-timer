@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { forecastEnd } from '@shared/history'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
+import { remainingAt } from '@shared/timer'
 import { layoutGrid } from '@shared/layout'
 import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
@@ -37,7 +38,7 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   if (shown.length === 0) return state ? <CalendarSlides tv={tv} state={state} now={now} /> : <RestScreen tv={tv} now={now} logo={brandLogo(undefined)} name={brandName(undefined)} />
 
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
-  return (
+  const timers = () => (
     <main className="tv" style={{ '--cols': cols, '--rows': rows } as CSSProperties}>
       {/* A championship added grows in while the others make room; one taken off shrinks away. */}
       <GrowingSlots
@@ -53,6 +54,23 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
       </footer>
     </main>
   )
+  // With its slideshow on, the TV alternates its timers with the calendar slides, but keeps the
+  // timers on while one needs to be seen.
+  if (tv.slideshow && state) {
+    const hold = shown.some(({ championship }) => needsAttention(championship, now))
+    return <CalendarSlides tv={tv} state={state} now={now} timers={timers} holdTimers={hold} />
+  }
+  return timers()
+}
+
+/** Final minutes, overtime, waiting for results or an alarm: the players must see this timer. */
+const ATTENTION_MS = 2 * 60_000
+
+function needsAttention(c: Championship, now: number): boolean {
+  if (c.ended) return false
+  if (c.timer.status === 'finished') return !c.timer.acknowledged
+  if (c.timer.status !== 'running' && c.timer.status !== 'paused') return false
+  return remainingAt(c.timer, now) <= ATTENTION_MS
 }
 
 const NONE: Championship[] = []

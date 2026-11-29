@@ -205,7 +205,8 @@ describe('tvs', () => {
       alarmOnTv: true,
       audioDeviceId: '',
       released: false,
-      rotation: 0
+      rotation: 0,
+      slideshow: false
     })
   })
 

@@ -9,7 +9,7 @@ import { brandLogo, brandName, imageSrc } from '../media'
  * How long each slide stays (ms). The slideshow follows the clock, so every TV shows the same
  * slide at the same time. The next days get longer: their list scrolls through all of them.
  */
-export const SLIDE_MS = { today: 15_000, upcoming: 35_000, rest: 15_000 } as const
+export const SLIDE_MS = { timers: 60_000, today: 15_000, upcoming: 35_000, rest: 15_000 } as const
 /** How far ahead the next-days slide looks. */
 const UPCOMING_DAYS = 15
 /** Periods of the Coliseu screen's drift (burn-in protection): unrelated, so the path rarely repeats. */
@@ -202,7 +202,21 @@ export function RestScreen({ tv, now, logo, name }: { tv: Tv; now: number; logo:
  * 15 days (35 s, scrolling through all of them), then the Coliseu screen (15 s). Slides with
  * nothing to show are skipped.
  */
-export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; now: number }) {
+interface SlidesProps {
+  tv: Tv
+  state: AppState
+  now: number
+  /**
+   * The TV's timers, when its slideshow runs during tournaments: they take the Coliseu screen's
+   * place in the cycle (60 s, first).
+   */
+  timers?: () => ReactNode
+  /** A timer needs to be seen now (final minutes, overtime, alarm): show the timers only. */
+  holdTimers?: boolean
+}
+
+export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: SlidesProps) {
+  if (timers && holdTimers) return <div className="tv-slide">{timers()}</div>
   const entries = boardEntries(state, now)
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
@@ -214,7 +228,8 @@ export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; no
   // A featured tournament is announced earlier: up to the end of the board's look-ahead (30 days).
   const upcoming = entries.filter((e) => !isToday(e) && (e.startAt < horizon.getTime() || e.event.featured))
   type Kind = keyof typeof SLIDE_MS
-  const kinds: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : []), 'rest']
+  const calendar: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : [])]
+  const kinds: Kind[] = timers ? ['timers', ...calendar] : [...calendar, 'rest']
   // Where the clock is in the cycle of slides: which one is on, and for how long it has been.
   const cycle = kinds.reduce((sum, k) => sum + SLIDE_MS[k], 0)
   let into = now % cycle
@@ -236,7 +251,8 @@ export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; no
         scroll={{ durationMs: SLIDE_MS.upcoming, elapsedMs: into }}
       />
     ),
-    rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} />
+    rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} />,
+    timers: () => timers?.()
   }
   return (
     <div key={kind} className="tv-slide">

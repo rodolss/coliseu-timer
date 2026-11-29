@@ -149,6 +149,14 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
           />
           Tocar alarme nesta TV
         </label>
+        <label className="check" title="Com torneios nesta TV, ela alterna: timers por 60 s, depois os torneios de hoje e dos próximos dias. Nos minutos finais e no alarme, os timers ficam fixos.">
+          <input
+            type="checkbox"
+            checked={tv.slideshow}
+            onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { slideshow: e.target.checked } })}
+          />
+          Slideshow do calendário durante os torneios
+        </label>
         {/* A TV with its screen connected is that screen: only one without a screen can be removed. */}
         {!matched && (
           <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${tv.name}`} title="Remover TV" onClick={() => setRemoving(true)}>

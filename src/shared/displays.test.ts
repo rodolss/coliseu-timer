@@ -22,7 +22,8 @@ function tv(id: string, display: DisplayInfo | null): Tv {
     alarmOnTv: true,
     released: false,
     rotation: 0,
-    audioDeviceId: ''
+    audioDeviceId: '',
+    slideshow: false
   }
 }
 

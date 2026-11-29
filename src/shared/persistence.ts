@@ -209,7 +209,8 @@ function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
     // Safety first: after a restart every TV is back on top of its screen.
     released: false,
     rotation: ([0, 90, 180, 270] as const).find((r) => r === raw.rotation) ?? 0,
-    audioDeviceId: strOr(raw.audioDeviceId, '')
+    audioDeviceId: strOr(raw.audioDeviceId, ''),
+    slideshow: boolOr(raw.slideshow, false)
   }
 }
 

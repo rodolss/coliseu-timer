@@ -36,7 +36,7 @@ function sample(tvName = 'TV 1') {
   const state = defaultState(() => `id${++n}`)
   return {
     ...state,
-    tvs: [{ id: 'tv1', name: tvName, display: null, layout: 1 as const, slots: [null], message: '', alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 as const }]
+    tvs: [{ id: 'tv1', name: tvName, display: null, layout: 1 as const, slots: [null], message: '', alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 as const, slideshow: false }]
   }
 }
 

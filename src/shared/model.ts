@@ -116,6 +116,8 @@ export interface Tv {
   rotation: TvRotation
   /** '' = Windows default output */
   audioDeviceId: string
+  /** While its tournaments are on, the TV also shows the calendar slides between the timers. */
+  slideshow: boolean
 }
 
 export interface Settings {
