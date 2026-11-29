@@ -442,7 +442,7 @@ describe('check-in QR code on the TVs', () => {
     const row = screen.getByTestId('board-row')
     expect(row).toHaveClass('board__row--qr')
     expect(within(row).getByRole('img', { name: 'QR code do check-in: https://forms.gle/abc' })).toBeInTheDocument()
-    expect(row).toHaveTextContent('Aponte a câmera para fazer o check-in')
+    expect(row).not.toHaveTextContent('Aponte a câmera') // the QR code speaks for itself
   })
 
   test('no link, no QR code', () => {
@@ -459,5 +459,7 @@ describe('check-in QR code on the TVs', () => {
     const slot = screen.getByTestId('tv-slot')
     expect(within(slot).getByRole('img', { name: 'QR code do check-in: https://forms.gle/abc' })).toBeInTheDocument()
     expect(within(slot).getByTestId('timer-face')).toBeInTheDocument()
+    expect(slot).toHaveTextContent('Check-in aberto')
+    expect(slot).not.toHaveTextContent('Aponte a câmera')
   })
 })

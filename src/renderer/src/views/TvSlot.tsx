@@ -68,7 +68,6 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
           <div className="tv-slot__qr">
             <QrCode url={checkin.url} logo={checkin.logo} />
             <strong>Check-in aberto</strong>
-            <span>Aponte a câmera</span>
           </div>
         </div>
       ) : (

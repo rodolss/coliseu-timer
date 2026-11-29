@@ -174,7 +174,6 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
               {qr && (
                 <span className="board__qr">
                   <QrCode url={qr} logo={brandLogo(state.settings)} />
-                  <small>Aponte a câmera para fazer o check-in</small>
                 </span>
               )}
             </li>

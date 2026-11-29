@@ -882,7 +882,7 @@
 
 /* The today board: the tournament's line, a little taller, with its QR code on the right. */
 .board__row--qr {
-  grid-template-columns: 11cqmin 7cqmin minmax(0, 1fr) auto 13cqmin;
+  grid-template-columns: 11cqmin 7cqmin minmax(0, 1fr) auto 14cqmin;
   padding-top: 0.9cqmin;
   padding-bottom: 0.9cqmin;
   border: 0.25cqmin solid color-mix(in srgb, #19a34a 55%, transparent);
@@ -896,20 +896,9 @@
   width: 100%;
 }
 
-/* The green CHECK-IN ABERTO beside it says what the code is for: the hint stays for screen
-   readers only, so the line stays short (about five fit on a lying TV). */
-.board__qr small {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @container tv (orientation: portrait) {
   .board__row--qr {
-    grid-template-columns: 10cqmin 6cqmin minmax(0, 1fr) auto 13cqmin;
+    grid-template-columns: 10cqmin 6cqmin minmax(0, 1fr) auto 14cqmin;
   }
 }
 
@@ -931,7 +920,7 @@
   flex: none;
   justify-items: center;
   gap: 0.8cqmin;
-  width: 30cqmin;
+  width: 38cqmin;
   padding: 2cqmin 2cqmin 1.6cqmin;
   border: 1px solid color-mix(in srgb, #19a34a 45%, transparent);
   border-radius: 2.2cqmin;
@@ -948,18 +937,12 @@
   text-transform: uppercase;
 }
 
-.tv-slot__qr span {
-  color: var(--steel);
-  font-size: 2.4cqmin;
-  font-weight: 700;
-}
-
 @container (orientation: portrait) {
   .tv-slot__face--qr {
     flex-direction: column;
   }
 
   .tv-slot__qr {
-    width: 38cqmin;
+    width: 48cqmin;
   }
 }
