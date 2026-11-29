@@ -154,6 +154,7 @@ describe('every TV screen shows up on its own', () => {
     const tvs = [{ ...tv('t1', tvA), name: 'TV 1' }]
     const extra: DisplayInfo = { id: 4, label: 'LG', primary: false, bounds: { x: 0, y: 1080, width: 1920, height: 1080 } }
     expect(tvsToAdd(tvs, [notebook, tvA, tvB, extra], [])).toEqual([
+      { name: 'Tela Principal', display: toDisplayRef(notebook) },
       { name: 'TV 2', display: toDisplayRef(tvB) },
       { name: 'TV 3', display: toDisplayRef(extra) }
     ])
@@ -161,11 +162,18 @@ describe('every TV screen shows up on its own', () => {
 
   test('a screen the user removed its TV from stays out', async () => {
     const { tvsToAdd } = await import('./displays')
-    expect(tvsToAdd([], [notebook, tvA, tvB], [tvA.id])).toEqual([{ name: 'TV 1', display: toDisplayRef(tvB) }])
+    expect(tvsToAdd([], [notebook, tvA, tvB], [tvA.id])).toEqual([
+      { name: 'Tela Principal', display: toDisplayRef(notebook) },
+      { name: 'TV 1', display: toDisplayRef(tvB) }
+    ])
   })
 
-  test('the notebook screen never becomes a TV', async () => {
+  test('the computer screen (where the panel is) shows up too, as "Tela Principal"', async () => {
     const { tvsToAdd } = await import('./displays')
-    expect(tvsToAdd([], [notebook], [])).toEqual([])
+    expect(tvsToAdd([], [notebook], [])).toEqual([{ name: 'Tela Principal', display: toDisplayRef(notebook) }])
+  })
+
+  test('the computer screen is still never covered by a TV window', () => {
+    expect(planTvWindows([tv('t1', notebook)], [notebook], false)[0]!.mode).toBe('hidden')
   })
 })

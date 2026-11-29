@@ -90,15 +90,18 @@ function nextTvName(taken: Set<string>): string {
 }
 
 /**
- * Every connected screen other than the notebook's becomes a TV on its own: the screens with no TV
+ * Every connected screen becomes a TV on its own (the computer's one too, as 'Tela Principal'): the screens with no TV
  * yet, except those whose TV the user removed.
  */
 export function tvsToAdd(tvs: Tv[], displays: DisplayInfo[], ignoredIds: number[]): { name: string; display: DisplayRef }[] {
   const taken = new Set(tvs.map((tv) => tv.name))
-  return unassignedSecondaryDisplays(tvs, displays)
-    .filter((d) => !ignoredIds.includes(d.id))
+  const used = new Set([...assignDisplays(tvs, displays).values()].map((d) => d?.id))
+  return displays
+    .filter((d) => !used.has(d.id) && !ignoredIds.includes(d.id))
     .map((d) => {
-      const name = nextTvName(taken)
+      // The computer's own screen (where the panel is) is listed too: it is a screen of the store,
+      // even though no TV window ever covers the panel.
+      const name = d.primary && !taken.has('Tela Principal') ? 'Tela Principal' : nextTvName(taken)
       taken.add(name)
       return { name, display: toDisplayRef(d) }
     })

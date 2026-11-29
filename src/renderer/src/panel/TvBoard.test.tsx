@@ -53,3 +53,11 @@ test('with no TV screen connected the panel says how to get one', () => {
   board(makeState({ tvs: [unplugged] }))
   expect(screen.getByText(/Nenhuma tela de TV conectada/)).toBeInTheDocument()
 })
+
+test('the computer screen is shown too, saying the timer does not open there', () => {
+  const main = makeTv({ name: 'Tela Principal', display: { id: 1, label: 'Tela integrada', width: 1920, height: 1080 } })
+  board(makeState({ tvs: [main, connected] }))
+  expect(screen.getByRole('heading', { name: 'Tela Principal' })).toBeInTheDocument()
+  expect(screen.getByText(/Tela do gerenciador · o timer não abre aqui/)).toBeInTheDocument()
+  expect(screen.queryByText(/Sem tela conectada/)).not.toBeInTheDocument()
+})

@@ -19,10 +19,8 @@ interface Props {
 export function TvBoard({ state, now, displays, onTvSettings }: Props) {
   const testMode = state.settings.testMode
   const assigned = displays ? assignDisplays(state.tvs, displays) : null
-  const connected = (tvId: string) => {
-    const d = assigned?.get(tvId)
-    return !!d && !d.primary
-  }
+  // Connected = its screen is plugged in (the computer's own screen counts: it is shown too).
+  const connected = (tvId: string) => !!assigned?.get(tvId)
   // Until the screens are known, show every TV rather than flashing an empty board.
   const shown = testMode || !assigned ? state.tvs : state.tvs.filter((tv) => connected(tv.id))
   const unplugged = testMode || !assigned ? [] : state.tvs.filter((tv) => !connected(tv.id))

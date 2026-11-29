@@ -150,7 +150,7 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
           Tocar alarme nesta TV
         </label>
         {/* A TV with its screen connected is that screen: only one without a screen can be removed. */}
-        {(!matched || matched.primary) && (
+        {!matched && (
           <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${tv.name}`} title="Remover TV" onClick={() => setRemoving(true)}>
             <TrashIcon />
           </button>

@@ -46,7 +46,7 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
   if (testMode) return { text: 'Modo de teste: TV em janela', warn: false }
   if (display === undefined) return { text: 'Procurando tela…', warn: false }
   if (display === null) return { text: 'Tela desconectada', warn: true }
-  if (display.primary) return { text: 'Associada à tela do notebook', warn: true }
+  if (display.primary) return { text: 'Tela do gerenciador · o timer não abre aqui', warn: false }
   const name = `${display.label || 'Tela'} · ${display.bounds.width}×${display.bounds.height}`
   return display.taskbar ? { text: `${name} · barra do Windows visível`, warn: true } : { text: name, warn: false }
 }

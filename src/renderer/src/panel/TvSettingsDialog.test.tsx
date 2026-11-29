@@ -106,3 +106,13 @@ test('a TV whose screen is connected cannot be removed (it is that screen)', asy
   await within(screen.getByLabelText('Tela da TV')).findByRole('option', { name: /SAMSUNG/ })
   expect(screen.queryByRole('button', { name: 'Remover TV Entrada' })).not.toBeInTheDocument()
 })
+
+test('the computer screen cannot be removed either', async () => {
+  const main = makeTv({ name: 'Tela Principal', display: { id: 1, label: 'Tela integrada', width: 1920, height: 1080 } })
+  const s3 = makeState({ tvs: [main] })
+  const f3 = installFakeApi(s3)
+  f3.api.listDisplays = vi.fn(() => Promise.resolve([notebook, samsung]))
+  render(<TvSettingsDialog tvId={main.id} state={s3} onClose={vi.fn()} />)
+  await within(screen.getByLabelText('Tela da TV')).findByRole('option', { name: /SAMSUNG/ })
+  expect(screen.queryByRole('button', { name: 'Remover Tela Principal' })).not.toBeInTheDocument()
+})
