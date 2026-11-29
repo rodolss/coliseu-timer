@@ -1857,3 +1857,125 @@
 .add-menu__state small[data-state='Pronto'] {
   color: #3ccf6e;
 }
+
+/* ---------- TV settings: grouped, with switches on whole lines ---------- */
+
+.tv-settings {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.tv-settings__group {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid #262626;
+  border-radius: 0.8rem;
+  background: #111;
+}
+
+.tv-settings__title {
+  margin: 0;
+  color: var(--steel);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.tv-settings__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 0.65rem;
+}
+
+/* The rotation takes the whole width under name and screen. */
+.tv-settings__grid > .field:last-child {
+  grid-column: 1 / -1;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #262626;
+  border-radius: 0.65rem;
+  background: #161616;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.switch-row:hover {
+  border-color: #3a3a3a;
+}
+
+.switch-row--on {
+  border-color: color-mix(in srgb, var(--red) 45%, #262626);
+  background: color-mix(in srgb, var(--red) 8%, #161616);
+}
+
+.switch-row__text {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.switch-row__text strong {
+  font-size: 0.88rem;
+}
+
+.switch-row__text small {
+  color: var(--steel);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.switch-row__text .switch-row__warn {
+  color: #f0b04a;
+}
+
+/* A switch drawn over the checkbox: a track with a knob that slides when it is on. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 2.6rem;
+  height: 1.5rem;
+  margin: 0;
+  border-radius: 999px;
+  background: #3a3a3a;
+  appearance: none;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 200ms cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+
+.switch:checked {
+  background: var(--red);
+}
+
+.switch:checked::after {
+  transform: translateX(1.1rem);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--red-soft);
+  outline-offset: 2px;
+}
+
+.tv-settings__remove {
+  justify-self: start;
+  margin-right: 0;
+}

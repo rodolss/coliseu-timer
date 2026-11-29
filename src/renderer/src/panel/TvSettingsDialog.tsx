@@ -85,89 +85,101 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
   }
 
   return (
-    <div className="settings-tv">
-      <label className="field">
-        Nome da TV
-        <input
-          className="input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={saveName}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') saveName()
-          }}
+    <div className="tv-settings">
+      {/* The picture: which screen it is and how it is turned. */}
+      <section className="tv-settings__group">
+        <h4 className="tv-settings__title">Tela</h4>
+        <div className="tv-settings__grid">
+          <label className="field">
+            Nome da TV
+            <input
+              className="input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={saveName}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') saveName()
+              }}
+            />
+          </label>
+          <label className="field">
+            Tela da TV
+            <select className="select" value={missing ? 'missing' : matched ? String(matched.id) : ''} onChange={(e) => chooseDisplay(e.target.value)}>
+              <option value="">Nenhuma</option>
+              {missing && <option value="missing">Desconectada — {tv.display?.label || 'tela salva'}</option>}
+              {(displays ?? []).map((d, i) => (
+                <option key={d.id} value={String(d.id)}>
+                  {displayDescription(d, i)}
+                  {owners.get(d.id) && owners.get(d.id)!.id !== tv.id ? ` — em uso: ${owners.get(d.id)!.name}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Girar imagem
+            <select
+              className="select"
+              value={tv.rotation}
+              onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { rotation: Number(e.target.value) as TvRotation } })}
+            >
+              {ROTATIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      {/* The alarm: where it plays. */}
+      <section className="tv-settings__group">
+        <h4 className="tv-settings__title">Som</h4>
+        <label className="field">
+          Saída de som da TV
+          <select
+            className="select"
+            value={tv.audioDeviceId}
+            onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { audioDeviceId: e.target.value } })}
+          >
+            <option value="">Padrão do Windows</option>
+            {outputs.map((o) => (
+              <option key={o.deviceId} value={o.deviceId}>
+                {o.label || 'Saída sem nome'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Switch
+          label="Tocar alarme nesta TV"
+          description={
+            tv.alarmOnTv && sharesNotebookOutput
+              ? 'Mesma saída do notebook: o alarme toca uma vez só, pelo notebook. Para tocar nesta TV, escolha a saída HDMI dela.'
+              : 'O alarme do fim da rodada também toca pela saída de som desta TV.'
+          }
+          warn={tv.alarmOnTv && sharesNotebookOutput}
+          checked={tv.alarmOnTv}
+          onChange={(alarmOnTv) => dispatch({ type: 'tv/update', id: tv.id, patch: { alarmOnTv } })}
         />
-      </label>
-      <label className="field">
-        Tela da TV
-        <select className="select" value={missing ? 'missing' : matched ? String(matched.id) : ''} onChange={(e) => chooseDisplay(e.target.value)}>
-          <option value="">Nenhuma</option>
-          {missing && <option value="missing">Desconectada — {tv.display?.label || 'tela salva'}</option>}
-          {(displays ?? []).map((d, i) => (
-            <option key={d.id} value={String(d.id)}>
-              {displayDescription(d, i)}
-              {owners.get(d.id) && owners.get(d.id)!.id !== tv.id ? ` — em uso: ${owners.get(d.id)!.name}` : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        Saída de som da TV
-        <select
-          className="select"
-          value={tv.audioDeviceId}
-          onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { audioDeviceId: e.target.value } })}
-        >
-          <option value="">Padrão do Windows</option>
-          {outputs.map((o) => (
-            <option key={o.deviceId} value={o.deviceId}>
-              {o.label || 'Saída sem nome'}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        Girar imagem
-        <select
-          className="select"
-          value={tv.rotation}
-          onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { rotation: Number(e.target.value) as TvRotation } })}
-        >
-          {ROTATIONS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="settings-tv__end">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={tv.alarmOnTv}
-            onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { alarmOnTv: e.target.checked } })}
-          />
-          Tocar alarme nesta TV
-        </label>
-        <label className="check" title="Com torneios nesta TV, ela alterna: timers por 60 s, depois os torneios de hoje e dos próximos dias. Nos minutos finais e no alarme, os timers ficam fixos.">
-          <input
-            type="checkbox"
-            checked={tv.slideshow}
-            onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { slideshow: e.target.checked } })}
-          />
-          Slideshow do calendário durante os torneios
-        </label>
-        {/* A TV with its screen connected is that screen: only one without a screen can be removed. */}
-        {!matched && (
-          <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${tv.name}`} title="Remover TV" onClick={() => setRemoving(true)}>
-            <TrashIcon />
-          </button>
-        )}
-      </div>
-      {tv.alarmOnTv && sharesNotebookOutput && (
-        <p className="settings-tv__hint">
-          Mesma saída do notebook: o alarme toca uma vez só, pelo notebook. Para tocar nesta TV, escolha a saída HDMI dela.
-        </p>
+      </section>
+
+      {/* What the TV shows besides the timers. */}
+      <section className="tv-settings__group">
+        <h4 className="tv-settings__title">Calendário</h4>
+        <Switch
+          label="Slideshow do calendário durante os torneios"
+          description="Com torneios nesta TV, ela alterna: timers por 60 s, depois os torneios de hoje e dos próximos dias. Nos minutos finais, no tempo extra e no alarme, os timers ficam fixos."
+          checked={tv.slideshow}
+          onChange={(slideshow) => dispatch({ type: 'tv/update', id: tv.id, patch: { slideshow } })}
+        />
+      </section>
+
+      {/* A TV with its screen connected is that screen: only one without a screen can be removed. */}
+      {!matched && (
+        <button type="button" className="btn btn--danger-quiet tv-settings__remove" aria-label={`Remover ${tv.name}`} onClick={() => setRemoving(true)}>
+          <TrashIcon />
+          Remover esta TV
+        </button>
       )}
       {removing && (
         <ConfirmDialog
@@ -184,5 +196,27 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
         </ConfirmDialog>
       )}
     </div>
+  )
+}
+
+interface SwitchProps {
+  label: string
+  description: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  /** The description is a warning (shown in amber). */
+  warn?: boolean
+}
+
+/** An on/off setting on a whole line: what it is, what it does, and the switch on the right. */
+function Switch({ label, description, checked, onChange, warn = false }: SwitchProps) {
+  return (
+    <label className={`switch-row${checked ? ' switch-row--on' : ''}`}>
+      <span className="switch-row__text">
+        <strong>{label}</strong>
+        <small className={warn ? 'switch-row__warn' : undefined}>{description}</small>
+      </span>
+      <input type="checkbox" role="switch" className="switch" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
   )
 }
