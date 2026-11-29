@@ -164,7 +164,7 @@ describe('events that are over leave the calendar', () => {
   })
 })
 
-test('the entry fee is its own field, in cents (empty = not shown, 0 = free)', () => {
+test('the entry fee is its own field, in cents (empty or 0 = free)', () => {
   expect(only(withEvent({ priceCents: 3000 })).priceCents).toBe(3000)
   expect(only(withEvent({ priceCents: 0 })).priceCents).toBe(0)
   expect(only(withEvent({ priceCents: -5 })).priceCents).toBeNull()
@@ -177,7 +177,7 @@ test('entry fees read like money', () => {
   expect(priceLabel(3000)).toBe('INSCRIÇÃO R$ 30,00')
   expect(priceLabel(1550)).toBe('INSCRIÇÃO R$ 15,50')
   expect(priceLabel(0)).toBe('ENTRADA GRATUITA')
-  expect(priceLabel(null)).toBeNull()
+  expect(priceLabel(null)).toBe('ENTRADA GRATUITA') // left empty: free
   expect(parsePrice('30')).toBe(3000)
   expect(parsePrice('30,5')).toBe(3050)
   expect(parsePrice('R$ 1.250,00')).toBe(125000)

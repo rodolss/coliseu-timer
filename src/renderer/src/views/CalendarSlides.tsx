@@ -131,24 +131,20 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
               <span className="board__game">{preset?.image && <img src={imageSrc(preset.image)} alt="" />}</span>
               <span className="board__name">
                 <strong>{entry.event.name}</strong>
-                {(entry.event.priceCents !== null || entry.event.note || entry.status === 'running') && (
-                  <small className="board__info">
-                    {/* Once it is running, registrations are closed: that replaces the fee. */}
-                    {entry.status === 'running' ? (
-                      <b className="board__price board__price--closed" data-testid="board-price">
-                        INSCRIÇÕES ENCERRADAS
-                      </b>
-                    ) : (
-                      entry.event.priceCents !== null && (
-                        <b className="board__price" data-testid="board-price">
-                          {priceLabel(entry.event.priceCents)}
-                        </b>
-                      )
-                    )}
-                    {/* The note runs like the TV's news ticker; the fee stays put in front of it. */}
-                    {entry.event.note && <Ticker className="board__note" text={entry.event.note} testId="board-note" />}
-                  </small>
-                )}
+                <small className="board__info">
+                  {/* Once it is running, registrations are closed: that replaces the fee (empty fee = free). */}
+                  {entry.status === 'running' ? (
+                    <b className="board__price board__price--closed" data-testid="board-price">
+                      INSCRIÇÕES ENCERRADAS
+                    </b>
+                  ) : (
+                    <b className="board__price" data-testid="board-price">
+                      {priceLabel(entry.event.priceCents)}
+                    </b>
+                  )}
+                  {/* The note runs like the TV's news ticker; the fee stays put in front of it. */}
+                  {entry.event.note && <Ticker className="board__note" text={entry.event.note} testId="board-note" />}
+                </small>
               </span>
               <span className="board__state">
                 <span className="board__status">{status.text}</span>

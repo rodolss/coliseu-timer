@@ -306,3 +306,12 @@ test('the next 15 days are whole days: an evening tournament on the 15th day is 
   const names = screen.getAllByTestId('board-row').map((r) => r.querySelector('strong')!.textContent)
   expect(names).toEqual(['Dia 15 à noite'])
 })
+
+test('a tournament with the fee left empty shows as free', () => {
+  const s = makeState()
+  const magic = s.presets.find((p) => p.name === 'MAGIC')!
+  const state = { ...s, schedule: [{ id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }] }
+  const t = new Date(2026, 10, 28, 16, 0).getTime()
+  render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 30_000)} state={state} />)
+  expect(screen.getByTestId('board-price')).toHaveTextContent('ENTRADA GRATUITA')
+})

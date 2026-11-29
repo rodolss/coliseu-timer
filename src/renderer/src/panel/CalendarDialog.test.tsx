@@ -109,3 +109,9 @@ describe('entry fee field', () => {
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/add', event: expect.objectContaining({ priceCents: 2550 }) })
   })
 })
+
+test('the fee field says empty means free', () => {
+  render(<CalendarDialog state={state} now={NOW} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '+ Novo torneio no calendário' }))
+  expect(screen.getByLabelText('Inscrição (R$)')).toHaveAttribute('placeholder', 'vazio = gratuita')
+})

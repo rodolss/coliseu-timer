@@ -98,7 +98,7 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
                   <strong data-testid="calendar-name">{event.name}</strong>
                   <small>
                     {event.weekly ? `Toda ${WEEKDAYS[dayOf(event.date).getDay()]}${event.until ? ` até ${shortDate(event.until)}` : ''}` : 'Uma vez'}
-                    {' · '}check-in {event.checkinMinutes} min antes{event.priceCents !== null ? ` · ${priceLabel(event.priceCents)!.toLowerCase().replace('r$', 'R$')}` : ''}{event.note ? ` · ${event.note}` : ''}
+                    {' · '}check-in {event.checkinMinutes} min antes{` · ${priceLabel(event.priceCents).toLowerCase().replace('r$', 'R$')}`}{event.note ? ` · ${event.note}` : ''}
                   </small>
                 </span>
                 <span className="calendar__actions">
@@ -212,7 +212,7 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
                 aria-label="Inscrição (R$)"
                 inputMode="numeric"
                 value={input.priceCents === null ? '' : centsText(input.priceCents)}
-                placeholder="0,00 · vazio = sem inscrição"
+                placeholder="vazio = gratuita"
                 onChange={(e) => typePrice(e.target.value)}
               />
             </span>

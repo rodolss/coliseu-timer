@@ -156,10 +156,9 @@ export function pruneSchedule(state: AppState, now: number): AppState {
   }
 }
 
-/** The entry fee as the board shows it: INSCRIÇÃO R$ 30,00, ENTRADA GRATUITA, or nothing. */
-export function priceLabel(cents: number | null): string | null {
-  if (cents === null) return null
-  if (cents === 0) return 'ENTRADA GRATUITA'
+/** The entry fee as the board shows it: INSCRIÇÃO R$ 30,00, or ENTRADA GRATUITA (0 or left empty). */
+export function priceLabel(cents: number | null): string {
+  if (!cents) return 'ENTRADA GRATUITA'
   const value = (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return `INSCRIÇÃO R$ ${value}`
 }
