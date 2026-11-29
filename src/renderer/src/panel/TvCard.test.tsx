@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { Championship, Tv } from '@shared/model'
@@ -100,29 +100,54 @@ describe('adding championships to a TV', () => {
     expect(screen.queryByRole('button', { name: '2 espaços' })).not.toBeInTheDocument()
   })
 
-  test('a new championship is picked from a list of those not on the TV yet', () => {
-    const magic = makeChampionship({ name: 'MAGIC' })
-    const poke = makeChampionship({ name: 'POKEMON' })
-    const tv = makeTv({ slots: [magic.id] })
-    renderTv(tv, [magic, poke])
-    const select = screen.getByRole('combobox', { name: 'Adicionar campeonato nesta TV' }) as HTMLSelectElement
-    const names = Array.from(select.options).map((o) => o.textContent)
-    expect(names.some((n) => n?.startsWith('POKEMON'))).toBe(true)
-    expect(names.some((n) => n?.startsWith('MAGIC'))).toBe(false)
-    fireEvent.change(select, { target: { value: poke.id } })
-    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/addChampionship', tvId: tv.id, championshipId: poke.id })
+  test('a new championship is picked from a menu of those not on the TV yet, each with its game', () => {
+    const onTv = makeChampionship({ name: 'Commander', image: 'logo:magic' })
+    const magic = makeChampionship({ name: 'Standart', image: 'logo:magic', round: 2, totalRounds: 4 })
+    const lorcana = makeChampionship({ name: 'Standart', image: 'logo:lorcana' })
+    const tv = makeTv({ slots: [onTv.id] })
+    renderTv(tv, [onTv, magic, lorcana])
+    fireEvent.click(screen.getByRole('button', { name: '+ Adicionar campeonato nesta TV' }))
+    const menu = screen.getByRole('menu', { name: 'Campeonatos para esta TV' })
+    const items = within(menu).getAllByRole('menuitem')
+    expect(items).toHaveLength(2) // Commander is already on the TV
+    expect(items[0]).toHaveTextContent('Standart')
+    expect(items[0]).toHaveTextContent('Magic: The Gathering')
+    expect(items[0]).toHaveTextContent(/rodada 2 de 4/i)
+    expect(items[0]!.querySelector('img')).toHaveAttribute('src', expect.stringContaining('magic'))
+    expect(items[1]).toHaveTextContent('Disney Lorcana')
+    fireEvent.click(items[1]!)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/addChampionship', tvId: tv.id, championshipId: lorcana.id })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  test('each championship says how it is going', () => {
+    const ready = makeChampionship({ name: 'A' })
+    const ended = { ...makeChampionship({ name: 'B' }), ended: true }
+    renderTv(makeTv(), [ready, ended])
+    fireEvent.click(screen.getByRole('button', { name: '+ Adicionar campeonato nesta TV' }))
+    const [a, b] = screen.getAllByRole('menuitem')
+    expect(a).toHaveTextContent('Pronto')
+    expect(b).toHaveTextContent('Encerrado')
+  })
+
+  test('Esc closes the menu without adding anything', () => {
+    renderTv(makeTv(), [makeChampionship()])
+    fireEvent.click(screen.getByRole('button', { name: '+ Adicionar campeonato nesta TV' }))
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   test('says so when every championship is already on the TV', () => {
     const magic = makeChampionship()
     renderTv(makeTv({ slots: [magic.id] }), [magic])
-    expect(screen.getByRole('option', { name: 'Todos os campeonatos já estão nesta TV' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Todos os campeonatos já estão nesta TV' })).toBeDisabled()
   })
 
   test('a TV with four championships is full', () => {
     const cs = [makeChampionship(), makeChampionship(), makeChampionship(), makeChampionship()]
     renderTv(makeTv({ layout: 4, slots: cs.map((c) => c.id) }), [...cs, makeChampionship()])
-    expect(screen.queryByRole('combobox', { name: 'Adicionar campeonato nesta TV' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Adicionar campeonato nesta TV' })).not.toBeInTheDocument()
     expect(screen.getByText('TV cheia: até 4 campeonatos por TV')).toBeInTheDocument()
   })
 
@@ -164,5 +189,5 @@ describe('adding championships to a TV', () => {
 
 test('with no championship created yet, the add list says so', () => {
   renderTv(makeTv(), [])
-  expect(screen.getByRole('option', { name: 'Nenhum campeonato criado ainda' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Nenhum campeonato criado ainda' })).toBeDisabled()
 })

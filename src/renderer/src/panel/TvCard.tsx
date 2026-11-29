@@ -1,12 +1,15 @@
-import { useEffect, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import { roundLabel } from '@shared/format'
+import { gameOf } from '@shared/game-formats'
+import { GAME_LOGOS } from '@shared/game-logos'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
 import { dispatch } from '../api'
 import { CloseIcon, GearIcon } from '../components/icons'
 import { TimerFace } from '../components/TimerFace'
 import { GrowingSlots } from '../components/GrowingSlots'
+import { imageSrc } from '../media'
 import { TimerControls } from './TimerControls'
 
 export const DRAG_TYPE = 'application/x-coliseu-championship'
@@ -148,25 +151,11 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
           <span className="tv-add__full">TV cheia: até 4 campeonatos por TV</span>
         ) : (
           <>
-            <select
-              className="select tv-add__picker"
-              aria-label="Adicionar campeonato nesta TV"
-              value=""
-              onChange={(e) => e.target.value && add(e.target.value)}
-            >
-              <option value="">
-                {available.length
-                  ? '+ Adicionar campeonato nesta TV…'
-                  : championships.length
-                    ? 'Todos os campeonatos já estão nesta TV'
-                    : 'Nenhum campeonato criado ainda'}
-              </option>
-              {available.map((ch) => (
-                <option key={ch.id} value={ch.id}>
-                  {ch.name} — {roundLabel(ch.round, ch.totalRounds).toLowerCase()}
-                </option>
-              ))}
-            </select>
+            <AddMenu
+              available={available}
+              emptyLabel={championships.length ? 'Todos os campeonatos já estão nesta TV' : 'Nenhum campeonato criado ainda'}
+              onPick={add}
+            />
             <span className="tv-add__hint">ou arraste um campeonato para cá</span>
           </>
         )}
@@ -223,6 +212,96 @@ function MiniSlot({ tvId, index, championship: c, onThisTv, now, lockedUntil }: 
         <TimerFace championship={c} now={now} size="mini" />
       </div>
       <TimerControls championship={c} compact now={now} lockedUntil={lockedUntil} />
+    </div>
+  )
+}
+
+/** How a championship is going, in a word, for the add menu. */
+function situation(c: Championship): string {
+  if (c.ended) return 'Encerrado'
+  if (c.timer.status === 'running') return 'Em andamento'
+  if (c.timer.status === 'paused') return 'Pausado'
+  if (c.timer.status === 'finished') return 'Tempo encerrado'
+  return 'Pronto'
+}
+
+/** The game a championship belongs to, as people say it (Magic: The Gathering), or its preset's name. */
+function gameName(c: Championship): string {
+  const game = gameOf(c)
+  return GAME_LOGOS.find((g) => g.id === game)?.label ?? 'Outro jogo'
+}
+
+interface AddMenuProps {
+  available: Championship[]
+  emptyLabel: string
+  onPick: (championshipId: string) => void
+}
+
+/**
+ * "+ Adicionar campeonato nesta TV": a menu where each championship shows its game's logo, its
+ * name, the game's name, the round and how it is going, so championships with the same format
+ * name (two "Standart") are told apart at a glance.
+ */
+function AddMenu({ available, emptyLabel, onPick }: AddMenuProps) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  // A click anywhere else closes it.
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [open])
+
+  if (available.length === 0) {
+    return (
+      <button type="button" className="btn btn--sm add-menu__button" disabled>
+        {emptyLabel}
+      </button>
+    )
+  }
+  return (
+    <div className="add-menu" ref={box}>
+      <button type="button" className="btn btn--sm add-menu__button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        + Adicionar campeonato nesta TV
+      </button>
+      {open && (
+        <div
+          className="add-menu__list"
+          role="menu"
+          aria-label="Campeonatos para esta TV"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(false)
+          }}
+        >
+          {available.map((c, i) => (
+            <button
+              key={c.id}
+              type="button"
+              role="menuitem"
+              className="add-menu__item"
+              style={{ '--c': c.color } as CSSProperties}
+              autoFocus={i === 0}
+              onClick={() => {
+                setOpen(false)
+                onPick(c.id)
+              }}
+            >
+              <span className="add-menu__logo">{c.image ? <img src={imageSrc(c.image)} alt="" /> : <span className="color-dot" />}</span>
+              <span className="add-menu__text">
+                <strong>{c.name}</strong>
+                <small>{gameName(c)}</small>
+              </span>
+              <span className="add-menu__state">
+                <span>{roundLabel(c.round, c.totalRounds)}</span>
+                <small data-state={situation(c)}>{situation(c)}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
