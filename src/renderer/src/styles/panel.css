@@ -1374,8 +1374,9 @@
   background: #161616;
 }
 
-.calendar__row--past {
-  opacity: 0.5;
+.calendar__row--now .calendar__when {
+  color: #3ccf6e;
+  font-weight: 700;
 }
 
 .calendar__when {

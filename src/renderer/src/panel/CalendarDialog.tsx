@@ -35,7 +35,7 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
 
   const rows = state.schedule
     .map((event) => ({ event, next: nextDate(event, now) }))
-    // Next date first; events that are over go last.
+    // Next date first; one happening now (no date ahead) goes last. Events that are over are deleted.
     .sort((a, b) => (a.next && b.next ? a.next.localeCompare(b.next) || a.event.startTime.localeCompare(b.event.startTime) : a.next ? -1 : b.next ? 1 : 0))
 
   return (
@@ -66,14 +66,14 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
           {rows.map(({ event, next }) => {
             const preset = state.presets.find((p) => p.id === event.presetId)
             return (
-              <li key={event.id} className={`calendar__row${next ? '' : ' calendar__row--past'}`} data-testid="calendar-row">
+              <li key={event.id} className={`calendar__row${next ? '' : ' calendar__row--now'}`} data-testid="calendar-row">
                 <span className="calendar__when">
                   {next ? (
                     <>
                       <strong>{shortDate(next)}</strong> {WEEKDAYS[dayOf(next).getDay()]} · {event.startTime}
                     </>
                   ) : (
-                    'Já passou'
+                    'Acontecendo agora'
                   )}
                 </span>
                 <span className="calendar__game">{preset?.image && <img src={imageSrc(preset.image)} alt="" />}</span>

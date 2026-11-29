@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand } from './commands'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
-import { boardEntries, countdownLabel, openCheckins, type EventInput } from './schedule'
+import { boardEntries, countdownLabel, openCheckins, pruneSchedule, type EventInput } from './schedule'
 
 let n = 0
 const newId = () => `id${++n}`
@@ -99,4 +99,26 @@ test('countdowns read like an airport board', () => {
   expect(countdownLabel(2 * 60 * MIN + 15 * MIN)).toBe('2H 15MIN')
   expect(countdownLabel(3 * 24 * 60 * MIN + 5 * 60 * MIN)).toBe('3 DIAS')
   expect(countdownLabel(26 * 60 * MIN)).toBe('1 DIA')
+})
+
+describe('events that are over leave the calendar', () => {
+  test('a one-off event is deleted once it is over; a running one stays until it ends', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 30), newId)
+    const c = s.championships[0]!
+    s = applyCommand(s, { type: 'timer/toggle', id: c.id }, at(27, 19), newId)
+    expect(pruneSchedule(s, at(27, 23, 59)).schedule).toHaveLength(1) // still running
+    s = applyCommand(s, { type: 'championship/end', id: c.id }, at(28, 0, 10), newId)
+    const pruned = pruneSchedule(s, at(28, 0, 11))
+    expect(pruned.schedule).toEqual([])
+    expect(pruned.scheduleLinks).toEqual({})
+    expect(pruned.championships).toHaveLength(1) // its championship stays in the list
+  })
+
+  test('future and weekly events stay; a weekly one goes after its last date', () => {
+    const future = withEvent({ date: '2026-12-20' })
+    expect(pruneSchedule(future, at(27, 12))).toBe(future)
+    const weekly = withEvent({ weekly: true, until: '2026-12-04' })
+    expect(pruneSchedule(weekly, at(28, 12)).schedule).toHaveLength(1)
+    expect(pruneSchedule(weekly, new Date(2026, 11, 5, 12).getTime()).schedule).toEqual([])
+  })
 })

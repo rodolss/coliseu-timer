@@ -55,7 +55,7 @@ describe('CalendarDialog', () => {
     expect(rows.map((r) => within(r).getByTestId('calendar-name').textContent)).toEqual(['Pré-release', 'Commander', 'Antigo'])
     expect(rows[1]).toHaveTextContent('Toda sexta')
     expect(rows[1]).toHaveTextContent('04/12')
-    expect(rows[2]).toHaveTextContent('Já passou')
+    expect(rows[2]).toHaveTextContent('Acontecendo agora')
     fireEvent.click(within(rows[1]!).getByRole('button', { name: 'Excluir Commander' }))
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/remove', id: 'e1' })
     fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Editar Pré-release' }))

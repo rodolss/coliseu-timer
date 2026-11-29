@@ -148,3 +148,20 @@ export function countdownLabel(ms: number): string {
 export function nextDate(e: ScheduledEvent, now: number): string | null {
   return datesOf(e, now, now + 400 * DAY)[0] ?? null
 }
+
+/**
+ * Events that are over leave the calendar: no date ahead and nothing on the board any more (a
+ * tournament of today in check-in or running stays until it ends). Their championships stay.
+ */
+export function pruneSchedule(state: AppState, now: number): AppState {
+  if (state.schedule.length === 0) return state
+  const onBoard = new Set(boardEntries(state, now).map((e) => e.event.id))
+  const over = new Set(state.schedule.filter((e) => !onBoard.has(e.id) && nextDate(e, now) === null).map((e) => e.id))
+  if (over.size === 0) return state
+  const isOver = (key: string) => over.has(key.slice(0, key.lastIndexOf('@')))
+  return {
+    ...state,
+    schedule: state.schedule.filter((e) => !over.has(e.id)),
+    scheduleLinks: Object.fromEntries(Object.entries(state.scheduleLinks).filter(([key]) => !isOver(key)))
+  }
+}
