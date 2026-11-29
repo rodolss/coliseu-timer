@@ -232,3 +232,16 @@ describe('featured tournaments', () => {
     expect(only(withEvent()).featured).toBe(false)
   })
 })
+
+test('removing a championship that was already started also cancels the day: nothing comes back', () => {
+  let s = openCheckins(withEvent(), at(27, 18, 30), newId)
+  const id = s.championships[0]!.id
+  s = applyCommand(s, { type: 'timer/toggle', id }, at(27, 19, 2), newId)
+  expect(s.championships[0]!.startedAt).not.toBeNull()
+  s = applyCommand(s, { type: 'championship/remove', id }, at(27, 19, 40), newId)
+  for (const t of [at(27, 19, 41), at(27, 20, 30), at(27, 22)]) {
+    s = openCheckins(s, t, newId)
+    expect(s.championships).toEqual([])
+    expect(boardEntries(s, t)).toEqual([])
+  }
+})
