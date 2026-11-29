@@ -1811,3 +1811,21 @@
   color: #031a22;
   box-shadow: 0 0 0.9rem rgba(34, 211, 238, 0.45);
 }
+
+/* A downloaded update, waiting for the program to close. */
+.banner--update {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border-color: #1f5f3a;
+  background: color-mix(in srgb, #19a34a 14%, #0f0f0f);
+  color: #c9f2d6;
+}
+
+.banner--update span {
+  margin-right: auto;
+}
+
+.settings-version {
+  margin-top: 0.4rem;
+}

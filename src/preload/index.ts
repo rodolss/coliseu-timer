@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC, type ColiseuApi } from '@shared/api'
 import type { AppState } from '@shared/model'
+import type { UpdateInfo } from '@shared/update'
 
 const api: ColiseuApi = {
   getState: () => ipcRenderer.invoke(IPC.getState),
@@ -14,7 +15,14 @@ const api: ColiseuApi = {
   identifyDisplays: () => ipcRenderer.send(IPC.identify),
   pickMedia: (kind) => ipcRenderer.invoke(IPC.pickMedia, kind),
   listWindows: () => ipcRenderer.invoke(IPC.listWindows),
-  captureWindow: (id) => ipcRenderer.invoke(IPC.captureWindow, id)
+  captureWindow: (id) => ipcRenderer.invoke(IPC.captureWindow, id),
+  getUpdate: () => ipcRenderer.invoke(IPC.getUpdate),
+  onUpdate: (cb) => {
+    const listener = (_event: IpcRendererEvent, info: UpdateInfo): void => cb(info)
+    ipcRenderer.on(IPC.updateChanged, listener)
+    return () => ipcRenderer.removeListener(IPC.updateChanged, listener)
+  },
+  installUpdate: () => ipcRenderer.send(IPC.installUpdate)
 }
 
 contextBridge.exposeInMainWorld('coliseu', api)

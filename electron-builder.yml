@@ -21,3 +21,9 @@ nsis:
   shortcutName: ColiseuTCG Timer
   artifactName: ColiseuTCG-Timer-Setup-${version}.${ext}
   language: '1046'
+# Automatic updates: installed copies look for new versions in this repository's GitHub Releases.
+publish:
+  provider: github
+  owner: rodolss
+  repo: coliseu-timer
+  releaseType: release

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { app, Menu, powerSaveBlocker, screen, session } from 'electron'
+import { autoUpdater } from 'electron-updater'
 import { IPC } from '@shared/api'
 import { tvsToAdd } from '@shared/displays'
 import type { AppState } from '@shared/model'
@@ -10,6 +11,7 @@ import { handleMediaProtocol, registerMediaScheme } from './media'
 import { loadStateFile, writeStateFileAtomic } from './state-file'
 import { createStore } from './store'
 import { isPermissionAllowed } from './window-security'
+import { createUpdater } from './updater'
 import { createWindowManager, type WindowManager } from './windows'
 
 if (!app.requestSingleInstanceLock()) {
@@ -67,7 +69,15 @@ function start(): void {
   windows = createWindowManager(store)
 
   handleMediaProtocol(mediaDir)
-  registerIpc(store, windows, mediaDir)
+  // Updates itself from the project's GitHub Releases: downloads in the background, installs on close.
+  const updater = createUpdater({
+    autoUpdater,
+    packaged: app.isPackaged,
+    currentVersion: app.getVersion(),
+    send: (info) => windows?.allWindows().forEach((win) => win.webContents.send(IPC.updateChanged, info)),
+    everyMs: 4 * 60 * 60_000
+  })
+  registerIpc(store, windows, mediaDir, updater)
 
   // Every screen plugged into the computer shows up as a TV on the panel, now and whenever one is connected.
   const addMissingTvs = (): void => {

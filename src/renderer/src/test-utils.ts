@@ -72,7 +72,10 @@ export function installFakeApi(state: AppState) {
     identifyDisplays: vi.fn(),
     pickMedia: vi.fn(() => Promise.resolve(null)),
     listWindows: vi.fn(() => Promise.resolve([])),
-    captureWindow: vi.fn(() => Promise.resolve(null))
+    captureWindow: vi.fn(() => Promise.resolve(null)),
+    getUpdate: vi.fn(() => Promise.resolve({ current: '1.1.0', status: { kind: 'current' as const } })),
+    onUpdate: vi.fn(() => () => undefined),
+    installUpdate: vi.fn()
   }
   window.coliseu = api
   return { api, dispatch, emit: (next: AppState) => listeners.forEach((cb) => cb(next)) }

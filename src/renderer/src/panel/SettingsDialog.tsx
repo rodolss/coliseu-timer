@@ -3,7 +3,8 @@ import type { AllTvsPatch } from '@shared/commands'
 import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
-import { useAudioOutputs, useDisplays } from '../hooks'
+import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
+import { updateLabel } from '@shared/update'
 import { HistoryDialog } from './HistoryDialog'
 import { ROTATIONS } from './TvSettingsDialog'
 
@@ -15,6 +16,7 @@ function common<T>(values: T[]): T | 'mixed' {
 export function SettingsDialog({ state, onClose }: { state: AppState; onClose: () => void }) {
   const displays = useDisplays()
   const outputs = useAudioOutputs()
+  const update = useUpdate()
   const [message, setMessage] = useState('')
   const [showHistory, setShowHistory] = useState(false)
   const breakMinutes = Math.round(state.settings.roundBreakMs / 60_000)
@@ -191,6 +193,8 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
           />
           Modo de teste (TVs em janelas)
         </label>
+        {/* The program updates itself from GitHub: downloads in the background, installs on close. */}
+        {update && <p className="field-hint settings-version">{updateLabel(update)}</p>}
       </section>
       {showHistory && <HistoryDialog history={state.history} onClose={() => setShowHistory(false)} />}
     </Dialog>

@@ -35,3 +35,19 @@ test('with nothing running and nothing to resume the button is disabled', async 
   render(<PanelView />)
   expect(await screen.findByRole('button', { name: 'PAUSAR TUDO' })).toBeDisabled()
 })
+
+test('a downloaded update shows a quiet bar; Reiniciar agora installs it', async () => {
+  const { api } = installFakeApi(makeState())
+  api.getUpdate = () => Promise.resolve({ current: '1.1.0', status: { kind: 'ready', version: '1.2.0' } })
+  render(<PanelView />)
+  expect(await screen.findByText('Nova versão 1.2.0 pronta. Ela instala sozinha quando o programa for fechado.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Reiniciar agora' }))
+  expect(api.installUpdate).toHaveBeenCalled()
+})
+
+test('no bar while up to date', async () => {
+  installFakeApi(makeState())
+  render(<PanelView />)
+  await screen.findByRole('button', { name: 'PAUSAR TUDO' })
+  expect(screen.queryByRole('button', { name: 'Reiniciar agora' })).not.toBeInTheDocument()
+})

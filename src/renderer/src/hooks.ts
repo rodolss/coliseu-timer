@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
+import type { UpdateInfo } from '@shared/update'
 import { api } from './api'
 import { makeDeviceKey } from './audio/devices'
 
@@ -83,4 +84,23 @@ export function useAudioOutputs(): MediaDeviceInfo[] {
 export function useDeviceKey(): (id: string) => string {
   const outputs = useRawAudioOutputs()
   return useMemo(() => makeDeviceKey(outputs), [outputs])
+}
+
+/** The running version and where the automatic update stands (null until known). */
+export function useUpdate(): UpdateInfo | null {
+  const [info, setInfo] = useState<UpdateInfo | null>(null)
+  useEffect(() => {
+    let alive = true
+    const unsubscribe = api().onUpdate((next) => setInfo(next))
+    void api()
+      .getUpdate()
+      .then((initial) => {
+        if (alive) setInfo((current) => current ?? initial)
+      })
+    return () => {
+      alive = false
+      unsubscribe()
+    }
+  }, [])
+  return info
 }

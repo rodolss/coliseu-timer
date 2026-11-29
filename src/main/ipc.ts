@@ -6,6 +6,7 @@ import type { DisplayInfo } from '@shared/displays'
 import { importMediaFile } from './media-files'
 import { pickableWindows, savePrint } from './window-capture'
 import type { Store } from './store'
+import type { Updater } from './updater'
 
 export interface DisplayControls {
   listDisplays(): DisplayInfo[]
@@ -17,8 +18,10 @@ const MEDIA_FILTERS: Record<'image' | 'sound', FileFilter> = {
   sound: { name: 'Sons', extensions: ['mp3', 'wav', 'ogg'] }
 }
 
-export function registerIpc(store: Store, displays: DisplayControls, mediaDir: string): void {
+export function registerIpc(store: Store, displays: DisplayControls, mediaDir: string, updater: Updater): void {
   ipcMain.handle(IPC.getState, () => store.getState())
+  ipcMain.handle(IPC.getUpdate, () => updater.info())
+  ipcMain.on(IPC.installUpdate, () => updater.installNow())
   ipcMain.on(IPC.command, (_event, cmd: unknown) => {
     if (typeof cmd === 'object' && cmd !== null && typeof (cmd as { type?: unknown }).type === 'string') {
       store.dispatch(cmd as Command)

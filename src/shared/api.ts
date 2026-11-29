@@ -1,6 +1,7 @@
 import type { Command } from './commands'
 import type { DisplayInfo } from './displays'
 import type { AppState } from './model'
+import type { UpdateInfo } from './update'
 
 /** An open window offered for a print: its title and a small preview. */
 export interface WindowSource {
@@ -29,6 +30,11 @@ export interface ColiseuApi {
   listWindows(): Promise<WindowSource[]>
   /** Takes a print of that window and keeps it in the app; returns its file name, or null if it is gone. */
   captureWindow(id: string): Promise<string | null>
+  /** The running version and where the automatic update stands. */
+  getUpdate(): Promise<UpdateInfo>
+  onUpdate(cb: (info: UpdateInfo) => void): () => void
+  /** "Reiniciar agora": install the downloaded version right away. */
+  installUpdate(): void
 }
 
 export const IPC = {
@@ -39,5 +45,8 @@ export const IPC = {
   identify: 'displays:identify',
   pickMedia: 'media:pick',
   listWindows: 'windows:list',
-  captureWindow: 'windows:capture'
+  captureWindow: 'windows:capture',
+  getUpdate: 'update:get',
+  updateChanged: 'update:changed',
+  installUpdate: 'update:install'
 } as const

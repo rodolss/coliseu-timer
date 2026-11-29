@@ -5,7 +5,7 @@ import type { AppState, Championship } from '@shared/model'
 import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
 import { CalendarIcon, GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
-import { useAppState, useDisplays, useNow } from '../hooks'
+import { useAppState, useDisplays, useNow, useUpdate } from '../hooks'
 import { LOGO_SRC } from '../media'
 import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
@@ -31,6 +31,7 @@ export function PanelView() {
   const state = useAppState()
   const now = useNow()
   const displays = useDisplays()
+  const update = useUpdate()
   const [dialog, setDialog] = useState<PanelDialog>(null)
   const { blocked, progress } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true, {
     ready: state !== null
@@ -82,6 +83,16 @@ export function PanelView() {
           </button>
         </nav>
       </header>
+
+      {/* A new version was downloaded: it installs when the program closes, or now if asked. */}
+      {update?.status.kind === 'ready' && (
+        <p className="banner banner--update" role="status">
+          <span>Nova versão {update.status.version} pronta. Ela instala sozinha quando o programa for fechado.</span>
+          <button type="button" className="btn btn--sm btn--primary" onClick={() => api().installUpdate()}>
+            Reiniciar agora
+          </button>
+        </p>
+      )}
 
       {blocked && (
         <p className="banner" role="alert">

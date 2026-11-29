@@ -1,0 +1,32 @@
+# Publishes a new version: on a version tag (made by `npm run release`), builds the Windows installer
+# in the cloud, runs the tests first, and uploads it to GitHub Releases. Every installed copy of the
+# program finds it there, downloads it in the background and installs it when it is closed.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Build and publish the installer
+        run: npx electron-vite build && npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

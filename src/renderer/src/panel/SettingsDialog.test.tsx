@@ -107,3 +107,8 @@ describe('tournaments', () => {
     expect(screen.getByText(/Nenhum torneio encerrado ainda/)).toBeInTheDocument()
   })
 })
+
+test('settings show the version and how updates are going', async () => {
+  render(<SettingsDialog state={state} onClose={vi.fn()} />)
+  expect(await screen.findByText('Versão 1.1.0 · atualizado')).toBeInTheDocument()
+})
