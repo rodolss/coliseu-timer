@@ -102,3 +102,20 @@ describe('print on the TV', () => {
     expect(strip).toHaveTextContent('02:05')
   })
 })
+
+describe('ended tournament', () => {
+  test('the TV says the tournament ended and invites players to check the results', () => {
+    const c = makeChampionship({ name: 'COMMANDER', image: 'logo:magic', ended: true })
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(screen.getByText('TORNEIO ENCERRADO')).toBeInTheDocument()
+    expect(screen.getByText('Confira os resultados')).toBeInTheDocument()
+    expect(screen.queryByTestId('timer-face')).not.toBeInTheDocument()
+  })
+
+  test('content shared after the end shows big, with ENCERRADO in the strip', () => {
+    const c = makeChampionship({ name: 'COMMANDER', ended: true, snapshot: 'resultado.png' })
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(screen.getByTestId('tv-slot-print')).toBeInTheDocument()
+    expect(screen.getByTestId('tv-slot-strip')).toHaveTextContent('ENCERRADO')
+  })
+})

@@ -184,3 +184,35 @@ test('the card says when the print leaves the TV', () => {
   renderCard(c)
   expect(screen.getByText('sai em 06:10')).toBeInTheDocument()
 })
+
+describe('end of the planned rounds', () => {
+  const lastRoundOver = () => {
+    const base = makeChampionship({ name: 'MAGIC', round: 4, totalRounds: 4, durationMs: 1000, overtimeDurationMs: 0 })
+    return { ...base, timer: tickTimer(startTimer({ ...base.timer, overtimeDurationMs: 0 }, 0), 1000) }
+  }
+
+  test('when the last round is over the organizer can end the tournament or start one more round', () => {
+    const c = lastRoundOver()
+    renderCard(c)
+    expect(screen.getByText('Última rodada concluída')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar torneio' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/end', id: c.id })
+    fireEvent.click(screen.getByRole('button', { name: 'Mais uma rodada' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
+  })
+
+  test('nothing to decide while the last round is still running', () => {
+    renderCard(makeChampionship({ round: 4, totalRounds: 4 }))
+    expect(screen.queryByText('Última rodada concluída')).not.toBeInTheDocument()
+  })
+
+  test('an ended tournament shows it, can still share content, and can be reopened', () => {
+    const c = { ...lastRoundOver(), ended: true }
+    renderCard(c)
+    expect(screen.getByText('Torneio encerrado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Iniciar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Compartilhar Conteúdo' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir torneio' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/reopen', id: c.id })
+  })
+})

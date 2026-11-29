@@ -20,6 +20,7 @@ export function makeChampionship(partial: Partial<Championship> = {}): Champions
     pausedByPauseAll: false,
     snapshot: null,
     snapshotUntil: null,
+    ended: false,
     durationMs,
     overtimeEnabled: true,
     overtimeDurationMs: 300000,

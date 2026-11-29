@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { formatTime, roundLabel, visualState } from '@shared/format'
+import { formatTime, isLastRoundOver, roundLabel, visualState } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
@@ -98,8 +98,32 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
         )}
       </div>
 
-      <TimerFace championship={c} now={now} size="card" />
-      <TimerControls championship={c} />
+      {c.ended ? (
+        <div className="champ-card__ended">
+          <strong>Torneio encerrado</strong>
+          <span>A TV mostra que acabou. Compartilhe o resultado ou os créditos abaixo.</span>
+          <button type="button" className="link-quiet" onClick={() => dispatch({ type: 'championship/reopen', id: c.id })}>
+            Reabrir torneio
+          </button>
+        </div>
+      ) : (
+        <>
+          <TimerFace championship={c} now={now} size="card" />
+          <TimerControls championship={c} />
+        </>
+      )}
+
+      {isLastRoundOver(c, now) && (
+        <div className="last-round" role="group" aria-label="Última rodada concluída">
+          <span className="last-round__title">Última rodada concluída</span>
+          <button type="button" className="btn btn--sm btn--primary" onClick={() => dispatch({ type: 'championship/end', id: c.id })}>
+            Encerrar torneio
+          </button>
+          <button type="button" className="btn btn--sm" onClick={() => dispatch({ type: 'championship/nextRound', id: c.id })}>
+            Mais uma rodada
+          </button>
+        </div>
+      )}
 
       <div className="champ-card__print">
         {c.snapshot ? (

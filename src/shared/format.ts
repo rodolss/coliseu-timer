@@ -47,9 +47,22 @@ export function visualState(t: TimerState, now: number): VisualState {
 }
 
 /** The banner a TV slot shows: the game message once time is up, "Reportem os resultados" after overtime. */
-export function slotMessage(c: { timer: TimerState; endMessage: string; finalMessage: string }, now: number): string | null {
+export function slotMessage(c: { timer: TimerState; endMessage: string; finalMessage: string; ended?: boolean }, now: number): string | null {
+  if (c.ended) return null
   const state = visualState(c.timer, now)
   const overtimeOver = (state === 'finished' && c.timer.overtimeEnabled && c.timer.overtimeDurationMs > 0) || isWaitingResults(c.timer, now)
   const message = overtimeOver ? c.finalMessage : state === 'overtime' || state === 'finished' ? c.endMessage : ''
   return message.trim() ? message : null
+}
+
+/**
+ * The planned rounds are over: the last (or an extra) round's time is up. The organizer then ends
+ * the tournament or starts one more round.
+ */
+export function isLastRoundOver(
+  c: { ended: boolean; round: number; totalRounds: number; timer: TimerState },
+  now: number
+): boolean {
+  if (c.ended || c.round < c.totalRounds) return false
+  return c.timer.status === 'finished' || isWaitingResults(c.timer, now)
 }

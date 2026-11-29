@@ -24,7 +24,8 @@ function sampleState(): AppState {
         timer: createTimer(preset.durationMs, preset),
         pausedByPauseAll: false,
         snapshot: null,
-        snapshotUntil: null
+        snapshotUntil: null,
+        ended: false
       }
     ],
     tvs: [

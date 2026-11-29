@@ -38,6 +38,8 @@ export type Command =
   | { type: 'championship/remove'; id: string }
   | { type: 'championship/nextRound'; id: string }
   | { type: 'championship/setSnapshot'; id: string; file: string | null }
+  | { type: 'championship/end'; id: string }
+  | { type: 'championship/reopen'; id: string }
   | { type: 'timer/toggle'; id: string }
   | { type: 'timer/add'; id: string; ms: number }
   | { type: 'timer/reset'; id: string }
@@ -156,7 +158,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         timer: createTimer(input.durationMs, input),
         pausedByPauseAll: false,
         snapshot: null,
-        snapshotUntil: null
+        snapshotUntil: null,
+        ended: false
       }
       return { ...state, championships: [...state.championships, championship] }
     }
@@ -172,6 +175,13 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         )
       }
     }
+    case 'championship/end':
+      // Ended: no more alarms; a finished timer counts as confirmed.
+      return mapChampionship(state, cmd.id, (c) =>
+        c.ended ? null : { ...c, ended: true, pausedByPauseAll: false, timer: acknowledgeTimer(pauseTimer(c.timer, now)) }
+      )
+    case 'championship/reopen':
+      return mapChampionship(state, cmd.id, (c) => (c.ended ? { ...c, ended: false } : null))
     case 'championship/setSnapshot':
       return mapChampionship(state, cmd.id, (c) =>
         c.snapshot === cmd.file && cmd.file === null
@@ -183,7 +193,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         ...c,
         round: c.round + 1,
         timer: resetTimer(c.timer, c.durationMs),
-        pausedByPauseAll: false
+        pausedByPauseAll: false,
+        ended: false
       }))
     case 'timer/toggle':
       return mapChampionship(state, cmd.id, (c) => ({ ...c, timer: toggleTimer(c.timer, now), pausedByPauseAll: false }))

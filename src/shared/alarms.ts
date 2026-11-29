@@ -5,6 +5,7 @@ import { isWaitingResults, remainingAt } from './timer'
 export const OVERTIME_ALARM_MS = 8000
 
 export function shouldAlarm(c: Championship, now: number): boolean {
+  if (c.ended) return false
   const t = c.timer
   if (t.status === 'finished') return !t.acknowledged
   // No overtime: keep flashing until the organizer starts the next round.
@@ -58,6 +59,7 @@ export interface AlarmEvent {
 const hasOvertime = (c: Championship): boolean => c.timer.overtimeEnabled && c.timer.overtimeDurationMs > 0
 
 function alarmPhase(c: Championship, now: number): 'timeUp' | 'final' | null {
+  if (c.ended) return null
   const t = c.timer
   if (t.status === 'finished') return t.acknowledged ? null : hasOvertime(c) ? 'final' : 'timeUp'
   if ((t.status === 'running' || t.status === 'paused') && remainingAt(t, now) < 0) return 'timeUp'

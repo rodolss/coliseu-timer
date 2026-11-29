@@ -1224,3 +1224,69 @@
 .mini-screen--portrait .mini-grid__row {
   flex-direction: column;
 }
+
+/* ---------- End of a tournament ---------- */
+
+.champ-card__ended {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #2f2f2f;
+  border-radius: 0.7rem;
+  background: #121212;
+  color: var(--steel);
+  font-size: 0.8rem;
+}
+
+.champ-card__ended strong {
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.last-round {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--c, var(--red)) 60%, #333);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--c, var(--red)) 14%, #111);
+  animation: last-round-in 450ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.last-round__title {
+  margin-right: auto;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+@keyframes last-round-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.link-quiet {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9a9a9a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: color 160ms ease;
+}
+
+.link-quiet:hover {
+  color: var(--text);
+  text-decoration: underline;
+}

@@ -43,6 +43,8 @@ export interface Championship extends TimerConfig {
   snapshot: string | null
   /** When the print leaves the TV and the full timer comes back (epoch ms). */
   snapshotUntil: number | null
+  /** The organizer ended the tournament: the TV shows it ended (and any shared content). */
+  ended: boolean
 }
 
 export type TvLayout = 1 | 2 | 3 | 4
