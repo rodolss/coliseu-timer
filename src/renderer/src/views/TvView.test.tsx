@@ -358,3 +358,16 @@ describe('Coliseu screen burn-in protection', () => {
     expect(drift.style.getPropertyValue('--drift-y-delay')).toBe(`-${now % 61_000}ms`)
   })
 })
+
+test('every TV screen orbits a few pixels against burn-in, timed from the wall clock', async () => {
+  const magic = makeChampionship({ name: 'MAGIC' })
+  const tv = makeTv({ slots: [magic.id] })
+  installFakeApi(makeState({ championships: [magic], tvs: [tv] }))
+  render(<TvView tvId={tv.id} />)
+  await screen.findByText('MAGIC')
+  const orbit = screen.getByTestId('tv-orbit')
+  expect(screen.getByTestId('tv-rotor')).toContainElement(orbit)
+  expect(orbit).toContainElement(screen.getByText('MAGIC'))
+  expect(orbit.style.getPropertyValue('--orbit-x-delay')).toMatch(/^-\d+ms$/)
+  expect(orbit.style.getPropertyValue('--orbit-y-delay')).toMatch(/^-\d+ms$/)
+})

@@ -830,3 +830,37 @@
     translate: -14% 10%;
   }
 }
+
+/* ---------- Every TV screen: pixel orbiting against burn-in ----------
+   The whole picture (timers, boards, the Coliseu screen) orbits about 1% of the screen each way,
+   too slow to notice: across on one period, up and down on another (different properties, so they
+   add up). Edges, bars and fixed text never light the same pixels for long. */
+
+.tv-orbit {
+  height: 100%;
+  animation:
+    orbit-x 127s ease-in-out var(--orbit-x-delay, 0ms) infinite,
+    orbit-y 89s ease-in-out var(--orbit-y-delay, 0ms) infinite;
+}
+
+@keyframes orbit-x {
+  0%,
+  100% {
+    translate: -1cqmin 0;
+  }
+
+  50% {
+    translate: 1cqmin 0;
+  }
+}
+
+@keyframes orbit-y {
+  0%,
+  100% {
+    transform: translateY(-1cqmin);
+  }
+
+  50% {
+    transform: translateY(1cqmin);
+  }
+}

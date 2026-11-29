@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { forecastEnd } from '@shared/history'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
@@ -57,6 +57,10 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
 
 const NONE: Championship[] = []
 
+/** Periods of the whole-picture orbit (burn-in protection): unrelated, so the path rarely repeats. */
+const ORBIT_X_MS = 127_000
+const ORBIT_Y_MS = 89_000
+
 export function TvView({ tvId }: { tvId: string }) {
   const state = useAppState()
   const now = useNow()
@@ -67,9 +71,18 @@ export function TvView({ tvId }: { tvId: string }) {
   const toSound = audible?.size ? state!.championships.filter((c) => audible.has(c.id)) : NONE
   useAlarms(toSound, now, tv?.audioDeviceId ?? '', true, { ready: state !== null, seedFrom: state?.championships ?? NONE })
   const rotation = tv?.rotation ?? 0
+  // Against burn-in on every screen this TV shows: the whole picture orbits a few pixels, slowly,
+  // on two unrelated periods, timed from the wall clock (taken once when the window opens).
+  const [orbit] = useState(() => ({ x: Date.now() % ORBIT_X_MS, y: Date.now() % ORBIT_Y_MS }))
   return (
     <div className="tv-rotor" data-rotation={rotation} data-testid="tv-rotor" style={{ '--rotation': `${rotation}deg` } as CSSProperties}>
-      {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} forecastAt={(c) => forecastEnd(c, state, now)?.at ?? null} state={state} /> : <main className="tv tv--blank" />}
+      <div
+        className="tv-orbit"
+        data-testid="tv-orbit"
+        style={{ '--orbit-x-delay': `-${orbit.x}ms`, '--orbit-y-delay': `-${orbit.y}ms` } as CSSProperties}
+      >
+        {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} forecastAt={(c) => forecastEnd(c, state, now)?.at ?? null} state={state} /> : <main className="tv tv--blank" />}
+      </div>
     </div>
   )
 }
