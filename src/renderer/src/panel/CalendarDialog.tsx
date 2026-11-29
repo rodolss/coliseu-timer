@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { EventInput } from '@shared/commands'
 import { gameOf } from '@shared/game-formats'
 import type { AppState, ScheduledEvent } from '@shared/model'
-import { localDate, nextDate, parsePrice, priceLabel } from '@shared/schedule'
+import { localDate, nextDate, priceLabel } from '@shared/schedule'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { PencilIcon, TrashIcon } from '../components/icons'
@@ -20,11 +20,22 @@ const shortDate = (date: string) => {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-/** A money value as it is typed: up to 5 digits, then a comma and up to 2 decimals. */
-const MONEY = /^\d{0,5}(,\d{0,2})?$/
+/** Most digits the fee takes (99.999,99). */
+const MAX_DIGITS = 7
 
-/** Cents as the field shows them: 30,00 (no thousands dots, so it still matches MONEY). */
-const centsText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
+/** Cents as the field shows them, like a bank app: 0,03 · 30,00 · 1.250,00. */
+const centsText = (cents: number) => (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/**
+ * Bank-app typing: only the digits count, read as cents, so each new digit comes in from the
+ * right (3 → 0,03, 30 → 0,30, 3000 → 30,00) and erasing drops the last one. No digits = no fee;
+ * more digits than fit = the keystroke is ignored.
+ */
+function centsFromTyping(text: string): { cents: number | null } | null {
+  const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  if (digits.length > MAX_DIGITS) return null
+  return { cents: digits ? Number(digits) : null }
+}
 
 type Editing = { kind: 'new' } | { kind: 'edit'; event: ScheduledEvent } | null
 
@@ -119,17 +130,10 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
       : { presetId: state.presets[0]?.id ?? null, name: '', date: localDate(now), startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
   )
   const [error, setError] = useState('')
-  // The fee as typed (30, 30,00); turned into cents when saved.
-  const [price, setPrice] = useState(() => (input.priceCents === null ? '' : centsText(input.priceCents)))
-  // Typing keeps only a money value (a dot counts as the comma); anything else is ignored.
+  // The fee is kept in cents; the field always shows it as money (bank-app typing).
   const typePrice = (text: string) => {
-    const value = text.replace(/\./g, ',')
-    if (MONEY.test(value)) setPrice(value)
-  }
-  // Leaving the field completes the cents: 30 → 30,00, 15,5 → 15,50.
-  const completePrice = () => {
-    const cents = parsePrice(price)
-    if (cents !== null) setPrice(centsText(cents))
+    const typed = centsFromTyping(text)
+    if (typed) setInput((i) => ({ ...i, priceCents: typed.cents }))
   }
   const set = (patch: Partial<EventInput>) => setInput((i) => ({ ...i, ...patch }))
   const preset = state.presets.find((p) => p.id === input.presetId)
@@ -138,9 +142,7 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
   const save = () => {
     if (!input.name.trim()) return setError('Escolha o formato do torneio.')
     if (!input.date || !input.startTime) return setError('Informe a data e o horário de início.')
-    const priceCents = parsePrice(price)
-    if (price.trim() && priceCents === null) return setError('Digite o valor da inscrição só com números (ex.: 30 ou 30,00).')
-    const event = { ...input, priceCents, until: input.weekly ? input.until : null }
+    const event = { ...input, until: input.weekly ? input.until : null }
     if (editing.kind === 'edit') dispatch({ type: 'schedule/update', id: editing.event.id, patch: event })
     else dispatch({ type: 'schedule/add', event })
     onDone()
@@ -208,11 +210,10 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
               <input
                 className="input"
                 aria-label="Inscrição (R$)"
-                inputMode="decimal"
-                value={price}
-                placeholder="30,00 (0 = gratuita)"
+                inputMode="numeric"
+                value={input.priceCents === null ? '' : centsText(input.priceCents)}
+                placeholder="0,00 · vazio = sem inscrição"
                 onChange={(e) => typePrice(e.target.value)}
-                onBlur={completePrice}
               />
             </span>
           </label>
