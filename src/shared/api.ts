@@ -35,6 +35,8 @@ export interface ColiseuApi {
   onUpdate(cb: (info: UpdateInfo) => void): () => void
   /** "Reiniciar agora": install the downloaded version right away. */
   installUpdate(): void
+  /** A WAV file (served as media) saying this SSML with Windows' voices, or null when it cannot. */
+  speak(ssml: string): Promise<string | null>
 }
 
 export const IPC = {
@@ -48,5 +50,6 @@ export const IPC = {
   captureWindow: 'windows:capture',
   getUpdate: 'update:get',
   updateChanged: 'update:changed',
-  installUpdate: 'update:install'
+  installUpdate: 'update:install',
+  speak: 'voice:speak'
 } as const

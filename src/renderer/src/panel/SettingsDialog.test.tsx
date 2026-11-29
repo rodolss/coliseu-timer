@@ -141,3 +141,11 @@ test("the store's usual check-in link, used when a tournament has none", () => {
   fireEvent.blur(field)
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { checkinUrl: 'https://coliseu.gg/checkin' } })
 })
+
+test('spoken announcements can be turned off (on by default)', () => {
+  render(<SettingsDialog state={state} onClose={vi.fn()} />)
+  const box = screen.getByLabelText('Avisos falados (rodada, check-in e fim do tempo)')
+  expect(box).toBeChecked()
+  fireEvent.click(box)
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { voiceAnnouncements: false } })
+})

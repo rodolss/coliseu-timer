@@ -76,7 +76,8 @@ export function installFakeApi(state: AppState) {
     captureWindow: vi.fn(() => Promise.resolve(null)),
     getUpdate: vi.fn(() => Promise.resolve({ current: '1.1.0', status: { kind: 'current' as const } })),
     onUpdate: vi.fn(() => () => undefined),
-    installUpdate: vi.fn()
+    installUpdate: vi.fn(),
+    speak: vi.fn(() => Promise.resolve(null))
   }
   window.coliseu = api
   return { api, dispatch, emit: (next: AppState) => listeners.forEach((cb) => cb(next)) }

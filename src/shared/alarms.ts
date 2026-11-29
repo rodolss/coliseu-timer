@@ -54,7 +54,7 @@ export interface AlarmEvent {
 
 const hasOvertime = (c: Championship): boolean => c.timer.overtimeEnabled && c.timer.overtimeDurationMs > 0
 
-function alarmPhase(c: Championship, now: number): 'timeUp' | 'final' | null {
+export function alarmPhase(c: Championship, now: number): 'timeUp' | 'final' | null {
   if (c.ended) return null
   const t = c.timer
   if (t.status === 'finished') return t.acknowledged ? null : hasOvertime(c) ? 'final' : 'timeUp'

@@ -12,6 +12,7 @@ import { loadStateFile, writeStateFileAtomic } from './state-file'
 import { createStore } from './store'
 import { isPermissionAllowed } from './window-security'
 import { createUpdater } from './updater'
+import { createVoice } from './voice'
 import { createWindowManager, type WindowManager } from './windows'
 
 if (!app.requestSingleInstanceLock()) {
@@ -77,7 +78,9 @@ function start(): void {
     send: (info) => windows?.allWindows().forEach((win) => win.webContents.send(IPC.updateChanged, info)),
     everyMs: 4 * 60 * 60_000
   })
-  registerIpc(store, windows, mediaDir, updater)
+  // Spoken announcements, with Windows' voices; each sentence is made once and kept as a sound.
+  const voice = createVoice({ mediaDir, scriptPath: join(userData, 'voz.ps1') })
+  registerIpc(store, windows, mediaDir, updater, voice)
 
   // Every screen plugged into the computer shows up as a TV on the panel, now and whenever one is connected.
   const addMissingTvs = (): void => {

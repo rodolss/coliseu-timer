@@ -7,6 +7,7 @@ import { importMediaFile } from './media-files'
 import { pickableWindows, savePrint } from './window-capture'
 import type { Store } from './store'
 import type { Updater } from './updater'
+import type { Voice } from './voice'
 
 export interface DisplayControls {
   listDisplays(): DisplayInfo[]
@@ -18,7 +19,8 @@ const MEDIA_FILTERS: Record<'image' | 'sound', FileFilter> = {
   sound: { name: 'Sons', extensions: ['mp3', 'wav', 'ogg'] }
 }
 
-export function registerIpc(store: Store, displays: DisplayControls, mediaDir: string, updater: Updater): void {
+export function registerIpc(store: Store, displays: DisplayControls, mediaDir: string, updater: Updater, voice: Voice): void {
+  ipcMain.handle(IPC.speak, (_event, ssml: unknown) => (typeof ssml === 'string' && ssml.length < 4000 ? voice.speak(ssml) : null))
   ipcMain.handle(IPC.getState, () => store.getState())
   ipcMain.handle(IPC.getUpdate, () => updater.info())
   ipcMain.on(IPC.installUpdate, () => updater.installNow())

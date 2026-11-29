@@ -4,6 +4,8 @@ import { formatClock } from '@shared/format'
 import type { AppState, Championship } from '@shared/model'
 import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
+import { useAnnouncements } from '../audio/useAnnouncements'
+import { useSpeaker } from '../audio/Speaker'
 import { CalendarIcon, GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
 import { useAppState, useDisplays, useNow, useUpdate } from '../hooks'
 import { brandLogo, brandName } from '../media'
@@ -35,6 +37,15 @@ export function PanelView() {
   const [dialog, setDialog] = useState<PanelDialog>(null)
   const { blocked, progress } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true, {
     ready: state !== null
+  })
+
+  // The notebook says every announcement (like it sounds every alarm).
+  const speaker = useSpeaker(state?.settings.panelAudioDeviceId ?? '')
+  useAnnouncements(state, now, {
+    enabled: state?.settings.voiceAnnouncements ?? false,
+    audible: () => true,
+    progress,
+    say: (ssml, volume) => speaker.say(ssml, volume)
   })
 
   if (!state) return <main className="panel panel--loading">Carregando…</main>

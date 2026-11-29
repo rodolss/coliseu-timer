@@ -262,6 +262,14 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
           />
           Modo de teste (TVs em janelas)
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={state.settings.voiceAnnouncements}
+            onChange={(e) => dispatch({ type: 'settings/update', patch: { voiceAnnouncements: e.target.checked } })}
+          />
+          Avisos falados (rodada, check-in e fim do tempo)
+        </label>
         {/* The program updates itself from GitHub: downloads in the background, installs on close. */}
         {update && <p className="field-hint settings-version">{updateLabel(update)}</p>}
       </section>

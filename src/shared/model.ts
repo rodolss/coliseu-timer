@@ -142,6 +142,8 @@ export interface Settings {
   storeLogo: string | null
   /** The store's usual check-in link, used when a tournament has none ('' = none). */
   checkinUrl: string
+  /** Spoken announcements: a round starting, check-in opening and closing, time over. */
+  voiceAnnouncements: boolean
 }
 
 export interface AppState {
