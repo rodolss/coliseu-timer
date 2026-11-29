@@ -463,3 +463,16 @@ describe('check-in QR code on the TVs', () => {
     expect(slot).not.toHaveTextContent('Aponte a câmera')
   })
 })
+
+test('a championship made by hand shows in check-in on the today board until it starts', () => {
+  const c = makeChampionship({ name: 'Avulso', image: 'logo:magic' })
+  const state = makeState({ championships: [c] })
+  const t = new Date(2026, 10, 28, 15, 0).getTime()
+  render(<TvScreen tv={makeTv({ slots: [null] })} championships={[c]} now={t - (t % 30_000)} state={state} />)
+  const row = screen.getByTestId('board-row')
+  expect(row).toHaveTextContent('Avulso')
+  expect(row).toHaveTextContent('AGORA')
+  expect(row).toHaveTextContent('CHECK-IN ABERTO')
+  expect(row).toHaveTextContent('AGUARDANDO INÍCIO')
+  expect(row).not.toHaveTextContent('ENTRADA GRATUITA') // no fee was set for it
+})

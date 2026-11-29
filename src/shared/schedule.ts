@@ -25,6 +25,8 @@ export interface BoardEntry {
   status: BoardStatus
   /** The championship made when check-in opened, if any. */
   championship: Championship | null
+  /** A championship made by hand (+ Novo campeonato): no time, no fee on the calendar. */
+  manual?: boolean
 }
 
 function addDays(date: string, days: number): string {
@@ -173,6 +175,39 @@ export function checkinLink(state: AppState, entry: BoardEntry): string | null {
 
 /** The check-in link to show with a championship made by the calendar, until it starts. */
 export function checkinLinkFor(state: AppState, championshipId: string, now: number): string | null {
-  const entry = boardEntries(state, now).find((e) => e.championship?.id === championshipId)
+  const entry = todayBoard(state, now).find((e) => e.championship?.id === championshipId)
   return entry && entry.championship?.startedAt === null ? checkinLink(state, entry) : null
+}
+
+/**
+ * Today's board: the calendar's tournaments plus the championships made by hand (+ Novo
+ * campeonato), which are in check-in until they start, then running, and leave when they end.
+ */
+export function todayBoard(state: AppState, now: number): BoardEntry[] {
+  const calendar = boardEntries(state, now)
+  const fromCalendar = new Set(Object.values(state.scheduleLinks))
+  const today = localDate(now)
+  const manual: BoardEntry[] = state.championships
+    .filter((c) => !c.ended && !fromCalendar.has(c.id))
+    .map((c) => ({
+      key: `manual@${c.id}`,
+      event: {
+        id: c.id,
+        presetId: c.presetId,
+        name: c.name,
+        date: today,
+        startTime: '',
+        checkinMinutes: 0,
+        note: '',
+        priceCents: null,
+        weekly: false,
+        until: null
+      },
+      startAt: c.startedAt ?? now,
+      checkinAt: now,
+      status: c.startedAt === null ? ('checkin' as const) : ('running' as const),
+      championship: c,
+      manual: true
+    }))
+  return [...calendar, ...manual].sort((a, b) => a.startAt - b.startAt)
 }

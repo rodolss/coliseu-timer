@@ -311,9 +311,9 @@ describe('check-in link on a calendar championship', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setCheckinUrl', id: c.id, url: 'forms.gle/semana-49' })
   })
 
-  test('not for a championship made by hand, nor once it has started', () => {
+  test('also for a championship made by hand (it is in check-in until it starts); not once started', () => {
     const { unmount } = renderCard(makeChampionship())
-    expect(screen.queryByLabelText('Link do check-in')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Link do check-in')).toBeInTheDocument()
     unmount()
     render(<ChampionshipCard championship={makeChampionship({ startedAt: NOW - 1000 })} now={NOW} tvNames={[]} onEdit={vi.fn()} calendarDay="sexta, 04/12 às 19:00" />)
     expect(screen.queryByLabelText('Link do check-in')).not.toBeInTheDocument()

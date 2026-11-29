@@ -139,7 +139,7 @@ export function ChampionshipCard({
           )}
           {/* A calendar tournament's own check-in link (a QR code on the TVs), until it starts:
               each week of a weekly tournament gets its own. */}
-          {calendarDay && c.startedAt === null && (
+          {c.startedAt === null && !c.ended && (
             <label className="champ-card__checkin">
               <span>Link do check-in</span>
               <input

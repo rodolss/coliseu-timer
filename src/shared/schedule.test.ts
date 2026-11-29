@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, startLockedUntil } from './commands'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
-import { boardEntries, checkinLink, checkinLinkFor, countdownLabel, openCheckins, priceLabel, pruneSchedule, type EventInput } from './schedule'
+import { boardEntries, checkinLink, checkinLinkFor, countdownLabel, openCheckins, priceLabel, pruneSchedule, todayBoard, type EventInput } from './schedule'
 
 let n = 0
 const newId = () => `id${++n}`
@@ -295,4 +295,35 @@ describe('a check-in link per championship (each week its own)', () => {
 
 test('a weekly event keeps no check-in link: each week goes on its championship', () => {
   expect(only(withEvent({ weekly: true, checkinUrl: 'https://velho.link' })).checkinUrl).toBe('')
+})
+
+describe('championships made by hand on the board', () => {
+  const byHand = (s: AppState, name = 'Avulso') =>
+    applyCommand(s, { type: 'championship/create', input: { ...championshipInputFromPreset(s.presets[0]!), name } }, at(27, 18), newId)
+
+  test('until started it is in check-in, then running; ended it leaves', () => {
+    let s = byHand(withEvent({ date: '2026-12-20' }))
+    const id = s.championships[0]!.id
+    const hand = (t: number) => todayBoard(s, t).filter((e) => e.manual)
+    expect(hand(at(27, 18, 5)).map((e) => [e.event.name, e.status])).toEqual([['Avulso', 'checkin']])
+    s = applyCommand(s, { type: 'timer/toggle', id }, at(27, 18, 10), newId)
+    expect(hand(at(27, 18, 11)).map((e) => e.status)).toEqual(['running'])
+    s = applyCommand(s, { type: 'championship/end', id }, at(27, 20), newId)
+    expect(hand(at(27, 20, 1))).toEqual([])
+  })
+
+  test('a calendar championship is not listed twice', () => {
+    const s = openCheckins(withEvent(), at(27, 18, 30), newId)
+    expect(todayBoard(s, at(27, 18, 31)).map((e) => e.manual ?? false)).toEqual([false])
+  })
+
+  test('its QR code: its own link, else the store default', () => {
+    let s = byHand(withEvent({ date: '2026-12-20' }))
+    const id = s.championships[0]!.id
+    expect(checkinLinkFor(s, id, at(27, 18, 5))).toBeNull()
+    s = { ...s, settings: { ...s.settings, checkinUrl: 'https://loja.link' } }
+    expect(checkinLinkFor(s, id, at(27, 18, 5))).toBe('https://loja.link')
+    s = applyCommand(s, { type: 'championship/setCheckinUrl', id, url: 'https://avulso.link' }, at(27, 18, 6), newId)
+    expect(checkinLinkFor(s, id, at(27, 18, 7))).toBe('https://avulso.link')
+  })
 })

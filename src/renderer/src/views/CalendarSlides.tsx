@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatClock, formatTime } from '@shared/format'
 import type { AppState, Tv } from '@shared/model'
-import { boardEntries, checkinLink, countdownLabel, localDate, priceLabel, type BoardEntry } from '@shared/schedule'
+import { checkinLink, countdownLabel, localDate, priceLabel, todayBoard, type BoardEntry } from '@shared/schedule'
 import { QrCode } from '../components/QrCode'
 import { Ticker } from '../components/Ticker'
 import { brandLogo, brandName, imageSrc } from '../media'
@@ -42,8 +42,13 @@ function dayLabel(ms: number, now: number): string {
 function statusOf(entry: BoardEntry, now: number): { text: string; tone: string; sub?: string } {
   if (entry.status === 'running') return { text: 'EM ANDAMENTO', tone: 'running' }
   if (entry.status === 'checkin') {
-    // Quietly, how long until check-in closes (the start), to the second.
-    const sub = now < entry.startAt ? `ENCERRA EM ${formatTime(entry.startAt - now)}` : 'INÍCIO EM INSTANTES'
+    // Quietly, how long until check-in closes (the start), to the second. A championship made by
+    // hand has no set start: it waits for the organizer.
+    const sub = entry.manual
+      ? 'AGUARDANDO INÍCIO'
+      : now < entry.startAt
+        ? `ENCERRA EM ${formatTime(entry.startAt - now)}`
+        : 'INÍCIO EM INSTANTES'
     return { text: 'CHECK-IN ABERTO', tone: 'checkin', sub }
   }
   // Today: a clock to the second (02:30:00); another day: 3 DIAS.
@@ -135,7 +140,8 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
               style={{ '--c': preset?.color ?? '#e10600', '--i': i } as CSSProperties}
             >
               <span className="board__when">
-                <span className="board__time">{formatClock(entry.startAt)}</span>
+                {/* A championship made by hand, not started yet, has no time: it is on now. */}
+                <span className="board__time">{entry.manual && entry.status === 'checkin' ? 'AGORA' : formatClock(entry.startAt)}</span>
               </span>
               <span className="board__game">{preset?.image && <img src={imageSrc(preset.image)} alt="" />}</span>
               <span className="board__name">
@@ -155,9 +161,13 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
                       INSCRIÇÕES ENCERRADAS
                     </b>
                   ) : (
-                    <b className="board__price" data-testid="board-price">
-                      {priceLabel(entry.event.priceCents)}
-                    </b>
+                    // A championship made by hand has no fee on the calendar: say nothing rather
+                    // than call it free.
+                    !entry.manual && (
+                      <b className="board__price" data-testid="board-price">
+                        {priceLabel(entry.event.priceCents)}
+                      </b>
+                    )
                   )}
                   {/* The note runs like the TV's news ticker; the fee stays put in front of it. */}
                   {entry.event.note && <Ticker className="board__note" text={entry.event.note} testId="board-note" />}
@@ -227,7 +237,7 @@ interface SlidesProps {
 
 export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: SlidesProps) {
   if (timers && holdTimers) return <div className="tv-slide">{timers()}</div>
-  const entries = boardEntries(state, now)
+  const entries = todayBoard(state, now)
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
   const todays = entries.filter(isToday).slice(0, MAX_ROWS)
