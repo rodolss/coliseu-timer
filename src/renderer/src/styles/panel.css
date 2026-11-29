@@ -1193,3 +1193,7 @@
     transition-duration: 1ms !important;
   }
 }
+
+.mini-screen__rest {
+  animation: fade-in 400ms ease;
+}

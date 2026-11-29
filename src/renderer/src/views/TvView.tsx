@@ -1,9 +1,10 @@
-import type { CSSProperties } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
+import { useLayoutAnimation } from '../components/useLayoutAnimation'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
 import '../styles/tv.css'
@@ -18,6 +19,9 @@ export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Ch
     return c ? [{ slot, championship: c }] : []
   })
   const clock = formatClock(now)
+  // A championship added or taken off: the slots glide and resize instead of jumping.
+  const gridRef = useRef<HTMLDivElement>(null)
+  useLayoutAnimation(gridRef, `${tv.rotation}:${shown.map(({ championship }) => championship.id).join('|')}`)
 
   if (shown.length === 0) {
     return (
@@ -32,9 +36,9 @@ export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Ch
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
   return (
     <main className="tv" style={{ '--cols': cols, '--rows': rows } as CSSProperties}>
-      <div className="tv__grid">
-        {shown.map(({ slot, championship }) => (
-          <TvSlot key={slot} championship={championship} now={now} />
+      <div className="tv__grid" ref={gridRef}>
+        {shown.map(({ championship }) => (
+          <TvSlot key={championship.id} championship={championship} now={now} />
         ))}
       </div>
       <footer className="tv__bar" data-testid="tv-bar">
