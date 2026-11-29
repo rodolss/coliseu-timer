@@ -304,7 +304,9 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
           </label>
         </div>
 
-        {/* Players scan it on the TVs while check-in is open. */}
+        {/* Players scan it on the TVs while check-in is open. A weekly tournament has none here:
+            each week gets its own link on its championship, in the list. */}
+        {!input.weekly && (
         <label className="field">
           Link do check-in (QR code na TV)
           <input
@@ -315,6 +317,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
             onChange={(e) => set({ checkinUrl: e.target.value })}
           />
         </label>
+        )}
 
         <div className="field">
           <span>Repetição</span>
@@ -324,7 +327,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
                 Uma vez
               </button>
               {/* A weekly tournament is never featured. */}
-              <button type="button" role="radio" aria-checked={input.weekly} onClick={() => set({ weekly: true, featured: false })}>
+              <button type="button" role="radio" aria-checked={input.weekly} onClick={() => set({ weekly: true, featured: false, checkinUrl: '' })}>
                 Toda semana
               </button>
             </div>

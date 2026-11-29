@@ -292,3 +292,7 @@ describe('a check-in link per championship (each week its own)', () => {
     expect(checkinLinkFor(s, id, at(27, 18, 44))).toBe('https://evento.link')
   })
 })
+
+test('a weekly event keeps no check-in link: each week goes on its championship', () => {
+  expect(only(withEvent({ weekly: true, checkinUrl: 'https://velho.link' })).checkinUrl).toBe('')
+})

@@ -430,7 +430,8 @@ export function sanitizeEvent(e: Partial<EventInput>): EventInput | null {
     until: e.weekly === true && isEventDate(e.until) ? e.until : null,
     // Only a one-off tournament can be featured.
     featured: e.featured === true && e.weekly !== true,
-    checkinUrl: normalizeUrl(e.checkinUrl)
+    // A weekly event has no link of its own: each week gets its own on its championship.
+    checkinUrl: e.weekly === true ? '' : normalizeUrl(e.checkinUrl)
   }
 }
 
