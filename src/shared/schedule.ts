@@ -95,9 +95,9 @@ export function boardEntries(state: AppState, now: number): BoardEntry[] {
       const linked = state.scheduleLinks[key]
       const championship = linked ? (byId.get(linked) ?? null) : null
       let status: BoardStatus | null
-      if (linked) {
-        // Its championship decides: removed or ended → gone.
-        if (!championship || championship.ended) status = null
+      if (championship) {
+        // Its championship decides: ended → gone, started → running.
+        if (championship.ended) status = null
         else if (championship.startedAt !== null) status = 'running'
         else status = now < startAt + length ? 'checkin' : null
       } else if (now < checkinAt) status = 'scheduled'

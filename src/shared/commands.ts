@@ -212,10 +212,22 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     case 'schedule/update': {
       const current = state.schedule.find((e) => e.id === cmd.id)
       const event = current && sanitizeEvent({ ...current, ...cmd.patch })
-      return current && event ? { ...state, schedule: state.schedule.map((e) => (e.id === cmd.id ? { ...event, id: e.id } : e)) } : state
+      if (!current || !event) return state
+      // Edited: a championship of it that was removed is forgotten, so its check-in makes a new one.
+      const alive = new Set(state.championships.map((c) => c.id))
+      return {
+        ...state,
+        schedule: state.schedule.map((e) => (e.id === cmd.id ? { ...event, id: e.id } : e)),
+        scheduleLinks: withoutLinks(state.scheduleLinks, cmd.id, (championshipId) => !alive.has(championshipId))
+      }
     }
     case 'schedule/remove':
-      return state.schedule.some((e) => e.id === cmd.id) ? { ...state, schedule: state.schedule.filter((e) => e.id !== cmd.id) } : state
+      if (!state.schedule.some((e) => e.id === cmd.id)) return state
+      return {
+        ...state,
+        schedule: state.schedule.filter((e) => e.id !== cmd.id),
+        scheduleLinks: withoutLinks(state.scheduleLinks, cmd.id, () => true)
+      }
     case 'history/remove':
       return state.history.some((r) => r.id === cmd.id) ? { ...state, history: state.history.filter((r) => r.id !== cmd.id) } : state
     case 'championship/setSnapshot':
@@ -394,4 +406,9 @@ export function sanitizeEvent(e: Partial<EventInput>): EventInput | null {
     weekly: e.weekly === true,
     until: e.weekly === true && isEventDate(e.until) ? e.until : null
   }
+}
+
+/** The links (`<event id>@<date>` → championship) without those of an event that `drop` picks. */
+function withoutLinks(links: Record<string, string>, eventId: string, drop: (championshipId: string) => boolean): Record<string, string> {
+  return Object.fromEntries(Object.entries(links).filter(([key, id]) => !(key.startsWith(`${eventId}@`) && drop(id))))
 }

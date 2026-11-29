@@ -70,11 +70,31 @@ describe('what the board shows', () => {
     expect(entries).toHaveLength(5) // 27/11, 4, 11, 18, 25/12
   })
 
-  test('an event whose championship was removed is cancelled', () => {
+  test('removing the championship does not cancel the tournament: it stays on the board, and is not made again', () => {
     let s = openCheckins(withEvent(), at(27, 18, 40), newId)
     s = applyCommand(s, { type: 'championship/remove', id: s.championships[0]!.id }, at(27, 18, 41), newId)
-    expect(boardEntries(s, at(27, 18, 42))).toEqual([])
+    expect(boardEntries(s, at(27, 18, 42)).map((e) => e.status)).toEqual(['checkin'])
     expect(openCheckins(s, at(27, 18, 43), newId).championships).toEqual([])
+  })
+
+  test('editing the event forgets a removed championship: check-in makes a new one', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 40), newId)
+    s = applyCommand(s, { type: 'championship/remove', id: s.championships[0]!.id }, at(27, 18, 41), newId)
+    s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { startTime: '19:15' } }, at(27, 18, 42), newId)
+    expect(s.scheduleLinks).toEqual({})
+    expect(openCheckins(s, at(27, 18, 50), newId).championships.map((c) => c.name)).toEqual(['Commander'])
+  })
+
+  test('editing keeps the link of a championship that still exists', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 40), newId)
+    s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { note: 'Mudou' } }, at(27, 18, 42), newId)
+    expect(Object.values(s.scheduleLinks)).toEqual([s.championships[0]!.id])
+  })
+
+  test('deleting an event forgets its links', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 40), newId)
+    s = applyCommand(s, { type: 'schedule/remove', id: only(s).id }, at(27, 18, 42), newId)
+    expect(s.scheduleLinks).toEqual({})
   })
 })
 
