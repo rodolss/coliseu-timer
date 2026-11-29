@@ -84,7 +84,7 @@ test('the tick opens check-ins: the event championship appears by itself', () =>
   const base = defaultState(newId)
   const s: AppState = {
     ...base,
-    schedule: [{ id: 'e1', presetId: base.presets[0]!.id, name: 'Commander', date: '2026-11-27', startTime: '19:00', checkinMinutes: 30, note: '', weekly: false, until: null }]
+    schedule: [{ id: 'e1', presetId: base.presets[0]!.id, name: 'Commander', date: '2026-11-27', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }]
   }
   const { store, setNow } = setup(s)
   setNow(new Date(2026, 10, 27, 18, 0).getTime())

@@ -24,12 +24,13 @@ describe('CalendarDialog', () => {
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-04' } })
     fireEvent.change(screen.getByLabelText('Início'), { target: { value: '19:00' } })
     fireEvent.change(screen.getByLabelText('Check-in abre (min antes)'), { target: { value: '45' } })
-    fireEvent.change(screen.getByLabelText('Observação na TV'), { target: { value: 'Inscrição R$ 30' } })
+    fireEvent.change(screen.getByLabelText('Inscrição (R$)'), { target: { value: '30,00' } })
+    fireEvent.change(screen.getByLabelText('Observação na TV'), { target: { value: 'Premiação em booster' } })
     fireEvent.click(screen.getByLabelText('Repetir toda semana'))
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
     expect(fake.dispatch).toHaveBeenCalledWith({
       type: 'schedule/add',
-      event: { presetId: magic().id, name: 'Commander', date: '2026-12-04', startTime: '19:00', checkinMinutes: 45, note: 'Inscrição R$ 30', weekly: true, until: null }
+      event: { presetId: magic().id, name: 'Commander', date: '2026-12-04', startTime: '19:00', checkinMinutes: 45, note: 'Premiação em booster', priceCents: 3000, weekly: true, until: null }
     })
   })
 
@@ -45,9 +46,9 @@ describe('CalendarDialog', () => {
     const withEvents: AppState = {
       ...state,
       schedule: [
-        { id: 'e1', presetId: magic().id, name: 'Commander', date: '2026-11-06', startTime: '19:00', checkinMinutes: 30, note: '', weekly: true, until: null },
-        { id: 'e2', presetId: magic().id, name: 'Pré-release', date: '2026-11-29', startTime: '10:00', checkinMinutes: 60, note: '', weekly: false, until: null },
-        { id: 'e3', presetId: magic().id, name: 'Antigo', date: '2026-10-01', startTime: '10:00', checkinMinutes: 60, note: '', weekly: false, until: null }
+        { id: 'e1', presetId: magic().id, name: 'Commander', date: '2026-11-06', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: true, until: null },
+        { id: 'e2', presetId: magic().id, name: 'Pré-release', date: '2026-11-29', startTime: '10:00', checkinMinutes: 60, note: '', priceCents: null, weekly: false, until: null },
+        { id: 'e3', presetId: magic().id, name: 'Antigo', date: '2026-10-01', startTime: '10:00', checkinMinutes: 60, note: '', priceCents: null, weekly: false, until: null }
       ]
     }
     render(<CalendarDialog state={withEvents} now={NOW} onClose={vi.fn()} />)

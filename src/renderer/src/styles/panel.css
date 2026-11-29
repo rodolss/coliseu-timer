@@ -1428,3 +1428,7 @@
 .calendar-form__repeat {
   align-items: end;
 }
+
+.calendar-form__price {
+  max-width: 13rem;
+}

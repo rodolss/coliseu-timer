@@ -149,7 +149,7 @@ describe('calendar slides on a TV without timers', () => {
     return {
       ...s,
       schedule: [
-        { id: 'e1', presetId: magic.id, name: 'Commander', date: today, startTime: hhmm, checkinMinutes: 30, note: 'Inscrição R$ 30', weekly: true, until: null }
+        { id: 'e1', presetId: magic.id, name: 'Commander', date: today, startTime: hhmm, checkinMinutes: 30, note: 'Premiação em booster', priceCents: 3000, weekly: true, until: null }
       ]
     }
   }
@@ -163,7 +163,8 @@ describe('calendar slides on a TV without timers', () => {
     expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
     const row = screen.getByTestId('board-row')
     expect(row).toHaveTextContent('Commander')
-    expect(row).toHaveTextContent('Inscrição R$ 30')
+    expect(screen.getByTestId('board-price')).toHaveTextContent('INSCRIÇÃO R$ 30,00')
+    expect(row).toHaveTextContent('Premiação em booster')
     expect(row).toHaveTextContent('CHECK-IN EM 2H 30MIN')
   })
 
@@ -187,7 +188,7 @@ test('the next 30 days are grouped by day, each day as a heading above its tourn
   const magic = s.presets.find((p) => p.name === 'MAGIC')!
   const noon = new Date(2026, 10, 28, 12, 0).getTime()
   const now = noon - (noon % 30_000) // nothing today: slides are [next 30 days, Coliseu]; this is the first
-  const ev = (id: string, name: string, date: string, startTime: string) => ({ id, presetId: magic.id, name, date, startTime, checkinMinutes: 30, note: '', weekly: false, until: null })
+  const ev = (id: string, name: string, date: string, startTime: string) => ({ id, presetId: magic.id, name, date, startTime, checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null })
   const state = { ...s, schedule: [ev('a', 'Commander', '2026-11-29', '19:00'), ev('b', 'Modern', '2026-11-29', '15:00'), ev('c', 'Draft', '2026-12-02', '20:00')] }
   render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={now} state={state} />)
   const days = screen.getAllByTestId('board-day').map((d) => d.textContent)
@@ -202,7 +203,7 @@ test('the next 30 days are grouped by day, each day as a heading above its tourn
 describe('check-in open', () => {
   const s = makeState()
   const magic = s.presets.find((p) => p.name === 'MAGIC')!
-  const ev = { id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: '', weekly: false, until: null }
+  const ev = { id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
   const at = (h: number, m: number) => {
     const t = new Date(2026, 10, 28, h, m).getTime()
     return t - (t % 30_000) // the today slide (slides: today, Coliseu)

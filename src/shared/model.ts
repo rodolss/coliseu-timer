@@ -78,8 +78,10 @@ export interface ScheduledEvent {
   startTime: string
   /** Check-in opens this many minutes before the start. */
   checkinMinutes: number
-  /** Free text shown on the board (entry fee, prizes). */
+  /** Free text shown on the board (prizes, links). */
   note: string
+  /** Entry fee in cents; null = not shown, 0 = free. */
+  priceCents: number | null
   /** Repeats every week from `date`. */
   weekly: boolean
   /** Last date of a weekly event (YYYY-MM-DD), or null for no end. */

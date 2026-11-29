@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand } from './commands'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
-import { boardEntries, countdownLabel, openCheckins, pruneSchedule, type EventInput } from './schedule'
+import { boardEntries, countdownLabel, openCheckins, parsePrice, priceLabel, pruneSchedule, type EventInput } from './schedule'
 
 let n = 0
 const newId = () => `id${++n}`
@@ -19,6 +19,7 @@ function withEvent(input: Partial<EventInput> = {}): AppState {
     startTime: '19:00',
     checkinMinutes: 30,
     note: 'Inscrição R$ 30',
+    priceCents: null,
     weekly: false,
     until: null,
     ...input
@@ -161,4 +162,25 @@ describe('events that are over leave the calendar', () => {
     expect(pruneSchedule(weekly, at(28, 12)).schedule).toHaveLength(1)
     expect(pruneSchedule(weekly, new Date(2026, 11, 5, 12).getTime()).schedule).toEqual([])
   })
+})
+
+test('the entry fee is its own field, in cents (empty = not shown, 0 = free)', () => {
+  expect(only(withEvent({ priceCents: 3000 })).priceCents).toBe(3000)
+  expect(only(withEvent({ priceCents: 0 })).priceCents).toBe(0)
+  expect(only(withEvent({ priceCents: -5 })).priceCents).toBeNull()
+  expect(only(withEvent({ priceCents: 12.7 })).priceCents).toBe(13)
+  const s = withEvent({ priceCents: 2500 })
+  expect(parseState(JSON.parse(JSON.stringify(s)), 0, newId).schedule[0]!.priceCents).toBe(2500)
+})
+
+test('entry fees read like money', () => {
+  expect(priceLabel(3000)).toBe('INSCRIÇÃO R$ 30,00')
+  expect(priceLabel(1550)).toBe('INSCRIÇÃO R$ 15,50')
+  expect(priceLabel(0)).toBe('ENTRADA GRATUITA')
+  expect(priceLabel(null)).toBeNull()
+  expect(parsePrice('30')).toBe(3000)
+  expect(parsePrice('30,5')).toBe(3050)
+  expect(parsePrice('R$ 1.250,00')).toBe(125000)
+  expect(parsePrice('')).toBeNull()
+  expect(parsePrice('abc')).toBeNull()
 })

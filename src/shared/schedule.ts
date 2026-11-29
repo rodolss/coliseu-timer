@@ -166,3 +166,21 @@ export function pruneSchedule(state: AppState, now: number): AppState {
     scheduleLinks: Object.fromEntries(Object.entries(state.scheduleLinks).filter(([key]) => !isOver(key)))
   }
 }
+
+/** The entry fee as the board shows it: INSCRIÇÃO R$ 30,00, ENTRADA GRATUITA, or nothing. */
+export function priceLabel(cents: number | null): string | null {
+  if (cents === null) return null
+  if (cents === 0) return 'ENTRADA GRATUITA'
+  const value = (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return `INSCRIÇÃO R$ ${value}`
+}
+
+/** What the organizer typed as a fee (30 · 30,50 · R$ 1.250,00), in cents; null when empty or not a number. */
+export function parsePrice(text: string): number | null {
+  const digits = text.replace(/[^\d,.]/g, '')
+  if (!digits) return null
+  // Brazilian style: dots group thousands, the comma marks cents (a lone dot is taken as cents too).
+  const normal = digits.includes(',') ? digits.replace(/\./g, '').replace(',', '.') : digits
+  const value = Number(normal)
+  return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null
+}
