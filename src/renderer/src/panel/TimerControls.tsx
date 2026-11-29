@@ -24,6 +24,9 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
   const [confirm, setConfirm] = useState<'reset' | 'next' | 'last' | null>(null)
   const running = c.timer.status === 'running'
   const alarming = c.timer.status === 'finished' && !c.timer.acknowledged
+  // The round is over (time up, or waiting for results with no overtime): starting makes no
+  // sense any more; the next step is Próxima rodada.
+  const roundOver = c.timer.status === 'finished' || isWaitingResults(c.timer, now)
   const toggle = () => dispatch({ type: 'timer/toggle', id: c.id })
 
   if (alarming) {
@@ -41,9 +44,15 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
         <button
           type="button"
           className="btn btn--sm btn--primary"
-          aria-label={lockedUntil !== null ? `Check-in aberto: ${c.name} libera às ${formatClock(lockedUntil)}` : `${running ? 'Pausar' : 'Iniciar'} ${c.name}`}
-          title={lockedUntil !== null ? `Check-in aberto: libera às ${formatClock(lockedUntil)}` : running ? 'Pausar' : 'Iniciar'}
-          disabled={lockedUntil !== null}
+          aria-label={
+            lockedUntil !== null
+              ? `Check-in aberto: ${c.name} libera às ${formatClock(lockedUntil)}`
+              : roundOver
+                ? `Rodada encerrada: ${c.name}`
+                : `${running ? 'Pausar' : 'Iniciar'} ${c.name}`
+          }
+          title={lockedUntil !== null ? `Check-in aberto: libera às ${formatClock(lockedUntil)}` : roundOver ? 'Rodada encerrada' : running ? 'Pausar' : 'Iniciar'}
+          disabled={lockedUntil !== null || roundOver}
           onClick={toggle}
         >
           {running ? <PauseIcon /> : <PlayIcon />}
@@ -72,6 +81,10 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
           <span>Check-in até {formatClock(lockedUntil)}</span>
           <small>libera em {formatTime(lockedUntil - now)}</small>
         </button>
+      ) : roundOver ? (
+        <button type="button" className="btn timer-controls__main timer-controls__over" disabled>
+          Rodada encerrada
+        </button>
       ) : (
         <button type="button" className="btn btn--primary timer-controls__main" onClick={toggle}>
           {running ? <PauseIcon /> : <PlayIcon />}
@@ -86,7 +99,7 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
       <button type="button" className="btn" onClick={reset}>
         Reiniciar
       </button>
-      <button type="button" className="btn timer-controls__next" onClick={next}>
+      <button type="button" className={`btn timer-controls__next${roundOver ? ' btn--primary timer-controls__next--now' : ''}`} onClick={next}>
         <NextIcon />
         Próxima rodada
       </button>

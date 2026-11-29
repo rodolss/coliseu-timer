@@ -1994,3 +1994,21 @@
   height: 2rem;
   font-size: 0.78rem;
 }
+
+/* The round is over: the start button rests, Próxima rodada is the next step and stands out. */
+.timer-controls__over {
+  border-color: #2a2a2a;
+  background: #151515;
+  color: #777;
+  cursor: not-allowed;
+}
+
+.timer-controls__next--now {
+  animation: next-round-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes next-round-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 30%, transparent);
+  }
+}

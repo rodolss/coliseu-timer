@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Championship } from '@shared/model'
-import { startTimer, tickTimer } from '@shared/timer'
+import { acknowledgeTimer, startTimer, tickTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
 import { ChampionshipCard } from './ChampionshipCard'
 
@@ -317,5 +317,30 @@ describe('check-in link on a calendar championship', () => {
     unmount()
     render(<ChampionshipCard championship={makeChampionship({ startedAt: NOW - 1000 })} now={NOW} tvNames={[]} onEdit={vi.fn()} calendarDay="sexta, 04/12 às 19:00" />)
     expect(screen.queryByLabelText('Link do check-in')).not.toBeInTheDocument()
+  })
+})
+
+describe('when the round is over', () => {
+  test('time up: the start button is off ("Rodada encerrada") and Próxima rodada stands out', () => {
+    const base = makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 4, durationMs: 1000, overtimeEnabled: true, overtimeDurationMs: 0 })
+    const over = { ...base, timer: acknowledgeTimer(tickTimer(startTimer({ ...base.timer, overtimeDurationMs: 0 }, 0), 5000)) }
+    renderCard(over)
+    expect(screen.queryByRole('button', { name: 'Iniciar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rodada encerrada' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Próxima rodada/ })).toHaveClass('btn--primary')
+  })
+
+  test('waiting for results (no overtime): the same', () => {
+    const base = makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 4, durationMs: 1000, overtimeEnabled: false })
+    const waiting = { ...base, timer: startTimer({ ...base.timer, overtimeEnabled: false }, NOW - 5000) }
+    renderCard(waiting)
+    expect(screen.getByRole('button', { name: 'Rodada encerrada' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Próxima rodada/ })).toHaveClass('btn--primary')
+  })
+
+  test('during the round, Próxima rodada is a normal button', () => {
+    renderCard(makeChampionship({ round: 1, totalRounds: 4 }))
+    expect(screen.getByRole('button', { name: 'Iniciar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Próxima rodada/ })).not.toHaveClass('btn--primary')
   })
 })
