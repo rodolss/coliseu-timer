@@ -705,17 +705,18 @@
   min-width: 0;
 }
 
+/* A cyan disc with a star in front of the name. */
 .board__featured {
+  display: grid;
   flex: none;
-  padding: 0.3cqmin 1cqmin;
-  border-radius: 0.5cqmin;
+  place-items: center;
+  width: 3.6cqmin;
+  height: 3.6cqmin;
+  border-radius: 50%;
   background: #22d3ee;
   color: #031a22;
-  font-family: var(--font-title);
-  font-size: 1.8cqmin;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  line-height: 1.3;
+  font-size: 2.4cqmin;
+  line-height: 1;
   box-shadow: 0 0 1.4cqmin rgba(34, 211, 238, 0.6);
 }
 

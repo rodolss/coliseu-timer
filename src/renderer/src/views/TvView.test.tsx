@@ -327,7 +327,8 @@ describe('featured tournaments on the board', () => {
     render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 30_000)} state={state} />)
     const [big, normal] = screen.getAllByTestId('board-row')
     expect(big).toHaveAttribute('data-featured', 'true')
-    expect(big).toHaveTextContent('★ DESTAQUE')
+    expect(big.querySelector('.board__featured')).toHaveTextContent(/^★$/) // just the star, no word
+    expect(big).not.toHaveTextContent('DESTAQUE')
     expect(normal).not.toHaveAttribute('data-featured')
   })
 

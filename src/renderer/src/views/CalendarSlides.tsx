@@ -136,7 +136,11 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
               <span className="board__name">
                 <span className="board__title-line">
                   {/* A big one-off tournament stands out from the weekly ones. */}
-                  {entry.event.featured && <span className="board__featured">★ DESTAQUE</span>}
+                  {entry.event.featured && (
+                    <span className="board__featured" aria-label="Destaque">
+                      ★
+                    </span>
+                  )}
                   <strong>{entry.event.name}</strong>
                 </span>
                 <small className="board__info">
