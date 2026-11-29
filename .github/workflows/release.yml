@@ -36,6 +36,10 @@ jobs:
       - name: Build and upload the installer
         run: npx electron-vite build && npx electron-builder --win --publish always
 
+      # The install guide goes next to the installer, where the store downloads it.
+      - name: Attach the install guide (LEIA-ME.pdf)
+        run: gh release upload ${{ github.ref_name }} LEIA-ME.pdf --clobber
+
       # Only now do installed copies see it: everything is in place.
       - name: Publish the release
         run: gh release edit ${{ github.ref_name }} --draft=false --latest

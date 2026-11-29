@@ -109,9 +109,11 @@ Os dados da loja (campeonatos, calendário, histórico, prints, logo) ficam na p
 
 ### Publicar uma versão nova (para quem desenvolve)
 
-1. Com tudo testado e salvo no git, rode `npm run release`. Ele sobe o número da versão, cria a tag e
+1. Se o `LEIA-ME.md` mudou, rode `npm run leia-me` para gerar o `LEIA-ME.pdf` de novo (ele vai junto em cada
+   Release, ao lado do instalador).
+2. Com tudo testado e salvo no git, rode `npm run release`. Ele sobe o número da versão, cria a tag e
    envia para o GitHub.
-2. O GitHub Actions roda os testes, monta o instalador do Windows e publica a Release.
-3. Em até 4 horas, ou na próxima vez que forem abertos, todos os programas instalados baixam a versão nova.
+3. O GitHub Actions roda os testes, monta o instalador do Windows e publica a Release.
+4. Em até 4 horas, ou na próxima vez que forem abertos, todos os programas instalados baixam a versão nova.
 
 Um `git push` comum não publica nada: só `npm run release` vira atualização.
