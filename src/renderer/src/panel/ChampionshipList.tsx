@@ -43,9 +43,24 @@ export function ChampionshipList({ state, now, onCreate, onEdit, alarms }: Props
             alarm={alarms?.get(`${c.id}:final`) ?? alarms?.get(`${c.id}:timeUp`) ?? null}
             forecast={forecastEnd(c, state, now)}
             startLockedUntil={startLockedUntil(state, c.id, now)}
+            calendarDay={calendarDay(state, c.id)}
           />
         ))}
       </div>
     </aside>
   )
+}
+
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+/** The calendar day a championship was made for ("domingo, 29/11 às 16:55"), or null if made by hand. */
+function calendarDay(state: AppState, championshipId: string): string | null {
+  const key = Object.keys(state.scheduleLinks).find((k) => state.scheduleLinks[k] === championshipId)
+  if (!key) return null
+  const at = key.lastIndexOf('@')
+  const event = state.schedule.find((e) => e.id === key.slice(0, at))
+  if (!event) return null
+  const [y, m, d] = key.slice(at + 1).split('-').map(Number)
+  const day = new Date(y!, m! - 1, d!)
+  return `${WEEKDAYS[day.getDay()]}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')} às ${event.startTime}`
 }

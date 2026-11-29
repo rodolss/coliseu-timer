@@ -23,9 +23,11 @@ interface Props {
   forecast?: Forecast | null
   /** A calendar tournament in check-in: it may not start before this time. */
   startLockedUntil?: number | null
+  /** When it came from the calendar: which day (e.g. "domingo, 29/11 às 16:55"). */
+  calendarDay?: string | null
 }
 
-export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null, forecast = null, startLockedUntil = null }: Props) {
+export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null, forecast = null, startLockedUntil = null, calendarDay = null }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -167,6 +169,13 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
           }}
         >
           O campeonato e o tempo dele serão apagados e ele sairá de todas as TVs.
+          {calendarDay && (
+            <>
+              {' '}
+              Este campeonato vem do Calendário ({calendarDay}). Removê-lo cancela o torneio desse dia: ele sai do telão
+              e não é criado de novo. Os outros dias do calendário continuam iguais.
+            </>
+          )}
         </ConfirmDialog>
       )}
     </article>

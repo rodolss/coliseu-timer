@@ -182,12 +182,18 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       return mapChampionship(state, cmd.id, (c) => updateChampionship(c, cmd.patch, now))
     case 'championship/remove': {
       if (!state.championships.some((c) => c.id === cmd.id)) return state
+      // Removing the championship of a calendar tournament cancels that day: it leaves the board
+      // and check-in does not make it again (the event's other dates are not touched).
+      const scheduleLinks = Object.fromEntries(
+        Object.entries(state.scheduleLinks).map(([key, id]) => [key, id === cmd.id ? CANCELLED_LINK : id])
+      )
       return {
         ...state,
         championships: state.championships.filter((c) => c.id !== cmd.id),
         tvs: state.tvs.map((tv) =>
           tv.slots.includes(cmd.id) ? withSlots(tv, tv.slots.map((s) => (s === cmd.id ? null : s))) : tv
-        )
+        ),
+        scheduleLinks
       }
     }
     case 'championship/end': {
@@ -222,6 +228,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         ...state,
         schedule: state.schedule.map((e) => (e.id === cmd.id ? { ...event, id: e.id } : e)),
         scheduleLinks: withoutLinks(state.scheduleLinks, cmd.id, (championshipId) => {
+          // A cancelled day comes back only when rescheduled.
+          if (championshipId === CANCELLED_LINK) return rescheduled
           const c = byId.get(championshipId)
           return !c || (rescheduled && c.ended)
         })
@@ -441,3 +449,6 @@ export function startLockedUntil(state: AppState, championshipId: string, now: n
   }
   return null
 }
+
+/** Marks a calendar date whose championship the organizer removed: that day is cancelled. */
+export const CANCELLED_LINK = 'cancelado'

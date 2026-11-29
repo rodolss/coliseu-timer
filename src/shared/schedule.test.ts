@@ -71,13 +71,28 @@ describe('what the board shows', () => {
     expect(entries).toHaveLength(5) // 27/11, 4, 11, 18, 25/12
   })
 
-  test('the calendar rules: a championship of the event that disappeared during check-in is made again', () => {
+  test('removing the championship cancels that day: off the board and not made again; next week still comes', () => {
+    let s = openCheckins(withEvent({ weekly: true }), at(27, 18, 40), newId)
+    s = applyCommand(s, { type: 'championship/remove', id: s.championships[0]!.id }, at(27, 18, 41), newId)
+    expect(boardEntries(s, at(27, 18, 42)).filter((e) => e.startAt === at(27, 19))).toEqual([])
+    expect(openCheckins(s, at(27, 18, 43), newId).championships).toEqual([])
+    // A week later the weekly tournament is on again.
+    s = openCheckins(s, new Date(2026, 11, 4, 18, 30).getTime(), newId)
+    expect(s.championships.map((c) => c.name)).toEqual(['Commander'])
+  })
+
+  test('a cancelled day stays cancelled when other details change', () => {
     let s = openCheckins(withEvent(), at(27, 18, 40), newId)
     s = applyCommand(s, { type: 'championship/remove', id: s.championships[0]!.id }, at(27, 18, 41), newId)
-    expect(boardEntries(s, at(27, 18, 42)).map((e) => e.status)).toEqual(['checkin'])
+    s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { note: 'Mudou' } }, at(27, 18, 42), newId)
+    expect(openCheckins(s, at(27, 18, 43), newId).championships).toEqual([])
+  })
+
+  test('a championship gone without being removed (older data) is made again during check-in', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 40), newId)
+    s = { ...s, championships: [] }
     s = openCheckins(s, at(27, 18, 43), newId)
     expect(s.championships.map((c) => c.name)).toEqual(['Commander'])
-    expect(Object.values(s.scheduleLinks)).toEqual([s.championships[0]!.id])
   })
 
   test('rescheduled later the same day after its championship ended: the new check-in makes a new one', () => {
@@ -98,7 +113,7 @@ describe('what the board shows', () => {
     expect(s.championships).toHaveLength(1)
   })
 
-  test('editing the event forgets a removed championship: check-in makes a new one', () => {
+  test('rescheduling a cancelled day brings it back: check-in makes a new one', () => {
     let s = openCheckins(withEvent(), at(27, 18, 40), newId)
     s = applyCommand(s, { type: 'championship/remove', id: s.championships[0]!.id }, at(27, 18, 41), newId)
     s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { startTime: '19:15' } }, at(27, 18, 42), newId)

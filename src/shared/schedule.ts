@@ -1,4 +1,4 @@
-import { applyCommand, championshipInputFromPreset, type EventInput } from './commands'
+import { applyCommand, CANCELLED_LINK, championshipInputFromPreset, type EventInput } from './commands'
 import { ruleFor } from './format-rules'
 import { gameOf } from './game-formats'
 import { localDate, localTime } from './local-time'
@@ -81,6 +81,8 @@ export function boardEntries(state: AppState, now: number): BoardEntry[] {
       const startAt = localTime(date, event.startTime)
       const checkinAt = startAt - event.checkinMinutes * 60_000
       const linked = state.scheduleLinks[key]
+      // The organizer removed that day's championship: the day is cancelled.
+      if (linked === CANCELLED_LINK) continue
       const championship = linked ? (byId.get(linked) ?? null) : null
       let status: BoardStatus | null
       if (championship) {
