@@ -216,3 +216,30 @@ describe('end of the planned rounds', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/reopen', id: c.id })
   })
 })
+
+describe('Próxima rodada on the last planned round', () => {
+  test('asks whether to end the tournament or release one more round', () => {
+    const c = makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 1 })
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
+    expect(dispatch).not.toHaveBeenCalled()
+    const dialog = screen.getByRole('dialog', { name: 'Esta era a última rodada prevista' })
+    expect(dialog).toHaveTextContent('MAGIC estava previsto para 1 rodada')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Encerrar torneio' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/end', id: c.id })
+  })
+
+  test('one more round can be released from there', () => {
+    const c = makeChampionship({ round: 3, totalRounds: 3 })
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Soltar mais uma rodada' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
+  })
+
+  test('also beyond the planned rounds', () => {
+    renderCard(makeChampionship({ round: 4, totalRounds: 3 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
+    expect(screen.getByRole('dialog', { name: 'Esta era a última rodada prevista' })).toBeInTheDocument()
+  })
+})

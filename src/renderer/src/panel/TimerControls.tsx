@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Championship } from '@shared/model'
 import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
-import { ConfirmDialog } from '../components/Dialog'
+import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { NextIcon, PauseIcon, PlayIcon } from '../components/icons'
 
 interface Props {
@@ -17,7 +17,7 @@ const ADD_STEPS: [string, number][] = [
 ]
 
 export function TimerControls({ championship: c, compact = false }: Props) {
-  const [confirm, setConfirm] = useState<'reset' | 'next' | null>(null)
+  const [confirm, setConfirm] = useState<'reset' | 'next' | 'last' | null>(null)
   const running = c.timer.status === 'running'
   const alarming = c.timer.status === 'finished' && !c.timer.acknowledged
   const toggle = () => dispatch({ type: 'timer/toggle', id: c.id })
@@ -52,10 +52,12 @@ export function TimerControls({ championship: c, compact = false }: Props) {
 
   const reset = () => (running ? setConfirm('reset') : dispatch({ type: 'timer/reset', id: c.id }))
   // Waiting for results (no overtime, past zero) is exactly when the organizer starts the next round: no question.
-  const next = () =>
-    running && !isWaitingResults(c.timer, Date.now())
-      ? setConfirm('next')
-      : dispatch({ type: 'championship/nextRound', id: c.id })
+  const next = () => {
+    // The planned rounds are done: end the tournament, or release one more round on purpose.
+    if (c.round >= c.totalRounds) setConfirm('last')
+    else if (running && !isWaitingResults(c.timer, Date.now())) setConfirm('next')
+    else dispatch({ type: 'championship/nextRound', id: c.id })
+  }
 
   return (
     <div className="timer-controls">
@@ -101,6 +103,43 @@ export function TimerControls({ championship: c, compact = false }: Props) {
         >
           O timer desta rodada ainda está correndo. Ele será zerado e ficará pronto para a próxima rodada.
         </ConfirmDialog>
+      )}
+      {confirm === 'last' && (
+        <Dialog
+          title="Esta era a última rodada prevista"
+          onClose={() => setConfirm(null)}
+          actions={
+            <>
+              <button type="button" className="btn" onClick={() => setConfirm(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  dispatch({ type: 'championship/nextRound', id: c.id })
+                  setConfirm(null)
+                }}
+              >
+                Soltar mais uma rodada
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                autoFocus
+                onClick={() => {
+                  dispatch({ type: 'championship/end', id: c.id })
+                  setConfirm(null)
+                }}
+              >
+                Encerrar torneio
+              </button>
+            </>
+          }
+        >
+          {c.name} estava previsto para {c.totalRounds} {c.totalRounds === 1 ? 'rodada' : 'rodadas'}. Encerre o torneio para a TV mostrar que acabou,
+          ou solte a rodada {c.round + 1} se ainda houver jogo.
+        </Dialog>
       )}
     </div>
   )
