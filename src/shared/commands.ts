@@ -12,6 +12,7 @@ import {
   tickTimer,
   toggleTimer
 } from './timer'
+import { localTime } from './local-time'
 import { tickState } from './tick'
 
 /** How long a print stays on the TV before the full timer comes back. */
@@ -250,6 +251,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         ended: false
       }))
     case 'timer/toggle':
+      // A calendar tournament does not start while its check-in is open.
+      if (startLockedUntil(state, cmd.id, now) !== null) return state
       return mapChampionship(state, cmd.id, (c) => ({ ...c, timer: toggleTimer(c.timer, now), pausedByPauseAll: false }))
     case 'timer/add':
       return mapChampionship(state, cmd.id, (c) => {
@@ -417,4 +420,22 @@ export function sanitizeEvent(e: Partial<EventInput>): EventInput | null {
 /** The links (`<event id>@<date>` → championship) without those of an event that `drop` picks. */
 function withoutLinks(links: Record<string, string>, eventId: string, drop: (championshipId: string) => boolean): Record<string, string> {
   return Object.fromEntries(Object.entries(links).filter(([key, id]) => !(key.startsWith(`${eventId}@`) && drop(id))))
+}
+
+/**
+ * Until when a calendar championship may not start: its check-in is open until the start time.
+ * Null when it may start (made by hand, already started, or the start time has come).
+ */
+export function startLockedUntil(state: AppState, championshipId: string, now: number): number | null {
+  const c = state.championships.find((x) => x.id === championshipId)
+  if (!c || c.startedAt !== null || c.timer.status === 'running') return null
+  for (const [key, linked] of Object.entries(state.scheduleLinks)) {
+    if (linked !== championshipId) continue
+    const at = key.lastIndexOf('@')
+    const event = state.schedule.find((e) => e.id === key.slice(0, at))
+    if (!event) continue
+    const startAt = localTime(key.slice(at + 1), event.startTime)
+    if (now < startAt) return startAt
+  }
+  return null
 }

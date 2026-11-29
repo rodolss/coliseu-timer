@@ -1,3 +1,4 @@
+import { startLockedUntil } from '@shared/commands'
 import { forecastEnd } from '@shared/history'
 import type { AppState } from '@shared/model'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
@@ -41,6 +42,7 @@ export function ChampionshipList({ state, now, onCreate, onEdit, alarms }: Props
             onEdit={() => onEdit(c.id)}
             alarm={alarms?.get(`${c.id}:final`) ?? alarms?.get(`${c.id}:timeUp`) ?? null}
             forecast={forecastEnd(c, state, now)}
+            startLockedUntil={startLockedUntil(state, c.id, now)}
           />
         ))}
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { applyCommand } from './commands'
+import { applyCommand, championshipInputFromPreset, startLockedUntil } from './commands'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
 import { boardEntries, countdownLabel, openCheckins, parsePrice, priceLabel, pruneSchedule, type EventInput } from './schedule'
@@ -183,4 +183,23 @@ test('entry fees read like money', () => {
   expect(parsePrice('R$ 1.250,00')).toBe(125000)
   expect(parsePrice('')).toBeNull()
   expect(parsePrice('abc')).toBeNull()
+})
+
+describe('no start while check-in is open', () => {
+  test('a calendar championship cannot start before the start time; then it can', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 30), newId)
+    const id = s.championships[0]!.id
+    expect(startLockedUntil(s, id, at(27, 18, 45))).toBe(at(27, 19))
+    s = applyCommand(s, { type: 'timer/toggle', id }, at(27, 18, 45), newId)
+    expect(s.championships[0]!.timer.status).toBe('ready')
+    expect(startLockedUntil(s, id, at(27, 19))).toBeNull()
+    s = applyCommand(s, { type: 'timer/toggle', id }, at(27, 19), newId)
+    expect(s.championships[0]!.timer.status).toBe('running')
+  })
+
+  test('championships made by hand are never locked', () => {
+    let s = withEvent()
+    s = applyCommand(s, { type: 'championship/create', input: { ...championshipInputFromPreset(s.presets[0]!), name: 'Avulso' } }, at(27, 18, 40), newId)
+    expect(startLockedUntil(s, s.championships[0]!.id, at(27, 18, 41))).toBeNull()
+  })
 })

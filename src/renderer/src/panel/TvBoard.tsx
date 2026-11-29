@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { startLockedUntil } from '@shared/commands'
 import { assignDisplays, type DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
 import { dispatch } from '../api'
@@ -192,6 +193,7 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
                 testMode={testMode}
                 onSettings={() => onTvSettings(tv.id)}
                 onTitlePointerDown={(e) => startDrag(tv.id, e)}
+                startLockedUntil={(id) => startLockedUntil(state, id, now)}
               />
             </div>
           ))}

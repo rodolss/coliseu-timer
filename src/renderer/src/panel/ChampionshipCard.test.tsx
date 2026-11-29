@@ -271,3 +271,22 @@ describe('forecast of the end', () => {
     expect(screen.getByTestId('forecast')).toHaveTextContent('média de 1 torneio do jogo')
   })
 })
+
+describe('check-in open', () => {
+  test('the start button is locked until the start time, with a countdown', () => {
+    const c = makeChampionship({ name: 'Commander' })
+    const until = NOW + (5 * 60 + 12) * 1000
+    render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} startLockedUntil={until} />)
+    const start = screen.getByRole('button', { name: /Check-in aberto/ })
+    expect(start).toBeDisabled()
+    expect(start).toHaveTextContent(`Check-in até ${new Date(until).toTimeString().slice(0, 5)}`)
+    expect(start).toHaveTextContent('libera em 05:12')
+    fireEvent.click(start)
+    expect(dispatch).not.toHaveBeenCalledWith({ type: 'timer/toggle', id: c.id })
+  })
+
+  test('not locked: the usual start button', () => {
+    renderCard(makeChampionship())
+    expect(screen.getByRole('button', { name: 'Iniciar' })).toBeEnabled()
+  })
+})

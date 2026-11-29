@@ -43,6 +43,8 @@ interface Props {
   onSettings?: () => void
   /** A press on the title, where dragging the card to another place starts. */
   onTitlePointerDown?: (e: ReactPointerEvent) => void
+  /** Until when a championship may not start (its calendar check-in is open), if locked. */
+  startLockedUntil?: (championshipId: string) => number | null
 }
 
 function displayStatus(display: DisplayInfo | null | undefined, testMode: boolean): { text: string; warn: boolean } {
@@ -54,7 +56,7 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
   return display.taskbar ? { text: `${name} · barra do Windows visível`, warn: true } : { text: name, warn: false }
 }
 
-export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onTitlePointerDown }: Props) {
+export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onTitlePointerDown, startLockedUntil }: Props) {
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
@@ -131,7 +133,7 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
           className="mini-grid"
           items={shown.map(({ slot, championship }) => ({ key: championship.id, value: { slot, championship } }))}
           render={({ slot, championship }) => (
-            <MiniSlot tvId={tv.id} index={slot} championship={championship} onThisTv={onThisTv} now={now} />
+            <MiniSlot tvId={tv.id} index={slot} championship={championship} onThisTv={onThisTv} now={now} lockedUntil={startLockedUntil?.(championship.id) ?? null} />
           )}
         />
         {shown.length === 0 && <div className="mini-screen__rest">Tela de descanso</div>}
@@ -194,10 +196,11 @@ interface SlotProps {
   /** Championships already on this TV. */
   onThisTv: Set<string>
   now: number
+  lockedUntil: number | null
 }
 
 /** One championship in the TV preview: drop another one on it to replace it, × to take it off. */
-function MiniSlot({ tvId, index, championship: c, onThisTv, now }: SlotProps) {
+function MiniSlot({ tvId, index, championship: c, onThisTv, now, lockedUntil }: SlotProps) {
   const [over, setOver] = useState(false)
   const assign = (championshipId: string | null) => dispatch({ type: 'tv/assignSlot', tvId, slot: index, championshipId })
   return (
@@ -219,7 +222,7 @@ function MiniSlot({ tvId, index, championship: c, onThisTv, now }: SlotProps) {
       <div className="mini-slot__face">
         <TimerFace championship={c} now={now} size="mini" />
       </div>
-      <TimerControls championship={c} compact />
+      <TimerControls championship={c} compact now={now} lockedUntil={lockedUntil} />
     </div>
   )
 }

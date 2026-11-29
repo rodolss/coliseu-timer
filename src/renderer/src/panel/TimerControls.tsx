@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatClock, formatTime } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
@@ -8,6 +9,9 @@ import { NextIcon, PauseIcon, PlayIcon } from '../components/icons'
 interface Props {
   championship: Championship
   compact?: boolean
+  now?: number
+  /** A calendar tournament in check-in: it may not start before this time. */
+  lockedUntil?: number | null
 }
 
 const ADD_STEPS: [string, number][] = [
@@ -16,7 +20,7 @@ const ADD_STEPS: [string, number][] = [
   ['+5min', 300000]
 ]
 
-export function TimerControls({ championship: c, compact = false }: Props) {
+export function TimerControls({ championship: c, compact = false, now = Date.now(), lockedUntil = null }: Props) {
   const [confirm, setConfirm] = useState<'reset' | 'next' | 'last' | null>(null)
   const running = c.timer.status === 'running'
   const alarming = c.timer.status === 'finished' && !c.timer.acknowledged
@@ -37,8 +41,9 @@ export function TimerControls({ championship: c, compact = false }: Props) {
         <button
           type="button"
           className="btn btn--sm btn--primary"
-          aria-label={`${running ? 'Pausar' : 'Iniciar'} ${c.name}`}
-          title={running ? 'Pausar' : 'Iniciar'}
+          aria-label={lockedUntil !== null ? `Check-in aberto: ${c.name} libera às ${formatClock(lockedUntil)}` : `${running ? 'Pausar' : 'Iniciar'} ${c.name}`}
+          title={lockedUntil !== null ? `Check-in aberto: libera às ${formatClock(lockedUntil)}` : running ? 'Pausar' : 'Iniciar'}
+          disabled={lockedUntil !== null}
           onClick={toggle}
         >
           {running ? <PauseIcon /> : <PlayIcon />}
@@ -61,10 +66,18 @@ export function TimerControls({ championship: c, compact = false }: Props) {
 
   return (
     <div className="timer-controls">
-      <button type="button" className="btn btn--primary timer-controls__main" onClick={toggle}>
-        {running ? <PauseIcon /> : <PlayIcon />}
-        {running ? 'Pausar' : 'Iniciar'}
-      </button>
+      {lockedUntil !== null ? (
+        // Check-in is open: the tournament starts only at its start time.
+        <button type="button" className="btn timer-controls__main timer-controls__locked" disabled aria-label={`Check-in aberto: libera às ${formatClock(lockedUntil)}`}>
+          <span>Check-in até {formatClock(lockedUntil)}</span>
+          <small>libera em {formatTime(lockedUntil - now)}</small>
+        </button>
+      ) : (
+        <button type="button" className="btn btn--primary timer-controls__main" onClick={toggle}>
+          {running ? <PauseIcon /> : <PlayIcon />}
+          {running ? 'Pausar' : 'Iniciar'}
+        </button>
+      )}
       {ADD_STEPS.map(([label, ms]) => (
         <button key={label} type="button" className="btn" onClick={() => dispatch({ type: 'timer/add', id: c.id, ms })}>
           {label}

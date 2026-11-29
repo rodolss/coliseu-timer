@@ -21,9 +21,11 @@ interface Props {
   alarm?: AlarmProgress | null
   /** When the tournament should end, if it is still on. */
   forecast?: Forecast | null
+  /** A calendar tournament in check-in: it may not start before this time. */
+  startLockedUntil?: number | null
 }
 
-export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null, forecast = null }: Props) {
+export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null, forecast = null, startLockedUntil = null }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -110,7 +112,7 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
       ) : (
         <>
           <TimerFace championship={c} now={now} size="card" />
-          <TimerControls championship={c} />
+          <TimerControls championship={c} now={now} lockedUntil={startLockedUntil} />
           {forecast && (
             <p className="champ-card__forecast" data-testid="forecast">
               Término previsto ~{formatClock(forecast.at)} · {basisLabel(forecast)}
