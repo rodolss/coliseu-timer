@@ -65,3 +65,41 @@ describe('CalendarDialog', () => {
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/update', id: 'e2', patch: expect.objectContaining({ startTime: '11:00', name: 'Pré-release' }) })
   })
 })
+
+describe('entry fee field', () => {
+  const field = () => screen.getByLabelText('Inscrição (R$)') as HTMLInputElement
+  const type = (value: string) => fireEvent.change(field(), { target: { value } })
+  beforeEach(() => {
+    render(<CalendarDialog state={state} now={NOW} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: '+ Novo torneio no calendário' }))
+  })
+
+  test('takes only a money value: digits, one comma, two decimals', () => {
+    type('30')
+    expect(field().value).toBe('30')
+    type('30a')
+    expect(field().value).toBe('30')
+    type('30,5')
+    expect(field().value).toBe('30,5')
+    type('30,555')
+    expect(field().value).toBe('30,5')
+    type('30,5,')
+    expect(field().value).toBe('30,5')
+    type('123456')
+    expect(field().value).toBe('30,5')
+  })
+
+  test('a dot is taken as the comma', () => {
+    type('12.5')
+    expect(field().value).toBe('12,5')
+  })
+
+  test('leaving the field completes the cents', () => {
+    type('30')
+    fireEvent.blur(field())
+    expect(field().value).toBe('30,00')
+    type('15,5')
+    fireEvent.blur(field())
+    expect(field().value).toBe('15,50')
+  })
+})

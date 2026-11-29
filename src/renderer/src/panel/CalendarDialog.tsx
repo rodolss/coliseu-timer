@@ -20,6 +20,12 @@ const shortDate = (date: string) => {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
+/** A money value as it is typed: up to 5 digits, then a comma and up to 2 decimals. */
+const MONEY = /^\d{0,5}(,\d{0,2})?$/
+
+/** Cents as the field shows them: 30,00 (no thousands dots, so it still matches MONEY). */
+const centsText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
+
 type Editing = { kind: 'new' } | { kind: 'edit'; event: ScheduledEvent } | null
 
 /**
@@ -114,9 +120,17 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
   )
   const [error, setError] = useState('')
   // The fee as typed (30, 30,00); turned into cents when saved.
-  const [price, setPrice] = useState(() =>
-    input.priceCents === null ? '' : (input.priceCents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  )
+  const [price, setPrice] = useState(() => (input.priceCents === null ? '' : centsText(input.priceCents)))
+  // Typing keeps only a money value (a dot counts as the comma); anything else is ignored.
+  const typePrice = (text: string) => {
+    const value = text.replace(/\./g, ',')
+    if (MONEY.test(value)) setPrice(value)
+  }
+  // Leaving the field completes the cents: 30 → 30,00, 15,5 → 15,50.
+  const completePrice = () => {
+    const cents = parsePrice(price)
+    if (cents !== null) setPrice(centsText(cents))
+  }
   const set = (patch: Partial<EventInput>) => setInput((i) => ({ ...i, ...patch }))
   const preset = state.presets.find((p) => p.id === input.presetId)
   const game = preset ? gameOf(preset) : null
@@ -187,7 +201,20 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
         <div className="form-row">
           <label className="field calendar-form__price">
             Inscrição (R$)
-            <input className="input" inputMode="decimal" value={price} placeholder="Ex.: 30,00 (0 = gratuita)" onChange={(e) => setPrice(e.target.value)} />
+            <span className="money-input">
+              <span className="money-input__prefix" aria-hidden="true">
+                R$
+              </span>
+              <input
+                className="input"
+                aria-label="Inscrição (R$)"
+                inputMode="decimal"
+                value={price}
+                placeholder="30,00 (0 = gratuita)"
+                onChange={(e) => typePrice(e.target.value)}
+                onBlur={completePrice}
+              />
+            </span>
           </label>
           <label className="field form-row__grow">
             Observação na TV

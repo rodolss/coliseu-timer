@@ -1432,3 +1432,24 @@
 .calendar-form__price {
   max-width: 13rem;
 }
+
+/* A money field with a fixed R$ in front. */
+.money-input {
+  position: relative;
+  display: block;
+}
+
+.money-input__prefix {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  color: var(--steel);
+  font-weight: 700;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.money-input .input {
+  width: 100%;
+  padding-left: 2.4rem;
+}
