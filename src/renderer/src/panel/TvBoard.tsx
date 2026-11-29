@@ -16,8 +16,8 @@ interface Props {
 /** Pixels the pointer must move before a press on a title becomes a drag (so a click stays a click). */
 const DRAG_THRESHOLD = 6
 const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)'
-const SHIFT_MS = 420
-const SETTLE_MS = 360
+const SHIFT_MS = 1680
+const SETTLE_MS = 1440
 
 interface Drag {
   id: string
