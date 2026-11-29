@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { toDisplayRef, tvsToAdd, unassignedSecondaryDisplays } from '@shared/displays'
 import type { AllTvsPatch } from '@shared/commands'
 import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
@@ -23,16 +22,6 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   const audio = common(tvs.map((tv) => tv.audioDeviceId))
   const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
 
-  const addTv = () => {
-    const forgotten = tvsToAdd(tvs, displays ?? [], [])[0]
-    const free = unassignedSecondaryDisplays(tvs, displays ?? [])[0]
-    dispatch({
-      type: 'tv/create',
-      name: forgotten?.name ?? `TV ${tvs.length + 1}`,
-      display: forgotten?.display ?? (free ? toDisplayRef(free) : null)
-    })
-  }
-
   return (
     <Dialog
       title="Configurações"
@@ -51,9 +40,6 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
           <button type="button" className="btn btn--sm" onClick={() => api().identifyDisplays()}>
             Identificar telas
           </button>
-          <button type="button" className="btn btn--sm" onClick={addTv}>
-            + Adicionar TV
-          </button>
         </div>
         <p className="field-hint">
           Cada tela ligada ao computador aparece sozinha como uma TV no painel. Para ajustar uma TV só, use a engrenagem no card dela.
@@ -66,7 +52,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
           </p>
         )}
         {tvs.length === 0 ? (
-          <p className="empty-hint__text">Nenhuma TV. Ligue uma tela ao computador ou clique em “+ Adicionar TV”.</p>
+          <p className="empty-hint__text">Nenhuma TV. Ligue uma tela ao computador: ela aparece sozinha.</p>
         ) : (
           <div className="settings-all">
             <label className="field">

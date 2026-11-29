@@ -73,7 +73,7 @@ function start(): void {
   const addMissingTvs = (): void => {
     if (!windows) return
     const state = store.getState()
-    for (const tv of tvsToAdd(state.tvs, windows.listDisplays(), state.settings.ignoredDisplayIds)) {
+    for (const tv of tvsToAdd(state.tvs, windows.listDisplays(), [])) {
       store.dispatch({ type: 'tv/create', name: tv.name, display: tv.display })
     }
   }

@@ -1013,3 +1013,13 @@
 .format-picker__delete {
   justify-self: start;
 }
+
+.tv-board__unplugged {
+  margin: 1rem 0 0;
+  color: var(--steel);
+  font-size: 0.78rem;
+}
+
+.tv-board__unplugged .link-danger {
+  margin-right: 0.6rem;
+}

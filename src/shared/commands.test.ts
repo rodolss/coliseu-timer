@@ -301,19 +301,6 @@ test('a TV picture can be rotated', () => {
 })
 
 describe('screens and all-TV changes', () => {
-  const display = { id: 7, label: 'SAMSUNG', width: 1920, height: 1080 }
-
-  test('removing a TV remembers its screen so it is not added back', () => {
-    let s = run(base, [{ type: 'tv/create', name: 'TV 1', display }])
-    s = run(s, [{ type: 'tv/remove', id: s.tvs[0]!.id }])
-    expect(s.settings.ignoredDisplayIds).toEqual([7])
-  })
-
-  test('creating a TV on a screen brings that screen back', () => {
-    let s = run(base, [{ type: 'tv/create', name: 'TV 1', display }])
-    s = run(s, [{ type: 'tv/remove', id: s.tvs[0]!.id }, { type: 'tv/create', name: 'TV 1', display }])
-    expect(s.settings.ignoredDisplayIds).toEqual([])
-  })
 
   test('one change applies to every TV', () => {
     let s = run(base, [
@@ -420,4 +407,11 @@ describe('print for 7 minutes', () => {
     expect(later.championships[0]!.snapshot).toBeNull()
     expect(later.championships[0]!.snapshotUntil).toBeNull()
   })
+})
+
+test('forgetting a TV does not stop its screen from becoming a TV again when connected', () => {
+  let s2 = run(base, [{ type: 'tv/create', name: 'TV 1', display: { id: 7, label: 'SAMSUNG', width: 1920, height: 1080 } }])
+  s2 = run(s2, [{ type: 'tv/remove', id: s2.tvs[0]!.id }])
+  expect(s2.tvs).toEqual([])
+  expect(s2.settings.ignoredDisplayIds).toEqual([])
 })

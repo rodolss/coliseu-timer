@@ -96,3 +96,13 @@ test('the dialog is titled with the TV name and closes from its button', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
   expect(onClose).toHaveBeenCalled()
 })
+
+test('a TV whose screen is connected cannot be removed (it is that screen)', async () => {
+  const connected = makeTv({ name: 'TV Entrada', display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 } })
+  const s2 = makeState({ tvs: [connected] })
+  const f2 = installFakeApi(s2)
+  f2.api.listDisplays = vi.fn(() => Promise.resolve([notebook, samsung]))
+  render(<TvSettingsDialog tvId={connected.id} state={s2} onClose={vi.fn()} />)
+  await within(screen.getByLabelText('Tela da TV')).findByRole('option', { name: /SAMSUNG/ })
+  expect(screen.queryByRole('button', { name: 'Remover TV Entrada' })).not.toBeInTheDocument()
+})

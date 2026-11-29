@@ -260,17 +260,10 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'tv/update':
       return mapTv(state, cmd.id, (tv) => ({ ...tv, ...cmd.patch }))
-    case 'tv/remove': {
-      const removed = state.tvs.find((t) => t.id === cmd.id)
-      if (!removed) return state
-      // Remember the screen, so the automatic 'one TV per screen' does not bring it back.
-      const ignored = state.settings.ignoredDisplayIds
-      const settings =
-        removed.display && !ignored.includes(removed.display.id)
-          ? { ...state.settings, ignoredDisplayIds: [...ignored, removed.display.id] }
-          : state.settings
-      return { ...state, tvs: state.tvs.filter((t) => t.id !== cmd.id), settings }
-    }
+    case 'tv/remove':
+      // Only TVs without a connected screen are forgotten (the panel offers nothing else); if that
+      // screen is connected again it simply becomes a TV again.
+      return state.tvs.some((t) => t.id === cmd.id) ? { ...state, tvs: state.tvs.filter((t) => t.id !== cmd.id) } : state
     case 'tvs/updateAll':
       return state.tvs.length ? { ...state, tvs: state.tvs.map((tv) => ({ ...tv, ...cmd.patch })) } : state
     case 'tv/setLayout':

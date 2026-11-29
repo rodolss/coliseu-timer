@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
@@ -25,16 +25,9 @@ beforeEach(() => {
 
 
 describe('SettingsDialog', () => {
-  test('Adicionar TV creates a TV on the first free screen', async () => {
+  test('TVs are not added by hand: every connected screen shows up on its own', () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
-    await waitFor(() => expect(fake.api.listDisplays).toHaveBeenCalled())
-    await act(async () => {})
-    fireEvent.click(screen.getByRole('button', { name: '+ Adicionar TV' }))
-    expect(fake.dispatch).toHaveBeenCalledWith({
-      type: 'tv/create',
-      name: 'TV 1',
-      display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 }
-    })
+    expect(screen.queryByRole('button', { name: '+ Adicionar TV' })).not.toBeInTheDocument()
   })
 
   test('start with Windows and test mode', () => {
