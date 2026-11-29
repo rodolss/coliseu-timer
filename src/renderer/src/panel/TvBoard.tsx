@@ -17,8 +17,8 @@ interface Props {
 const DRAG_THRESHOLD = 6
 // Ease-in-out: the motion is spread over the whole duration, so the slide reads as slow and smooth.
 const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
-const SHIFT_MS = 1680
-const SETTLE_MS = 1440
+const SHIFT_MS = 840
+const SETTLE_MS = 720
 
 interface Drag {
   id: string

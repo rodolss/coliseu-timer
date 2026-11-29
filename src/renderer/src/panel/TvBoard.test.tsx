@@ -117,7 +117,7 @@ test('while dragging, the card that makes room glides from its old place (it doe
     const moved = document.querySelector<HTMLElement>(`[data-tv-id="${connected.id}"]`)!
     // It now sits in the second place and slides there from the first one, slowly.
     expect(slotOf(moved)).toBe(1)
-    expect(moved.style.transition).toContain('1680ms')
+    expect(moved.style.transition).toContain('840ms')
   } finally {
     if (offsetLeft) Object.defineProperty(HTMLElement.prototype, 'offsetLeft', offsetLeft)
   }
