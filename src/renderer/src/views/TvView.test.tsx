@@ -181,3 +181,20 @@ describe('calendar slides on a TV without timers', () => {
     expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
   })
 })
+
+test('the next 30 days are grouped by day, each day as a heading above its tournaments', () => {
+  const s = makeState()
+  const magic = s.presets.find((p) => p.name === 'MAGIC')!
+  const noon = new Date(2026, 10, 28, 12, 0).getTime()
+  const now = noon - (noon % 30_000) // nothing today: slides are [next 30 days, Coliseu]; this is the first
+  const ev = (id: string, name: string, date: string, startTime: string) => ({ id, presetId: magic.id, name, date, startTime, checkinMinutes: 30, note: '', weekly: false, until: null })
+  const state = { ...s, schedule: [ev('a', 'Commander', '2026-11-29', '19:00'), ev('b', 'Modern', '2026-11-29', '15:00'), ev('c', 'Draft', '2026-12-02', '20:00')] }
+  render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={now} state={state} />)
+  const days = screen.getAllByTestId('board-day').map((d) => d.textContent)
+  expect(days).toEqual(['AMANHÃ · DOMINGO 29/11', 'QUARTA 02/12'])
+  const items = [...document.querySelectorAll('[data-testid=board-day], [data-testid=board-row]')].map((el) => el.textContent)
+  expect(items[1]).toContain('15:00')
+  expect(items[1]).toContain('Modern')
+  expect(items[2]).toContain('Commander')
+  expect(items[3]).toContain('QUARTA')
+})

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatClock } from '@shared/format'
 import type { AppState, Tv } from '@shared/model'
 import { boardEntries, countdownLabel, localDate, type BoardEntry } from '@shared/schedule'
@@ -6,10 +6,19 @@ import { imageSrc, LOGO_SRC } from '../media'
 
 /** How long each slide stays (ms). Every TV shows the same slide at the same time. */
 export const SLIDE_MS = 15_000
-const TODAY_ROWS = 7
-const UPCOMING_ROWS = 8
+/** At most this many tournaments per slide; the board then keeps only those that fit whole. */
+const MAX_ROWS = 10
 
-const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
+const WEEKDAYS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO']
+
+/** A day heading: AMANHÃ · TERÇA 01/12, or SÁBADO 06/12. */
+function dayLabel(ms: number, now: number): string {
+  const d = new Date(ms)
+  const date = `${WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+  const tomorrow = new Date(now)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  return localDate(ms) === localDate(tomorrow.getTime()) ? `AMANHÃ · ${date}` : date
+}
 
 function statusOf(entry: BoardEntry, now: number): { text: string; tone: string } {
   if (entry.status === 'running') return { text: 'EM ANDAMENTO', tone: 'running' }
@@ -17,7 +26,20 @@ function statusOf(entry: BoardEntry, now: number): { text: string; tone: string 
   return { text: `CHECK-IN EM ${countdownLabel(entry.checkinAt - now)}`, tone: 'scheduled' }
 }
 
-function Board({ title, entries, state, now, withDate }: { title: string; entries: BoardEntry[]; state: AppState; now: number; withDate: boolean }) {
+function Board({ title, entries: all, state, now, withDate }: { title: string; entries: BoardEntry[]; state: AppState; now: number; withDate: boolean }) {
+  // Shows only the tournaments that fit whole: the last ones are dropped, before the slide is
+  // painted, until the last line ends inside the screen (any TV size, standing or lying).
+  const list = useRef<HTMLOListElement>(null)
+  const keys = all.map((e) => e.key).join('|')
+  const [fit, setFit] = useState({ keys, count: all.length })
+  if (fit.keys !== keys) setFit({ keys, count: all.length })
+  const entries = all.slice(0, fit.keys === keys ? fit.count : all.length)
+  useLayoutEffect(() => {
+    const ol = list.current
+    const last = ol?.lastElementChild as HTMLElement | null | undefined
+    if (!ol || !last || entries.length <= 1) return
+    if (last.offsetTop + last.offsetHeight > ol.clientHeight + 1) setFit((f) => ({ ...f, count: Math.max(1, f.count - 1) }))
+  })
   return (
     <main className="tv tv--board" data-testid="tv-board">
       <header className="board__head">
@@ -29,17 +51,23 @@ function Board({ title, entries, state, now, withDate }: { title: string; entrie
         <time className="board__clock">{formatClock(now)}</time>
       </header>
       <div className="board__cols" aria-hidden="true">
-        <span>{withDate ? 'Data' : 'Horário'}</span>
+        <span>Horário</span>
         <span />
         <span>Torneio</span>
         <span>Status</span>
       </div>
-      <ol className="board__rows">
-        {entries.map((entry, i) => {
+      <ol className="board__rows" ref={list}>
+        {entries.flatMap((entry, i) => {
           const preset = state.presets.find((p) => p.id === entry.event.presetId)
-          const start = new Date(entry.startAt)
           const status = statusOf(entry, now)
-          return (
+          // Grouped by day: a heading each time the day changes, its tournaments below it.
+          const newDay = withDate && (i === 0 || localDate(entries[i - 1]!.startAt) !== localDate(entry.startAt))
+          const heading = newDay ? [
+            <li key={`day-${localDate(entry.startAt)}`} className="board__day" data-testid="board-day" style={{ '--i': i } as CSSProperties}>
+              {dayLabel(entry.startAt, now)}
+            </li>
+          ] : []
+          return [...heading, (
             <li
               key={entry.key}
               className="board__row"
@@ -48,11 +76,6 @@ function Board({ title, entries, state, now, withDate }: { title: string; entrie
               style={{ '--c': preset?.color ?? '#e10600', '--i': i } as CSSProperties}
             >
               <span className="board__when">
-                {withDate && (
-                  <span className="board__date">
-                    {WEEKDAYS[start.getDay()]} {String(start.getDate()).padStart(2, '0')}/{String(start.getMonth() + 1).padStart(2, '0')}
-                  </span>
-                )}
                 <span className="board__time">{formatClock(entry.startAt)}</span>
               </span>
               <span className="board__game">{preset?.image && <img src={imageSrc(preset.image)} alt="" />}</span>
@@ -62,7 +85,7 @@ function Board({ title, entries, state, now, withDate }: { title: string; entrie
               </span>
               <span className="board__status">{status.text}</span>
             </li>
-          )
+          )]
         })}
       </ol>
     </main>
@@ -88,8 +111,8 @@ export function CalendarSlides({ tv, state, now }: { tv: Tv; state: AppState; no
   const entries = boardEntries(state, now)
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
-  const todays = entries.filter(isToday).slice(0, TODAY_ROWS)
-  const upcoming = entries.filter((e) => !isToday(e)).slice(0, UPCOMING_ROWS)
+  const todays = entries.filter(isToday).slice(0, MAX_ROWS)
+  const upcoming = entries.filter((e) => !isToday(e)).slice(0, MAX_ROWS)
   const slides: { key: string; render: () => ReactNode }[] = []
   if (todays.length) slides.push({ key: 'today', render: () => <Board title="HOJE" entries={todays} state={state} now={now} withDate={false} /> })
   if (upcoming.length) {
