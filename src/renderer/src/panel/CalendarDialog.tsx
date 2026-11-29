@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { EventInput } from '@shared/commands'
 import { gameOf } from '@shared/game-formats'
 import type { AppState, ScheduledEvent } from '@shared/model'
-import { localDate, nextDate, priceLabel } from '@shared/schedule'
+import { eventDates, localDate, localTime, priceLabel } from '@shared/schedule'
 import { dispatch } from '../api'
-import { Dialog } from '../components/Dialog'
-import { PencilIcon, TrashIcon } from '../components/icons'
+import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { imageSrc } from '../media'
 import { FormatPicker } from './FormatPicker'
 
+const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+const WEEKDAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+const CHECKIN_CHOICES = [15, 30, 45, 60]
 
 const dayOf = (date: string) => {
   const [y, m, d] = date.split('-').map(Number)
@@ -19,6 +21,8 @@ const shortDate = (date: string) => {
   const d = dayOf(date)
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 }
+/** sexta, 04/12 */
+const dayName = (date: string) => `${WEEKDAYS[dayOf(date).getDay()]}, ${shortDate(date)}`
 
 /** Most digits the fee takes (99.999,99). */
 const MAX_DIGITS = 7
@@ -28,7 +32,7 @@ const centsText = (cents: number) => (cents / 100).toLocaleString('pt-BR', { min
 
 /**
  * Bank-app typing: only the digits count, read as cents, so each new digit comes in from the
- * right (3 → 0,03, 30 → 0,30, 3000 → 30,00) and erasing drops the last one. No digits = no fee;
+ * right (3 → 0,03, 30 → 0,30, 3000 → 30,00) and erasing drops the last one. No digits = free;
  * more digits than fit = the keystroke is ignored.
  */
 function centsFromTyping(text: string): { cents: number | null } | null {
@@ -37,107 +41,152 @@ function centsFromTyping(text: string): { cents: number | null } | null {
   return { cents: digits ? Number(digits) : null }
 }
 
-type Editing = { kind: 'new' } | { kind: 'edit'; event: ScheduledEvent } | null
+type Editing = { kind: 'new'; date: string } | { kind: 'edit'; event: ScheduledEvent } | null
+
+/** The weeks shown for a month: Sunday to Saturday, from the week of the 1st to the week of the last day. */
+function monthWeeks(year: number, month: number): string[][] {
+  const first = new Date(year, month, 1)
+  const start = new Date(year, month, 1 - first.getDay(), 12)
+  const last = new Date(year, month + 1, 0)
+  const weeks: string[][] = []
+  const cursor = new Date(start)
+  while (cursor <= last || weeks.length === 0 || weeks[weeks.length - 1]!.length < 7) {
+    if (weeks.length === 0 || weeks[weeks.length - 1]!.length === 7) {
+      if (cursor > last) break
+      weeks.push([])
+    }
+    weeks[weeks.length - 1]!.push(localDate(cursor.getTime()))
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return weeks
+}
 
 /**
- * The store's calendar. Each tournament on it shows on idle TVs (airport board), and its
- * championship appears in the list by itself when check-in opens.
+ * The store's calendar, as a month: tournaments sit on their days (weekly ones on every week).
+ * Click a day to schedule one there, click a tournament to change it. Each one shows on idle TVs
+ * (airport board), and its championship appears in the list by itself when check-in opens.
  */
 export function CalendarDialog({ state, now, onClose }: { state: AppState; now: number; onClose: () => void }) {
+  const today = localDate(now)
+  const [month, setMonth] = useState(() => ({ year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() }))
   const [editing, setEditing] = useState<Editing>(null)
 
-  if (editing) {
-    return <EventForm state={state} now={now} editing={editing} onDone={() => setEditing(null)} />
-  }
+  if (editing) return <EventForm state={state} editing={editing} onDone={() => setEditing(null)} />
 
-  const rows = state.schedule
-    .map((event) => ({ event, next: nextDate(event, now) }))
-    // Next date first; one happening now (no date ahead) goes last. Events that are over are deleted.
-    .sort((a, b) => (a.next && b.next ? a.next.localeCompare(b.next) || a.event.startTime.localeCompare(b.event.startTime) : a.next ? -1 : b.next ? 1 : 0))
+  const weeks = monthWeeks(month.year, month.month)
+  const from = localTime(weeks[0]![0]!)
+  const to = localTime(weeks[weeks.length - 1]![6]!, '23:59')
+  // What happens on each day of the grid, by start time.
+  const byDay = new Map<string, ScheduledEvent[]>()
+  for (const e of state.schedule) {
+    for (const date of eventDates(e, from, to)) byDay.set(date, [...(byDay.get(date) ?? []), e])
+  }
+  for (const list of byDay.values()) list.sort((a, b) => a.startTime.localeCompare(b.startTime))
+  const shift = (by: number) => setMonth(({ year, month: m }) => ({ year: new Date(year, m + by, 1).getFullYear(), month: new Date(year, m + by, 1).getMonth() }))
+  const thisMonth = month.year === dayOf(today).getFullYear() && month.month === dayOf(today).getMonth()
 
   return (
     <Dialog
       title="Calendário de torneios"
       kicker="Aparece nas TVs sem timer"
       onClose={onClose}
-      wide
+      xl
       actions={
-        <>
-          <button type="button" className="btn" onClick={() => setEditing({ kind: 'new' })}>
-            + Novo torneio no calendário
-          </button>
-          <button type="button" className="btn btn--primary" onClick={onClose}>
-            Fechar
-          </button>
-        </>
+        <button type="button" className="btn btn--primary" onClick={onClose}>
+          Fechar
+        </button>
       }
     >
-      <p className="field-hint">
-        As TVs sem timer alternam entre os torneios de hoje, os dos próximos 30 dias e a tela do Coliseu. Quando o check-in abre, o
-        campeonato aparece sozinho na lista de campeonatos, já configurado.
-      </p>
-      {rows.length === 0 ? (
-        <p className="empty-hint__text">Nenhum torneio no calendário ainda.</p>
-      ) : (
-        <ul className="calendar">
-          {rows.map(({ event, next }) => {
-            const preset = state.presets.find((p) => p.id === event.presetId)
+      <div className="cal">
+        <header className="cal__head">
+          <button type="button" className="btn btn--ghost btn--icon" aria-label="Mês anterior" onClick={() => shift(-1)}>
+            ‹
+          </button>
+          <h3 className="cal__month" data-testid="calendar-month">
+            {MONTHS[month.month]} {month.year}
+          </h3>
+          <button type="button" className="btn btn--ghost btn--icon" aria-label="Próximo mês" onClick={() => shift(1)}>
+            ›
+          </button>
+          <button type="button" className="btn btn--sm" disabled={thisMonth} onClick={() => setMonth({ year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() })}>
+            Hoje
+          </button>
+          <span className="cal__hint">Clique num dia para agendar · num torneio para editar</span>
+        </header>
+
+        <div className="cal__grid" role="grid">
+          {WEEKDAYS_SHORT.map((d) => (
+            <span key={d} className="cal__weekday" data-testid="weekday">
+              {d}
+            </span>
+          ))}
+          {weeks.flat().map((date) => {
+            const inMonth = dayOf(date).getMonth() === month.month
+            const past = date < today
+            const events = byDay.get(date) ?? []
             return (
-              <li key={event.id} className={`calendar__row${next ? '' : ' calendar__row--now'}`} data-testid="calendar-row">
-                <span className="calendar__when">
-                  {next ? (
-                    <>
-                      <strong>{shortDate(next)}</strong> {WEEKDAYS[dayOf(next).getDay()]} · {event.startTime}
-                    </>
-                  ) : (
-                    'Acontecendo agora'
-                  )}
-                </span>
-                <span className="calendar__game">{preset?.image && <img src={imageSrc(preset.image)} alt="" />}</span>
-                <span className="calendar__name">
-                  <strong data-testid="calendar-name">{event.name}</strong>
-                  <small>
-                    {event.weekly ? `Toda ${WEEKDAYS[dayOf(event.date).getDay()]}${event.until ? ` até ${shortDate(event.until)}` : ''}` : 'Uma vez'}
-                    {' · '}check-in {event.checkinMinutes} min antes{` · ${priceLabel(event.priceCents).toLowerCase().replace('r$', 'R$')}`}{event.note ? ` · ${event.note}` : ''}
-                  </small>
-                </span>
-                <span className="calendar__actions">
-                  <button type="button" className="btn btn--ghost btn--icon" aria-label={`Editar ${event.name}`} onClick={() => setEditing({ kind: 'edit', event })}>
-                    <PencilIcon />
+              <div
+                key={date}
+                className={`cal__day${inMonth ? '' : ' cal__day--out'}${past ? ' cal__day--past' : ''}${date === today ? ' cal__day--today' : ''}`}
+                data-testid={`day-${date}`}
+                aria-current={date === today ? 'date' : undefined}
+              >
+                {past ? (
+                  <span className="cal__num">{dayOf(date).getDate()}</span>
+                ) : (
+                  // The whole empty area of a day schedules a tournament there.
+                  <button type="button" className="cal__add" aria-label={`Agendar torneio em ${dayName(date)}`} onClick={() => setEditing({ kind: 'new', date })}>
+                    <span className="cal__num">{dayOf(date).getDate()}</span>
+                    <span className="cal__plus" aria-hidden="true">
+                      +
+                    </span>
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--icon"
-                    aria-label={`Excluir ${event.name}`}
-                    onClick={() => dispatch({ type: 'schedule/remove', id: event.id })}
-                  >
-                    <TrashIcon />
-                  </button>
-                </span>
-              </li>
+                )}
+                <div className="cal__events">
+                  {events.map((e) => {
+                    const preset = state.presets.find((p) => p.id === e.presetId)
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        className="cal__event"
+                        style={{ '--c': preset?.color ?? '#e10600' } as CSSProperties}
+                        title={`${e.name} · ${preset?.name ?? ''} · ${priceLabel(e.priceCents).toLowerCase()}${e.note ? ` · ${e.note}` : ''}${e.weekly ? ' · toda semana' : ''}`}
+                        onClick={() => setEditing({ kind: 'edit', event: e })}
+                      >
+                        {preset?.image && <img src={imageSrc(preset.image)} alt="" />}
+                        <span>
+                          {e.startTime} {e.name}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             )
           })}
-        </ul>
-      )}
+        </div>
+      </div>
     </Dialog>
   )
 }
 
-function EventForm({ state, now, editing, onDone }: { state: AppState; now: number; editing: Exclude<Editing, null>; onDone: () => void }) {
+function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclude<Editing, null>; onDone: () => void }) {
   const [input, setInput] = useState<EventInput>(() =>
     editing.kind === 'edit'
       ? { ...editing.event }
-      : { presetId: state.presets[0]?.id ?? null, name: '', date: localDate(now), startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
+      : { presetId: state.presets[0]?.id ?? null, name: '', date: editing.date, startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
   )
   const [error, setError] = useState('')
-  // The fee is kept in cents; the field always shows it as money (bank-app typing).
-  const typePrice = (text: string) => {
-    const typed = centsFromTyping(text)
-    if (typed) setInput((i) => ({ ...i, priceCents: typed.cents }))
-  }
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const set = (patch: Partial<EventInput>) => setInput((i) => ({ ...i, ...patch }))
   const preset = state.presets.find((p) => p.id === input.presetId)
   const game = preset ? gameOf(preset) : null
+  // The fee is kept in cents; the field always shows it as money (bank-app typing).
+  const typePrice = (text: string) => {
+    const typed = centsFromTyping(text)
+    if (typed) set({ priceCents: typed.cents })
+  }
 
   const save = () => {
     if (!input.name.trim()) return setError('Escolha o formato do torneio.')
@@ -150,12 +199,17 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
 
   return (
     <Dialog
-      title={editing.kind === 'edit' ? `Editar ${editing.event.name}` : 'Novo torneio no calendário'}
-      kicker="Calendário de torneios"
+      title={editing.kind === 'edit' ? `Editar ${editing.event.name}` : 'Novo torneio'}
+      kicker={input.date ? `Calendário · ${dayName(input.date)}` : 'Calendário'}
       onClose={onDone}
       wide
       actions={
         <>
+          {editing.kind === 'edit' && (
+            <button type="button" className="btn btn--danger-quiet cal-form__delete" onClick={() => setConfirmDelete(true)}>
+              Excluir torneio
+            </button>
+          )}
           <button type="button" className="btn" onClick={onDone}>
             Cancelar
           </button>
@@ -165,20 +219,34 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
         </>
       }
     >
-      <div className="calendar-form">
-        <div className="form-row">
-          <label className="field">
-            Jogo
-            <select className="select" value={input.presetId ?? ''} onChange={(e) => set({ presetId: e.target.value || null, name: '' })}>
-              {state.presets.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <FormatPicker state={state} game={game} value={input.name} onChange={(name) => set({ name })} />
+      <div className="cal-form">
+        {editing.kind === 'edit' && editing.event.weekly && (
+          <p className="banner banner--inline">Repete toda {WEEKDAYS[dayOf(editing.event.date).getDay()]}: as alterações valem para todas as semanas.</p>
+        )}
+
+        <div className="field">
+          <span>Jogo</span>
+          <div className="game-tiles" role="radiogroup" aria-label="Jogo">
+            {state.presets.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={p.id === input.presetId}
+                aria-label={p.name}
+                title={p.name}
+                className="game-tile"
+                style={{ '--c': p.color } as CSSProperties}
+                onClick={() => set({ presetId: p.id, name: '' })}
+              >
+                {p.image ? <img src={imageSrc(p.image)} alt="" /> : <span>{p.name}</span>}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <FormatPicker state={state} game={game} value={input.name} onChange={(name) => set({ name })} />
+
         <div className="form-row">
           <label className="field">
             Data
@@ -188,18 +256,30 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
             Início
             <input className="input" type="time" value={input.startTime} onChange={(e) => set({ startTime: e.target.value })} />
           </label>
-          <label className="field">
-            Check-in abre (min antes)
+        </div>
+
+        <div className="field">
+          <span>Check-in abre antes do início</span>
+          <div className="cal-form__checkin">
+            <div className="segmented" role="radiogroup" aria-label="Check-in">
+              {CHECKIN_CHOICES.map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={input.checkinMinutes === m} onClick={() => set({ checkinMinutes: m })}>
+                  {m} min
+                </button>
+              ))}
+            </div>
             <input
-              className="input"
+              className="input cal-form__minutes"
               type="number"
               min={0}
               max={600}
+              aria-label="Check-in abre (min antes)"
               value={input.checkinMinutes}
               onChange={(e) => set({ checkinMinutes: Number(e.target.value) })}
             />
-          </label>
+          </div>
         </div>
+
         <div className="form-row">
           <label className="field calendar-form__price">
             Inscrição (R$)
@@ -222,24 +302,48 @@ function EventForm({ state, now, editing, onDone }: { state: AppState; now: numb
             <input className="input" value={input.note} placeholder="Ex.: Premiação em booster" onChange={(e) => set({ note: e.target.value })} />
           </label>
         </div>
-        <div className="form-row calendar-form__repeat">
-          <label className="check">
-            <input type="checkbox" checked={input.weekly} onChange={(e) => set({ weekly: e.target.checked })} />
-            Repetir toda semana
-          </label>
-          {input.weekly && (
-            <label className="field">
-              Até (opcional)
-              <input className="input" type="date" value={input.until ?? ''} onChange={(e) => set({ until: e.target.value || null })} />
-            </label>
-          )}
+
+        <div className="field">
+          <span>Repetição</span>
+          <div className="cal-form__repeat">
+            <div className="segmented" role="radiogroup" aria-label="Repetição">
+              <button type="button" role="radio" aria-checked={!input.weekly} onClick={() => set({ weekly: false })}>
+                Uma vez
+              </button>
+              <button type="button" role="radio" aria-checked={input.weekly} onClick={() => set({ weekly: true })}>
+                Toda semana
+              </button>
+            </div>
+            {input.weekly && (
+              <label className="field cal-form__until">
+                Até (opcional)
+                <input className="input" type="date" value={input.until ?? ''} onChange={(e) => set({ until: e.target.value || null })} />
+              </label>
+            )}
+          </div>
         </div>
+
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
       </div>
+
+      {confirmDelete && editing.kind === 'edit' && (
+        <ConfirmDialog
+          title={`Excluir ${editing.event.name} do calendário?`}
+          confirmLabel="Excluir"
+          danger
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => {
+            dispatch({ type: 'schedule/remove', id: editing.event.id })
+            onDone()
+          }}
+        >
+          {editing.event.weekly ? 'Todas as semanas deste torneio saem do calendário e das TVs.' : 'Ele sai do calendário e das TVs.'}
+        </ConfirmDialog>
+      )}
     </Dialog>
   )
 }

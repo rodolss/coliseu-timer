@@ -12,9 +12,11 @@ interface DialogProps {
   children: ReactNode
   actions?: ReactNode
   wide?: boolean
+  /** Extra large: for a whole calendar month. */
+  xl?: boolean
 }
 
-export function Dialog({ title, kicker, onClose, children, actions, wide = false }: DialogProps) {
+export function Dialog({ title, kicker, onClose, children, actions, wide = false, xl = false }: DialogProps) {
   const titleId = useId()
   const stackId = useRef(0)
   if (stackId.current === 0) stackId.current = ++nextDialogId
@@ -43,7 +45,7 @@ export function Dialog({ title, kicker, onClose, children, actions, wide = false
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <section className={`dialog${wide ? ' dialog--wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <section className={`dialog${wide ? ' dialog--wide' : ''}${xl ? ' dialog--xl' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         {kicker && <p className="kicker">{kicker}</p>}
         <h2 className="dialog__title" id={titleId}>
           {title}

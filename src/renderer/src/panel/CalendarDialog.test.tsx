@@ -1,68 +1,141 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import type { AppState } from '@shared/model'
+import type { AppState, ScheduledEvent } from '@shared/model'
 import { installFakeApi, makeState } from '../test-utils'
 import { CalendarDialog } from './CalendarDialog'
 
 let state: AppState
 let fake: ReturnType<typeof installFakeApi>
+/** Saturday 28/11/2026, 14:00. */
 const NOW = new Date(2026, 10, 28, 14, 0).getTime()
+
+const magic = () => state.presets.find((p) => p.name === 'MAGIC')!
+const event = (over: Partial<ScheduledEvent>): ScheduledEvent => ({
+  id: 'e',
+  presetId: magic().id,
+  name: 'Commander',
+  date: '2026-11-06',
+  startTime: '19:00',
+  checkinMinutes: 30,
+  note: '',
+  priceCents: null,
+  weekly: false,
+  until: null,
+  ...over
+})
 
 beforeEach(() => {
   state = makeState()
   fake = installFakeApi(state)
 })
 
-const magic = () => state.presets.find((p) => p.name === 'MAGIC')!
+function open(s: AppState = state) {
+  return render(<CalendarDialog state={s} now={NOW} onClose={vi.fn()} />)
+}
+const day = (date: string) => screen.getByTestId(`day-${date}`)
 
-describe('CalendarDialog', () => {
-  test('a new event: game, format, date, time, check-in, note, weekly', () => {
-    render(<CalendarDialog state={state} now={NOW} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: '+ Novo torneio no calendário' }))
-    fireEvent.change(screen.getByLabelText('Jogo'), { target: { value: magic().id } })
+describe('the month as a calendar', () => {
+  test('a month grid, Sunday first, today marked', () => {
+    open()
+    expect(screen.getByTestId('calendar-month')).toHaveTextContent('Novembro 2026')
+    expect(screen.getAllByTestId('weekday').map((d) => d.textContent)).toEqual(['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'])
+    expect(day('2026-11-01')).toBeInTheDocument() // 1/11/2026 is a Sunday: the first cell
+    expect(day('2026-11-28')).toHaveAttribute('aria-current', 'date')
+  })
+
+  test('tournaments sit on their days; a weekly one on every week', () => {
+    open({
+      ...state,
+      schedule: [event({ id: 'w', weekly: true }), event({ id: 'p', name: 'Pré-release', date: '2026-11-29', startTime: '10:00' })]
+    })
+    for (const d of ['2026-11-06', '2026-11-13', '2026-11-20', '2026-11-27']) {
+      expect(within(day(d)).getByRole('button', { name: /19:00 Commander/ })).toBeInTheDocument()
+    }
+    expect(within(day('2026-11-29')).getByRole('button', { name: /10:00 Pré-release/ })).toBeInTheDocument()
+    expect(within(day('2026-11-05')).queryByRole('button', { name: /Commander/ })).not.toBeInTheDocument()
+  })
+
+  test('months go back and forth; Hoje comes back', () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    expect(screen.getByTestId('calendar-month')).toHaveTextContent('Dezembro 2026')
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }))
+    expect(screen.getByTestId('calendar-month')).toHaveTextContent('Outubro 2026')
+    fireEvent.click(screen.getByRole('button', { name: 'Hoje' }))
+    expect(screen.getByTestId('calendar-month')).toHaveTextContent('Novembro 2026')
+  })
+
+  test('past days cannot get new tournaments; today and later can', () => {
+    open()
+    expect(screen.queryByRole('button', { name: /Agendar torneio em .* 27\/11/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Agendar torneio em .* 28\/11/ })).toBeInTheDocument()
+  })
+})
+
+describe('scheduling from a day', () => {
+  const pickDay = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar torneio em sexta, 04/12' }))
+  }
+
+  test('the form opens on that day; game by logo, quick check-in, weekly', () => {
+    open()
+    pickDay()
+    expect(screen.getByLabelText('Data')).toHaveValue('2026-12-04')
+    fireEvent.click(screen.getByRole('radio', { name: 'MAGIC' }))
     fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Commander' } })
-    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-04' } })
     fireEvent.change(screen.getByLabelText('Início'), { target: { value: '19:00' } })
-    fireEvent.change(screen.getByLabelText('Check-in abre (min antes)'), { target: { value: '45' } })
+    fireEvent.click(screen.getByRole('radio', { name: '45 min' }))
     fireEvent.change(screen.getByLabelText('Inscrição (R$)'), { target: { value: '3000' } })
     fireEvent.change(screen.getByLabelText('Observação na TV'), { target: { value: 'Premiação em booster' } })
-    fireEvent.click(screen.getByLabelText('Repetir toda semana'))
+    fireEvent.click(screen.getByRole('radio', { name: 'Toda semana' }))
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
     expect(fake.dispatch).toHaveBeenCalledWith({
       type: 'schedule/add',
       event: { presetId: magic().id, name: 'Commander', date: '2026-12-04', startTime: '19:00', checkinMinutes: 45, note: 'Premiação em booster', priceCents: 3000, weekly: true, until: null }
     })
+    // Back on the calendar.
+    expect(screen.getByTestId('calendar-month')).toBeInTheDocument()
   })
 
   test('a format is required', () => {
-    render(<CalendarDialog state={state} now={NOW} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: '+ Novo torneio no calendário' }))
+    open()
+    pickDay()
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
     expect(fake.dispatch).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha o formato')
   })
 
-  test('events are listed by their next date; each can be edited or removed', () => {
-    const withEvents: AppState = {
-      ...state,
-      schedule: [
-        { id: 'e1', presetId: magic().id, name: 'Commander', date: '2026-11-06', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: true, until: null },
-        { id: 'e2', presetId: magic().id, name: 'Pré-release', date: '2026-11-29', startTime: '10:00', checkinMinutes: 60, note: '', priceCents: null, weekly: false, until: null },
-        { id: 'e3', presetId: magic().id, name: 'Antigo', date: '2026-10-01', startTime: '10:00', checkinMinutes: 60, note: '', priceCents: null, weekly: false, until: null }
-      ]
-    }
-    render(<CalendarDialog state={withEvents} now={NOW} onClose={vi.fn()} />)
-    const rows = screen.getAllByTestId('calendar-row')
-    expect(rows.map((r) => within(r).getByTestId('calendar-name').textContent)).toEqual(['Pré-release', 'Commander', 'Antigo'])
-    expect(rows[1]).toHaveTextContent('Toda sexta')
-    expect(rows[1]).toHaveTextContent('04/12')
-    expect(rows[2]).toHaveTextContent('Acontecendo agora')
-    fireEvent.click(within(rows[1]!).getByRole('button', { name: 'Excluir Commander' }))
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/remove', id: 'e1' })
-    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Editar Pré-release' }))
-    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '11:00' } })
+  test('the check-in time can also be typed', () => {
+    open()
+    pickDay()
+    fireEvent.change(screen.getByLabelText('Check-in abre (min antes)'), { target: { value: '90' } })
+    expect(screen.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByLabelText('Check-in abre (min antes)')).toHaveValue(90)
+  })
+})
+
+describe('editing a tournament', () => {
+  const withWeekly = () => ({ ...state, schedule: [event({ id: 'w', weekly: true })] })
+
+  test('clicking it opens it; a weekly one says changes apply to every week', () => {
+    open(withWeekly())
+    fireEvent.click(within(day('2026-11-13')).getByRole('button', { name: /19:00 Commander/ }))
+    expect(screen.getByRole('dialog', { name: 'Editar Commander' })).toBeInTheDocument()
+    expect(screen.getByText(/Repete toda sexta: as alterações valem para todas as semanas/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '19:30' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/update', id: 'e2', patch: expect.objectContaining({ startTime: '11:00', name: 'Pré-release' }) })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/update', id: 'w', patch: expect.objectContaining({ startTime: '19:30' }) })
+  })
+
+  test('it can be deleted, after confirming', () => {
+    open(withWeekly())
+    fireEvent.click(within(day('2026-11-13')).getByRole('button', { name: /19:00 Commander/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir torneio' }))
+    expect(fake.dispatch).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Excluir Commander do calendário?' })).getByRole('button', { name: 'Excluir' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/remove', id: 'w' })
   })
 })
 
@@ -70,8 +143,8 @@ describe('entry fee field', () => {
   const field = () => screen.getByLabelText('Inscrição (R$)') as HTMLInputElement
   const type = (value: string) => fireEvent.change(field(), { target: { value } })
   beforeEach(() => {
-    render(<CalendarDialog state={state} now={NOW} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: '+ Novo torneio no calendário' }))
+    open()
+    fireEvent.click(screen.getByRole('button', { name: /Agendar torneio em .* 28\/11/ }))
   })
 
   test('bank style: digits come in from the right, always with two cents', () => {
@@ -85,12 +158,13 @@ describe('entry fee field', () => {
     expect(field().value).toBe('30,00')
   })
 
-  test('erasing goes back one digit; erasing all leaves it empty', () => {
+  test('erasing goes back one digit; erasing all leaves it empty (free)', () => {
     type('3000')
     type('30,0')
     expect(field().value).toBe('3,00')
     type('')
     expect(field().value).toBe('')
+    expect(field()).toHaveAttribute('placeholder', 'vazio = gratuita')
   })
 
   test('letters are ignored, big values get thousands dots, 0 is free', () => {
@@ -101,17 +175,4 @@ describe('entry fee field', () => {
     type('0')
     expect(field().value).toBe('0,00')
   })
-
-  test('what is shown is what is saved', () => {
-    fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Standart' } })
-    type('2550')
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/add', event: expect.objectContaining({ priceCents: 2550 }) })
-  })
-})
-
-test('the fee field says empty means free', () => {
-  render(<CalendarDialog state={state} now={NOW} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: '+ Novo torneio no calendário' }))
-  expect(screen.getByLabelText('Inscrição (R$)')).toHaveAttribute('placeholder', 'vazio = gratuita')
 })

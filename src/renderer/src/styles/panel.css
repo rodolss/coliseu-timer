@@ -1472,3 +1472,306 @@
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Calendar: a month grid ---------- */
+
+.dialog--xl {
+  width: min(100%, 76rem);
+}
+
+.cal {
+  display: grid;
+  gap: 0.7rem;
+  min-height: 0;
+}
+
+.cal__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cal__head .btn--icon {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.cal__month {
+  min-width: 11rem;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.cal__hint {
+  margin-left: auto;
+  color: var(--steel);
+  font-size: 0.78rem;
+}
+
+.cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto; /* the weekday names */
+  grid-auto-rows: minmax(6.4rem, auto);
+  gap: 0.3rem;
+  max-height: calc(100vh - 15rem);
+  overflow-y: auto;
+}
+
+.cal__weekday {
+  align-self: end;
+  padding: 0 0.4rem 0.15rem;
+  color: #7a7a7a;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.cal__grid > .cal__weekday {
+  grid-row: 1;
+}
+
+.cal__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.3rem;
+  border: 1px solid #262626;
+  border-radius: 0.55rem;
+  background: #121212;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.cal__day--out {
+  background: #0c0c0c;
+  opacity: 0.55;
+}
+
+.cal__day--past {
+  background: #0d0d0d;
+}
+
+.cal__day--past .cal__num {
+  color: #5b5b5b;
+}
+
+.cal__day--today {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.cal__day--today .cal__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+}
+
+/* The whole empty area of a day schedules a tournament there. */
+.cal__add {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cal__day:not(.cal__day--past):hover {
+  border-color: #444;
+  background: #171717;
+}
+
+.cal__num {
+  font-family: var(--font-num);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.6rem;
+}
+
+.cal__day--past > .cal__num {
+  padding: 0 0.15rem;
+}
+
+.cal__plus {
+  color: #6a6a6a;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.4rem;
+  opacity: 0;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+
+.cal__day:hover .cal__plus {
+  opacity: 1;
+  color: var(--text);
+}
+
+.cal__events {
+  position: relative; /* above the day's add area */
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 1.7rem;
+  pointer-events: none;
+}
+
+.cal__event {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.22rem 0.35rem;
+  border: 0;
+  border-left: 3px solid var(--c);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--c) 22%, #161616);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.cal__event:hover {
+  background: color-mix(in srgb, var(--c) 38%, #161616);
+  transform: translateY(-1px);
+}
+
+.cal__event img {
+  flex: none;
+  width: 1.5rem;
+  height: 0.9rem;
+  object-fit: contain;
+}
+
+.cal__event span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Calendar: the tournament form ---------- */
+
+.cal-form {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.cal-form .field > span:first-child {
+  color: var(--steel);
+}
+
+.game-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  gap: 0.4rem;
+}
+
+.game-tile {
+  display: grid;
+  place-items: center;
+  height: 3.3rem;
+  padding: 0.45rem;
+  border: 1px solid #2e2e2e;
+  border-radius: 0.6rem;
+  background: #141414;
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+/* Every logo fits its tile, however tall it is. */
+.game-tile img {
+  display: block;
+  width: 100%;
+  height: 2.3rem;
+  object-fit: contain;
+}
+
+.game-tile:hover {
+  border-color: #4a4a4a;
+  transform: translateY(-1px);
+}
+
+.game-tile[aria-checked='true'] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 22%, #141414);
+  box-shadow: 0 0 0 1px var(--c);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 0.2rem;
+  border: 1px solid #2e2e2e;
+  border-radius: 0.65rem;
+  background: #121212;
+}
+
+.segmented button {
+  padding: 0.4rem 0.85rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: none;
+  color: var(--steel);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.segmented button:hover {
+  color: var(--text);
+}
+
+.segmented button[aria-checked='true'] {
+  background: var(--red);
+  color: #fff;
+}
+
+.cal-form__checkin,
+.cal-form__repeat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.cal-form__minutes {
+  width: 5.5rem;
+}
+
+.cal-form__until {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn--danger-quiet {
+  margin-right: auto;
+  border-color: transparent;
+  background: none;
+  color: #d56b6b;
+}
+
+.btn--danger-quiet:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--red) 14%, #111);
+  color: #ff8a8a;
+}

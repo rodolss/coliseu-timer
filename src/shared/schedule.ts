@@ -172,3 +172,8 @@ export function parsePrice(text: string): number | null {
   const value = Number(normal)
   return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null
 }
+
+/** The dates (YYYY-MM-DD) of an event that start between `from` and `to` (a month on the calendar). */
+export function eventDates(e: ScheduledEvent, from: number, to: number): string[] {
+  return datesOf(e, from, to)
+}
