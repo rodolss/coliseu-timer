@@ -89,3 +89,36 @@ test('a click on the title without moving does not move the TV, and the gear sti
   fireEvent.click(screen.getByRole('button', { name: 'Configurações da TV Entrada' }))
   expect(onTvSettings).toHaveBeenCalledWith(connected.id)
 })
+
+test('while dragging, the card that makes room glides from its old place (it does not jump)', () => {
+  const third = makeTv({ name: 'TV Lateral', display: { id: 3, label: 'LG', width: 1920, height: 1080 } })
+  const lg: DisplayInfo = { id: 3, label: 'LG', primary: false, bounds: { x: 3840, y: 0, width: 1920, height: 1080 } }
+  // Lay the cards out by their place in the board, as the browser would.
+  const slotOf = (el: HTMLElement) => Array.from(el.parentElement?.children ?? []).indexOf(el)
+  const offsetLeft = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft')
+  Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.dataset.tvId ? slotOf(this) * 420 : 0
+    }
+  })
+  try {
+    board(makeState({ tvs: [connected, third] }), [notebook, samsung, lg])
+    for (const el of document.querySelectorAll<HTMLElement>('[data-tv-id]')) {
+      el.getBoundingClientRect = () => {
+        const left = slotOf(el) * 420
+        return { left, right: left + 400, top: 0, bottom: 500, width: 400, height: 500, x: left, y: 0, toJSON: () => ({}) } as DOMRect
+      }
+    }
+    const title = screen.getByRole('heading', { name: 'TV Lateral' })
+    fireEvent.pointerDown(title, { clientX: 500, clientY: 20, pointerId: 1, button: 0 })
+    fireEvent.pointerMove(title, { clientX: 300, clientY: 30, pointerId: 1 })
+    fireEvent.pointerMove(title, { clientX: 100, clientY: 40, pointerId: 1 })
+    const moved = document.querySelector<HTMLElement>(`[data-tv-id="${connected.id}"]`)!
+    // It now sits in the second place and slides there from the first one, slowly.
+    expect(slotOf(moved)).toBe(1)
+    expect(moved.style.transition).toContain('1680ms')
+  } finally {
+    if (offsetLeft) Object.defineProperty(HTMLElement.prototype, 'offsetLeft', offsetLeft)
+  }
+})

@@ -15,7 +15,8 @@ interface Props {
 
 /** Pixels the pointer must move before a press on a title becomes a drag (so a click stays a click). */
 const DRAG_THRESHOLD = 6
-const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)'
+// Ease-in-out: the motion is spread over the whole duration, so the slide reads as slow and smooth.
+const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
 const SHIFT_MS = 1680
 const SETTLE_MS = 1440
 
@@ -176,12 +177,11 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
               key={tv.id}
               className="tv-slot-wrap"
               data-tv-id={tv.id}
+              // React detaches and re-attaches this ref on every render: keep the last known place
+              // (lastPos) here, or the cards would have nowhere to glide from and would just jump.
               ref={(el) => {
                 if (el) cards.current.set(tv.id, el)
-                else {
-                  cards.current.delete(tv.id)
-                  lastPos.current.delete(tv.id)
-                }
+                else cards.current.delete(tv.id)
               }}
             >
               <TvCard
