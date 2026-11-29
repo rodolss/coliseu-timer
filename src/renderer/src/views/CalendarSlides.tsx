@@ -7,7 +7,7 @@ import { imageSrc, LOGO_SRC } from '../media'
 /** How long each slide stays (ms). Every TV shows the same slide at the same time. */
 export const SLIDE_MS = 15_000
 /** At most this many tournaments per slide; the board then keeps only those that fit whole. */
-const MAX_ROWS = 10
+const MAX_ROWS = 18
 
 const WEEKDAYS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO']
 
