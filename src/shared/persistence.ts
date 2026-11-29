@@ -180,6 +180,7 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     ended: boolOr(raw.ended, false),
     startedAt: isNum(raw.startedAt) ? raw.startedAt : null,
     endedAt: isNum(raw.endedAt) ? raw.endedAt : null,
+    ...(normalizeUrl(raw.checkinUrl) ? { checkinUrl: normalizeUrl(raw.checkinUrl) } : {}),
     ...parseSnapshot(raw, now),
     ...config
   }

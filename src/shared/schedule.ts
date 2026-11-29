@@ -164,10 +164,11 @@ export function eventDates(e: ScheduledEvent, from: number, to: number): string[
   return datesOf(e, from, to)
 }
 
-/** The check-in link of a tournament whose check-in is open (its own, else the store's), or null. */
+/** The check-in link of a tournament whose check-in is open, or null. */
 export function checkinLink(state: AppState, entry: BoardEntry): string | null {
   if (entry.status !== 'checkin') return null
-  return entry.event.checkinUrl || state.settings.checkinUrl || null
+  // This tournament's own link first (each week its own), then the event's, then the store's.
+  return entry.championship?.checkinUrl || entry.event.checkinUrl || state.settings.checkinUrl || null
 }
 
 /** The check-in link to show with a championship made by the calendar, until it starts. */

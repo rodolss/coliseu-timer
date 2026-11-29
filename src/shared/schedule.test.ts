@@ -271,3 +271,24 @@ describe('check-in link (QR code)', () => {
     expect(checkinLinkFor(s, id, at(27, 19, 2))).toBeNull()
   })
 })
+
+describe('a check-in link per championship (each week its own)', () => {
+  test('the championship keeps its own link, made openable, and it survives a restart', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 30), newId)
+    const id = s.championships[0]!.id
+    s = applyCommand(s, { type: 'championship/setCheckinUrl', id, url: 'forms.gle/semana-27' }, at(27, 18, 31), newId)
+    expect(s.championships[0]!.checkinUrl).toBe('https://forms.gle/semana-27')
+    expect(parseState(JSON.parse(JSON.stringify(s)), at(27, 18, 32), newId).championships[0]!.checkinUrl).toBe('https://forms.gle/semana-27')
+  })
+
+  test("the championship's link comes first, then the event's, then the store's", () => {
+    let s = openCheckins(withEvent({ checkinUrl: 'https://evento.link' }), at(27, 18, 30), newId)
+    s = { ...s, settings: { ...s.settings, checkinUrl: 'https://loja.link' } }
+    const id = s.championships[0]!.id
+    expect(checkinLinkFor(s, id, at(27, 18, 40))).toBe('https://evento.link')
+    s = applyCommand(s, { type: 'championship/setCheckinUrl', id, url: 'https://desta.semana' }, at(27, 18, 41), newId)
+    expect(checkinLinkFor(s, id, at(27, 18, 42))).toBe('https://desta.semana')
+    s = applyCommand(s, { type: 'championship/setCheckinUrl', id, url: '' }, at(27, 18, 43), newId)
+    expect(checkinLinkFor(s, id, at(27, 18, 44))).toBe('https://evento.link')
+  })
+})

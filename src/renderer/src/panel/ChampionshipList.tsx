@@ -44,6 +44,7 @@ export function ChampionshipList({ state, now, onCreate, onEdit, alarms }: Props
             forecast={forecastEnd(c, state, now)}
             startLockedUntil={startLockedUntil(state, c.id, now)}
             calendarDay={calendarDay(state, c.id)}
+            checkinFallback={eventCheckinUrl(state, c.id) || state.settings.checkinUrl || null}
           />
         ))}
       </div>
@@ -63,4 +64,11 @@ function calendarDay(state: AppState, championshipId: string): string | null {
   const [y, m, d] = key.slice(at + 1).split('-').map(Number)
   const day = new Date(y!, m! - 1, d!)
   return `${WEEKDAYS[day.getDay()]}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')} às ${event.startTime}`
+}
+
+/** The check-in link of the calendar event a championship was made for, if any. */
+function eventCheckinUrl(state: AppState, championshipId: string): string {
+  const key = Object.keys(state.scheduleLinks).find((k) => state.scheduleLinks[k] === championshipId)
+  if (!key) return ''
+  return state.schedule.find((e) => e.id === key.slice(0, key.lastIndexOf('@')))?.checkinUrl ?? ''
 }

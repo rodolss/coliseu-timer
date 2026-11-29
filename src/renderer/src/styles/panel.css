@@ -1979,3 +1979,18 @@
   justify-self: start;
   margin-right: 0;
 }
+
+/* A calendar tournament's own check-in link, under its timer. */
+.champ-card__checkin {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+  color: var(--steel);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.champ-card__checkin .input {
+  height: 2rem;
+  font-size: 0.78rem;
+}

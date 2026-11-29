@@ -49,6 +49,8 @@ export interface Championship extends TimerConfig {
   startedAt: number | null
   /** When the organizer ended it (epoch ms). */
   endedAt: number | null
+  /** This tournament's own check-in link (a weekly event gets a new one each week); '' = none. */
+  checkinUrl?: string
 }
 
 /** A tournament that was ended: kept to forecast how long the next ones will take. */

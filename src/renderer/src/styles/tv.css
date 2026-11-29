@@ -867,45 +867,100 @@
 }
 
 /* ---------- Check-in QR code ----------
-   On the today board a tournament in check-in gets a taller line with its QR code; on the
-   tournament's own slot the QR code sits next to the timer until it starts. */
+   Big enough to scan from across the store (a QR code reads from about 10 to 15 times its width):
+   on the today board a tournament in check-in becomes a large card with the code taking ~42% of a
+   lying TV's height (~62% of a standing TV's width); on the tournament's own slot the code sits
+   next to the timer until it starts. */
 
 .qr {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-  border-radius: 7%;
+  border-radius: 6%;
   box-shadow: 0 0 0 0.35cqmin rgba(255, 255, 255, 0.08), 0 1.2cqmin 3cqmin rgba(0, 0, 0, 0.55);
 }
 
+/* The today board: a tournament in check-in as a large card, its QR code on the right. */
 .board__row--qr {
-  grid-template-columns: 11cqmin 7cqmin minmax(0, 1fr) auto auto;
-  padding-top: 1.4cqmin;
-  padding-bottom: 1.4cqmin;
+  grid-template-columns: 11cqmin 7cqmin minmax(0, 1fr) auto 42cqmin;
+  grid-template-areas: 'when game name state qr';
+  column-gap: 2.4cqmin;
+  padding: 2.2cqmin 2.4cqmin;
+  border: 0.3cqmin solid color-mix(in srgb, #19a34a 55%, transparent);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 18%, #0f1a13), #0d120f 60%);
+}
+
+.board__row--qr > .board__when {
+  grid-area: when;
+}
+
+.board__row--qr > .board__game {
+  grid-area: game;
+}
+
+.board__row--qr > .board__name {
+  grid-area: name;
+}
+
+.board__row--qr > .board__state {
+  grid-area: state;
+}
+
+.board__row--qr .board__time {
+  font-size: 5cqmin;
+}
+
+.board__row--qr .board__name strong {
+  font-size: 4.6cqmin;
+}
+
+.board__row--qr .board__name small {
+  font-size: 2.3cqmin;
+}
+
+.board__row--qr .board__status {
+  font-size: 2.6cqmin;
+}
+
+.board__row--qr .board__substatus {
+  font-size: 2.1cqmin;
 }
 
 .board__qr {
   display: grid;
+  grid-area: qr;
   justify-items: center;
-  gap: 0.6cqmin;
-  width: 15cqmin;
+  gap: 1cqmin;
+  width: 100%;
 }
 
 .board__qr small {
-  color: var(--steel);
-  font-size: 1.45cqmin;
-  font-weight: 700;
+  color: #9be3b2;
+  font-size: 2.2cqmin;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   line-height: 1.2;
   text-align: center;
 }
 
+/* A standing TV: the information on one line, the big QR code centred under it. */
 @container tv (orientation: portrait) {
   .board__row--qr {
-    grid-template-columns: 10cqmin 6cqmin minmax(0, 1fr) auto auto;
+    grid-template-columns: 10cqmin 6cqmin minmax(0, 1fr) auto;
+    grid-template-areas:
+      'when game name state'
+      'qr qr qr qr';
+    row-gap: 2cqmin;
+  }
+
+  .board__qr {
+    justify-self: center;
+    width: 62cqmin;
   }
 }
 
+/* The tournament's own slot: the QR code next to the timer (under it on a standing slot). */
 .tv-slot__face--qr {
   display: flex;
   align-items: center;
@@ -923,7 +978,7 @@
   flex: none;
   justify-items: center;
   gap: 1cqmin;
-  width: 34cqmin;
+  width: 46cqmin;
   padding: 2.4cqmin 2.4cqmin 2cqmin;
   border: 1px solid color-mix(in srgb, #19a34a 45%, transparent);
   border-radius: 2.4cqmin;
@@ -934,7 +989,7 @@
   margin-top: 0.6cqmin;
   color: #3ccf6e;
   font-family: var(--font-title);
-  font-size: 3.6cqmin;
+  font-size: 4cqmin;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -942,17 +997,16 @@
 
 .tv-slot__qr span {
   color: var(--steel);
-  font-size: 2.6cqmin;
+  font-size: 2.8cqmin;
   font-weight: 700;
 }
 
-/* A standing slot: the QR code under the timer. */
 @container (orientation: portrait) {
   .tv-slot__face--qr {
     flex-direction: column;
   }
 
   .tv-slot__qr {
-    width: 44cqmin;
+    width: 58cqmin;
   }
 }

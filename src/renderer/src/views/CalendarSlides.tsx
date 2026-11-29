@@ -11,6 +11,8 @@ import { brandLogo, brandName, imageSrc } from '../media'
  * slide at the same time. The next days get longer: their list scrolls through all of them.
  */
 export const SLIDE_MS = { timers: 60_000, today: 15_000, upcoming: 35_000, rest: 15_000 } as const
+/** The today slide stays this long when it shows a check-in QR code. */
+const TODAY_WITH_QR_MS = 30_000
 /** How far ahead the next-days slide looks. */
 const UPCOMING_DAYS = 15
 /** Periods of the Coliseu screen's drift (burn-in protection): unrelated, so the path rarely repeats. */
@@ -239,14 +241,19 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
   type Kind = keyof typeof SLIDE_MS
   const calendar: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : [])]
   const kinds: Kind[] = timers ? ['timers', ...calendar] : [...calendar, 'rest']
+  // A check-in QR code on the today slide keeps it on longer, for people to get their phones out.
+  const durations: Record<Kind, number> = {
+    ...SLIDE_MS,
+    today: todays.some((e) => checkinLink(state, e)) ? TODAY_WITH_QR_MS : SLIDE_MS.today
+  }
   // Where the clock is in the cycle of slides: which one is on, and for how long it has been.
-  const cycle = kinds.reduce((sum, k) => sum + SLIDE_MS[k], 0)
+  const cycle = kinds.reduce((sum, k) => sum + durations[k], 0)
   let into = now % cycle
   let kind: Kind = kinds[0]!
   for (const k of kinds) {
     kind = k
-    if (into < SLIDE_MS[k]) break
-    into -= SLIDE_MS[k]
+    if (into < durations[k]) break
+    into -= durations[k]
   }
   const render: Record<Kind, () => ReactNode> = {
     today: () => <Board title="HOJE" entries={todays} state={state} now={now} withDate={false} />,

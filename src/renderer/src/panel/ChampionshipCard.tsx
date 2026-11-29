@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { formatClock, formatTime, isLastRoundOver, roundLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
@@ -25,9 +25,26 @@ interface Props {
   startLockedUntil?: number | null
   /** When it came from the calendar: which day (e.g. "domingo, 29/11 às 16:55"). */
   calendarDay?: string | null
+  /** The link used when this championship has none of its own (the event's, else the store's). */
+  checkinFallback?: string | null
 }
 
-export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null, forecast = null, startLockedUntil = null, calendarDay = null }: Props) {
+export function ChampionshipCard({
+  championship: c,
+  now,
+  tvNames,
+  onEdit,
+  alarm = null,
+  forecast = null,
+  startLockedUntil = null,
+  calendarDay = null,
+  checkinFallback = null
+}: Props) {
+  const [checkinUrl, setCheckinUrl] = useState(c.checkinUrl ?? '')
+  useEffect(() => setCheckinUrl(c.checkinUrl ?? ''), [c.checkinUrl])
+  const saveCheckinUrl = () => {
+    if (checkinUrl.trim() !== (c.checkinUrl ?? '')) dispatch({ type: 'championship/setCheckinUrl', id: c.id, url: checkinUrl })
+  }
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -119,6 +136,25 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
             <p className="champ-card__forecast" data-testid="forecast">
               Término previsto ~{formatClock(forecast.at)} · {basisLabel(forecast)}
             </p>
+          )}
+          {/* A calendar tournament's own check-in link (a QR code on the TVs), until it starts:
+              each week of a weekly tournament gets its own. */}
+          {calendarDay && c.startedAt === null && (
+            <label className="champ-card__checkin">
+              <span>Link do check-in</span>
+              <input
+                className="input"
+                aria-label="Link do check-in"
+                inputMode="url"
+                value={checkinUrl}
+                placeholder={checkinFallback ? `vazio = ${checkinFallback}` : 'Cole o link deste torneio (vira QR code nas TVs)'}
+                onChange={(e) => setCheckinUrl(e.target.value)}
+                onBlur={saveCheckinUrl}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveCheckinUrl()
+                }}
+              />
+            </label>
           )}
         </>
       )}

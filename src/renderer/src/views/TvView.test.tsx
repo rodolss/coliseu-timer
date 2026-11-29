@@ -429,8 +429,13 @@ describe('check-in QR code on the TVs', () => {
   const event = { id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: 3000, weekly: false, until: null, checkinUrl: 'https://forms.gle/abc' }
   const during = (() => {
     const t = new Date(2026, 10, 28, 18, 40).getTime()
-    return t - (t % 30_000) // today slide (slides: today, Coliseu)
+    return t - (t % 45_000) // today slide: 30 s with a QR code on it, then Coliseu 15 s
   })()
+
+  test('with a QR code on it, the today slide stays 30 s', () => {
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={during + 25_000} state={{ ...s0, schedule: [event] }} />)
+    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+  })
 
   test('the today board gives a tournament in check-in a bigger line with its QR code', () => {
     render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={during} state={{ ...s0, schedule: [event] }} />)
@@ -441,7 +446,8 @@ describe('check-in QR code on the TVs', () => {
   })
 
   test('no link, no QR code', () => {
-    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={during} state={{ ...s0, schedule: [{ ...event, checkinUrl: '' }] }} />)
+    const plain = during - (during % 30_000) // no QR: today 15 s, Coliseu 15 s
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={plain} state={{ ...s0, schedule: [{ ...event, checkinUrl: '' }] }} />)
     expect(screen.getByTestId('board-row')).not.toHaveClass('board__row--qr')
     expect(screen.queryByRole('img', { name: /QR code/ })).not.toBeInTheDocument()
   })

@@ -41,6 +41,7 @@ export type Command =
   | { type: 'championship/setSnapshot'; id: string; file: string | null }
   | { type: 'championship/end'; id: string }
   | { type: 'history/remove'; id: string }
+  | { type: 'championship/setCheckinUrl'; id: string; url: string }
   | { type: 'schedule/add'; event: EventInput }
   | { type: 'schedule/update'; id: string; patch: Partial<EventInput> }
   | { type: 'schedule/remove'; id: string }
@@ -242,6 +243,10 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         schedule: state.schedule.filter((e) => e.id !== cmd.id),
         scheduleLinks: withoutLinks(state.scheduleLinks, cmd.id, () => true)
       }
+    case 'championship/setCheckinUrl': {
+      const url = normalizeUrl(cmd.url)
+      return mapChampionship(state, cmd.id, (c) => ((c.checkinUrl ?? '') === url ? null : { ...c, checkinUrl: url }))
+    }
     case 'history/remove':
       return state.history.some((r) => r.id === cmd.id) ? { ...state, history: state.history.filter((r) => r.id !== cmd.id) } : state
     case 'championship/setSnapshot':

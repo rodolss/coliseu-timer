@@ -299,3 +299,23 @@ test('removing a championship that came from the calendar says it cancels that d
   expect(dialog).toHaveTextContent('Este campeonato vem do Calendário (domingo, 29/11 às 16:55)')
   expect(dialog).toHaveTextContent('Removê-lo cancela o torneio desse dia')
 })
+
+describe('check-in link on a calendar championship', () => {
+  test('a championship from the calendar takes its own check-in link (each week its own)', () => {
+    const c = makeChampionship({ name: 'Commander' })
+    render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} calendarDay="sexta, 04/12 às 19:00" checkinFallback="https://evento.link" />)
+    const field = screen.getByLabelText('Link do check-in')
+    expect(field).toHaveAttribute('placeholder', expect.stringContaining('https://evento.link'))
+    fireEvent.change(field, { target: { value: 'forms.gle/semana-49' } })
+    fireEvent.blur(field)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setCheckinUrl', id: c.id, url: 'forms.gle/semana-49' })
+  })
+
+  test('not for a championship made by hand, nor once it has started', () => {
+    const { unmount } = renderCard(makeChampionship())
+    expect(screen.queryByLabelText('Link do check-in')).not.toBeInTheDocument()
+    unmount()
+    render(<ChampionshipCard championship={makeChampionship({ startedAt: NOW - 1000 })} now={NOW} tvNames={[]} onEdit={vi.fn()} calendarDay="sexta, 04/12 às 19:00" />)
+    expect(screen.queryByLabelText('Link do check-in')).not.toBeInTheDocument()
+  })
+})
