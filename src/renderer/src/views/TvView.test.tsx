@@ -271,3 +271,21 @@ test('check-in countdown: a clock with seconds today, days on another day', () =
   render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={cycle + 15_000} state={state} />)
   expect(screen.getByTestId('board-row')).toHaveTextContent('CHECK-IN EM 3 DIAS')
 })
+
+test('once the tournament is running, the board says registrations are closed instead of the fee', () => {
+  const s = makeState()
+  const magic = s.presets.find((p) => p.name === 'MAGIC')!
+  const c = makeChampionship({ id: 'c1', name: 'Commander', startedAt: new Date(2026, 10, 28, 19, 5).getTime() })
+  const state = {
+    ...s,
+    championships: [c],
+    schedule: [{ id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: 'Boa sorte', priceCents: 3000, weekly: false, until: null }],
+    scheduleLinks: { 'e@2026-11-28': 'c1' }
+  }
+  const t = new Date(2026, 10, 28, 19, 30).getTime()
+  render(<TvScreen tv={makeTv({ slots: [null] })} championships={[c]} now={t - (t % 30_000)} state={state} />)
+  const row = screen.getByTestId('board-row')
+  expect(row).toHaveTextContent('EM ANDAMENTO')
+  expect(screen.getByTestId('board-price')).toHaveTextContent('INSCRIÇÕES ENCERRADAS')
+  expect(row).not.toHaveTextContent('R$ 30,00')
+})

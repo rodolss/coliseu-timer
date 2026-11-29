@@ -684,3 +684,8 @@
   flex: 1;
   min-width: 0;
 }
+
+/* Registrations closed (the tournament is running): quiet, no longer an offer. */
+.board__price--closed {
+  color: #8d8d8d;
+}
