@@ -10,6 +10,7 @@ import type {
   SoundRef,
   TimerConfig,
   Tv,
+  TournamentRecord,
   TvLayout
 } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
@@ -26,7 +27,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 1
 
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [] }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000 }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -89,7 +90,7 @@ export function timingFromRule(rule: FormatRule): Pick<Preset, 'durationMs' | 'o
 }
 
 export function defaultState(newId: NewId): AppState {
-  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {} }
+  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {}, history: [] }
 }
 
 export function parseSound(raw: unknown): SoundRef {
@@ -175,6 +176,8 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     timer: tickTimer(timer, now),
     pausedByPauseAll: boolOr(raw.pausedByPauseAll, false),
     ended: boolOr(raw.ended, false),
+    startedAt: isNum(raw.startedAt) ? raw.startedAt : null,
+    endedAt: isNum(raw.endedAt) ? raw.endedAt : null,
     ...parseSnapshot(raw, now),
     ...config
   }
@@ -228,7 +231,8 @@ function parseSettings(raw: unknown): Settings {
     // Missing in data saved before the logos shipped: those get them once, below.
     gameLogosAdded: boolOr(raw.gameLogosAdded, false),
     presetRulesVersion: isNum(raw.presetRulesVersion) ? raw.presetRulesVersion : 0,
-    ignoredDisplayIds: Array.isArray(raw.ignoredDisplayIds) ? raw.ignoredDisplayIds.filter(isNum) : []
+    ignoredDisplayIds: Array.isArray(raw.ignoredDisplayIds) ? raw.ignoredDisplayIds.filter(isNum) : [],
+    roundBreakMs: isNum(raw.roundBreakMs) && raw.roundBreakMs >= 0 ? raw.roundBreakMs : DEFAULT_SETTINGS.roundBreakMs
   }
 }
 
@@ -253,7 +257,7 @@ export function parseState(raw: unknown, now: number, newId: NewId): AppState {
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats) }
+  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), history: parseHistory(raw.history) }
   const withLogos = state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
   return withLogos.settings.presetRulesVersion >= PRESET_RULES_VERSION ? withLogos : applyPresetRules(withLogos, newId)
 }
@@ -293,4 +297,13 @@ function addGameLogos(state: AppState, newId: NewId): AppState {
     c.image ? c : { ...c, image: (c.presetId ? imageOf.get(c.presetId) : null) ?? byName.get(key(c.name)) ?? null }
   )
   return { ...state, presets, championships, settings: { ...state.settings, gameLogosAdded: true } }
+}
+
+function parseHistory(raw: unknown): TournamentRecord[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((r): TournamentRecord[] => {
+    if (!isObj(r) || !isNonEmptyString(r.id) || typeof r.name !== 'string') return []
+    if (!isNum(r.rounds) || !isNum(r.startedAt) || !isNum(r.endedAt) || !isNum(r.durationMs)) return []
+    return [{ id: r.id, name: r.name, game: typeof r.game === 'string' ? r.game : null, rounds: r.rounds, startedAt: r.startedAt, endedAt: r.endedAt, durationMs: r.durationMs }]
+  })
 }

@@ -105,9 +105,10 @@ describe('print on the TV', () => {
 
 describe('ended tournament', () => {
   test('the TV says the tournament ended and invites players to check the results', () => {
-    const c = makeChampionship({ name: 'COMMANDER', image: 'logo:magic', ended: true })
+    const c = makeChampionship({ name: 'COMMANDER', image: 'logo:magic', ended: true, startedAt: 0, endedAt: (3 * 60 + 42) * 60_000 })
     render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
     expect(screen.getByText('TORNEIO ENCERRADO')).toBeInTheDocument()
+    expect(screen.getByText('Duração: 3h 42min')).toBeInTheDocument()
     expect(screen.getByText('Confira os resultados')).toBeInTheDocument()
     expect(screen.queryByTestId('timer-face')).not.toBeInTheDocument()
   })
@@ -117,5 +118,20 @@ describe('ended tournament', () => {
     render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
     expect(screen.getByTestId('tv-slot-print')).toBeInTheDocument()
     expect(screen.getByTestId('tv-slot-strip')).toHaveTextContent('ENCERRADO')
+  })
+})
+
+describe('forecast on the TV', () => {
+  const at = new Date(2026, 10, 28, 18, 40).getTime()
+  test('a started tournament shows, quietly, when it should end', () => {
+    const c = makeChampionship({ startedAt: 0 })
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} forecastAt={() => at} />)
+    expect(screen.getByTestId('tv-forecast')).toHaveTextContent('FIM ~18:40')
+  })
+
+  test('not before it starts', () => {
+    const c = makeChampionship({ startedAt: null })
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} forecastAt={() => at} />)
+    expect(screen.queryByTestId('tv-forecast')).not.toBeInTheDocument()
   })
 })

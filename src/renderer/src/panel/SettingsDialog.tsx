@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AllTvsPatch } from '@shared/commands'
 import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { useAudioOutputs, useDisplays } from '../hooks'
+import { HistoryDialog } from './HistoryDialog'
 import { ROTATIONS } from './TvSettingsDialog'
 
 /** The value every TV shares, or 'mixed' when they differ. */
@@ -15,6 +16,17 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   const displays = useDisplays()
   const outputs = useAudioOutputs()
   const [message, setMessage] = useState('')
+  const [showHistory, setShowHistory] = useState(false)
+  const breakMinutes = Math.round(state.settings.roundBreakMs / 60_000)
+  const [breakDraft, setBreakDraft] = useState(String(breakMinutes))
+  useEffect(() => setBreakDraft(String(breakMinutes)), [breakMinutes])
+  const saveBreak = () => {
+    const typed = Number(breakDraft)
+    if (breakDraft.trim() === '' || !Number.isFinite(typed)) return setBreakDraft(String(breakMinutes))
+    const minutes = Math.max(0, Math.min(120, Math.round(typed)))
+    if (minutes !== breakMinutes) dispatch({ type: 'settings/update', patch: { roundBreakMs: minutes * 60_000 } })
+    setBreakDraft(String(minutes))
+  }
   const taskbarOnTv = !state.settings.testMode && (displays ?? []).some((d) => !d.primary && d.taskbar)
   const tvs = state.tvs
   const rotation = common(tvs.map((tv) => tv.rotation))
@@ -118,6 +130,34 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
 
       <section className="settings-section">
         <div className="settings-section__head">
+          <h3>Torneios</h3>
+          <button type="button" className="btn btn--sm" onClick={() => setShowHistory(true)}>
+            Histórico de torneios ({state.history.length})
+          </button>
+        </div>
+        <p className="field-hint">
+          A previsão de término usa o histórico de torneios encerrados. Sem histórico daquele jogo, ela soma o tempo da rodada, o limite de
+          tempo extra e este intervalo (resultados e pareamento).
+        </p>
+        <label className="field settings-break">
+          Intervalo entre rodadas (min)
+          <input
+            className="input"
+            type="number"
+            min={0}
+            max={120}
+            value={breakDraft}
+            onChange={(e) => setBreakDraft(e.target.value)}
+            onBlur={saveBreak}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') saveBreak()
+            }}
+          />
+        </label>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
           <h3>Meu Computador</h3>
         </div>
         <label className="field">
@@ -152,6 +192,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
           Modo de teste (TVs em janelas)
         </label>
       </section>
+      {showHistory && <HistoryDialog history={state.history} onClose={() => setShowHistory(false)} />}
     </Dialog>
   )
 }

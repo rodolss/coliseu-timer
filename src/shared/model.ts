@@ -45,6 +45,24 @@ export interface Championship extends TimerConfig {
   snapshotUntil: number | null
   /** The organizer ended the tournament: the TV shows it ended (and any shared content). */
   ended: boolean
+  /** First time round 1 was started (epoch ms): the tournament's start. */
+  startedAt: number | null
+  /** When the organizer ended it (epoch ms). */
+  endedAt: number | null
+}
+
+/** A tournament that was ended: kept to forecast how long the next ones will take. */
+export interface TournamentRecord {
+  id: string
+  /** The format, as named on the championship (e.g. Standart). */
+  name: string
+  /** The game (logo id), or null for a game without a logo. */
+  game: string | null
+  /** Rounds played. */
+  rounds: number
+  startedAt: number
+  endedAt: number
+  durationMs: number
 }
 
 export type TvLayout = 1 | 2 | 3 | 4
@@ -85,6 +103,8 @@ export interface Settings {
   presetRulesVersion: number
   /** Screens whose TV the user removed: they are not turned into a TV again automatically. */
   ignoredDisplayIds: number[]
+  /** Usual time between rounds (results, pairings), used to forecast when there is no history. */
+  roundBreakMs: number
 }
 
 export interface AppState {
@@ -95,6 +115,8 @@ export interface AppState {
   settings: Settings
   /** Tournament formats you created, per game (a game id, or "outros"). */
   customFormats: Record<string, string[]>
+  /** Ended tournaments, newest last. */
+  history: TournamentRecord[]
 }
 
 export type NewId = () => string

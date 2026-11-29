@@ -206,14 +206,14 @@ describe('end of the planned rounds', () => {
     expect(screen.queryByText('Última rodada concluída')).not.toBeInTheDocument()
   })
 
-  test('an ended tournament shows it, can still share content, and can be reopened', () => {
-    const c = { ...lastRoundOver(), ended: true }
+  test('an ended tournament shows it and how long it lasted, can still share content, and cannot be reopened', () => {
+    const c = { ...lastRoundOver(), ended: true, startedAt: 0, endedAt: (3 * 60 + 42) * 60_000 }
     renderCard(c)
     expect(screen.getByText('Torneio encerrado')).toBeInTheDocument()
+    expect(screen.getByText('Duração: 3h 42min')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Iniciar' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Compartilhar Conteúdo' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Reabrir torneio' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/reopen', id: c.id })
+    expect(screen.queryByRole('button', { name: /Reabrir/ })).not.toBeInTheDocument()
   })
 })
 
@@ -251,4 +251,23 @@ test('dialogs open over the whole window, not inside the card (the card lifts on
   const dialog = screen.getByRole('dialog', { name: 'Esta era a última rodada prevista' })
   expect(container.contains(dialog)).toBe(false)
   expect(dialog.closest('.dialog-backdrop')!.parentElement).toBe(document.body)
+})
+
+describe('forecast of the end', () => {
+  const at = new Date(2026, 10, 28, 18, 40).getTime()
+  test('shows when the tournament should end and what it is based on', () => {
+    const c = makeChampionship()
+    render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} forecast={{ at, basis: { kind: 'format', count: 6 } }} />)
+    expect(screen.getByTestId('forecast')).toHaveTextContent('Término previsto ~18:40 · média de 6 torneios')
+  })
+
+  test('says when it comes from the preset', () => {
+    render(<ChampionshipCard championship={makeChampionship()} now={NOW} tvNames={[]} onEdit={vi.fn()} forecast={{ at, basis: { kind: 'preset' } }} />)
+    expect(screen.getByTestId('forecast')).toHaveTextContent('Término previsto ~18:40 · pelo tempo configurado')
+  })
+
+  test('from other formats of the same game', () => {
+    render(<ChampionshipCard championship={makeChampionship()} now={NOW} tvNames={[]} onEdit={vi.fn()} forecast={{ at, basis: { kind: 'game', count: 1 } }} />)
+    expect(screen.getByTestId('forecast')).toHaveTextContent('média de 1 torneio do jogo')
+  })
 })

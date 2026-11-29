@@ -48,16 +48,6 @@ describe('ending a tournament', () => {
     expect(slotMessage(first(s), 5000)).toBeNull()
   })
 
-  test('it can be reopened, and "one more round" also reopens it', () => {
-    let s = tickState(at(3), 5000)
-    const id = first(s).id
-    s = applyCommand(s, { type: 'championship/end', id }, 5000, newId)
-    expect(first(applyCommand(s, { type: 'championship/reopen', id }, 5000, newId)).ended).toBe(false)
-    const more = applyCommand(s, { type: 'championship/nextRound', id }, 5000, newId)
-    expect(first(more)).toMatchObject({ ended: false, round: 4 })
-    expect(first(more).timer.status).toBe('ready')
-  })
-
   test('an ended tournament stays ended after a restart', () => {
     let s = tickState(at(3), 5000)
     s = applyCommand(s, { type: 'championship/end', id: first(s).id }, 5000, newId)

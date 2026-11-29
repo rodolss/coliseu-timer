@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { forecastEnd } from '@shared/history'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
@@ -10,7 +11,15 @@ import { LOGO_SRC } from '../media'
 import '../styles/tv.css'
 import { TvSlot } from './TvSlot'
 
-export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Championship[]; now: number }) {
+interface ScreenProps {
+  tv: Tv
+  championships: Championship[]
+  now: number
+  /** When each championship's tournament should end. */
+  forecastAt?: (c: Championship) => number | null
+}
+
+export function TvScreen({ tv, championships, now, forecastAt }: ScreenProps) {
   const byId = new Map(championships.map((c) => [c.id, c]))
   // The TV shows only the slots that have a championship, arranged for how many there are
   // (4 slots with 2 championships → two big timers side by side). Empty slots stay on the panel only.
@@ -37,7 +46,7 @@ export function TvScreen({ tv, championships, now }: { tv: Tv; championships: Ch
       <GrowingSlots
         className="tv__grid"
         items={shown.map(({ championship }) => ({ key: championship.id, value: championship }))}
-        render={(championship) => <TvSlot championship={championship} now={now} />}
+        render={(championship) => <TvSlot championship={championship} now={now} forecast={forecastAt?.(championship) ?? null} />}
       />
       <footer className="tv__bar" data-testid="tv-bar">
         <img className="tv__bar-logo" src={LOGO_SRC} alt="ColiseuTCG" />
@@ -62,7 +71,7 @@ export function TvView({ tvId }: { tvId: string }) {
   const rotation = tv?.rotation ?? 0
   return (
     <div className="tv-rotor" data-rotation={rotation} data-testid="tv-rotor" style={{ '--rotation': `${rotation}deg` } as CSSProperties}>
-      {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} /> : <main className="tv tv--blank" />}
+      {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} forecastAt={(c) => forecastEnd(c, state, now)?.at ?? null} /> : <main className="tv tv--blank" />}
     </div>
   )
 }

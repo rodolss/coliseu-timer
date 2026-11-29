@@ -1,4 +1,4 @@
-import { hasFormat } from './game-formats'
+import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
 import type { AppState, Championship, DisplayRef, NewId, Preset, Settings, TimerConfig, Tv, TvLayout } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
@@ -39,7 +39,7 @@ export type Command =
   | { type: 'championship/nextRound'; id: string }
   | { type: 'championship/setSnapshot'; id: string; file: string | null }
   | { type: 'championship/end'; id: string }
-  | { type: 'championship/reopen'; id: string }
+  | { type: 'history/remove'; id: string }
   | { type: 'timer/toggle'; id: string }
   | { type: 'timer/add'; id: string; ms: number }
   | { type: 'timer/reset'; id: string }
@@ -143,7 +143,16 @@ function withSlots(tv: Tv, slots: (string | null)[]): Tv {
 }
 
 export function applyCommand(state: AppState, cmd: Command, now: number, newId: NewId): AppState {
-  return reduce(tickState(state, now), cmd, now, newId)
+  return markStarts(reduce(tickState(state, now), cmd, now, newId), now)
+}
+
+/** The first time a championship's timer runs is when its tournament started. */
+function markStarts(state: AppState, now: number): AppState {
+  if (!state.championships.some((c) => c.startedAt === null && c.timer.status === 'running')) return state
+  return {
+    ...state,
+    championships: state.championships.map((c) => (c.startedAt === null && c.timer.status === 'running' ? { ...c, startedAt: now } : c))
+  }
 }
 
 function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppState {
@@ -159,7 +168,9 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         pausedByPauseAll: false,
         snapshot: null,
         snapshotUntil: null,
-        ended: false
+        ended: false,
+        startedAt: null,
+        endedAt: null
       }
       return { ...state, championships: [...state.championships, championship] }
     }
@@ -175,13 +186,24 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         )
       }
     }
-    case 'championship/end':
-      // Ended: no more alarms; a finished timer counts as confirmed.
-      return mapChampionship(state, cmd.id, (c) =>
-        c.ended ? null : { ...c, ended: true, pausedByPauseAll: false, timer: acknowledgeTimer(pauseTimer(c.timer, now)) }
-      )
-    case 'championship/reopen':
-      return mapChampionship(state, cmd.id, (c) => (c.ended ? { ...c, ended: false } : null))
+    case 'championship/end': {
+      // Ended: no more alarms; a finished timer counts as confirmed. A tournament that was played
+      // goes to the history.
+      const c = state.championships.find((x) => x.id === cmd.id)
+      if (!c || c.ended) return state
+      const ended = mapChampionship(state, cmd.id, (x) => ({
+        ...x,
+        ended: true,
+        endedAt: now,
+        pausedByPauseAll: false,
+        timer: acknowledgeTimer(pauseTimer(x.timer, now))
+      }))
+      if (c.startedAt === null) return ended
+      const record = { id: newId(), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt }
+      return { ...ended, history: [...ended.history, record] }
+    }
+    case 'history/remove':
+      return state.history.some((r) => r.id === cmd.id) ? { ...state, history: state.history.filter((r) => r.id !== cmd.id) } : state
     case 'championship/setSnapshot':
       return mapChampionship(state, cmd.id, (c) =>
         c.snapshot === cmd.file && cmd.file === null

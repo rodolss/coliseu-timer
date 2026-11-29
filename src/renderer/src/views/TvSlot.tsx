@@ -1,12 +1,20 @@
 import type { CSSProperties } from 'react'
 import { shouldAlarm } from '@shared/alarms'
-import { formatTime, roundLabel, slotMessage, visualState } from '@shared/format'
+import { formatClock, formatTime, roundLabel, slotMessage, visualState } from '@shared/format'
+import { formatDuration } from '@shared/history'
 import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
 import { TimerFace } from '../components/TimerFace'
 import { imageSrc, LOGO_SRC, mediaSrc } from '../media'
 
-export function TvSlot({ championship, now }: { championship: Championship | null; now: number }) {
+interface Props {
+  championship: Championship | null
+  now: number
+  /** When the tournament should end (shown quietly once it has started). */
+  forecast?: number | null
+}
+
+export function TvSlot({ championship, now, forecast = null }: Props) {
   if (!championship) {
     return (
       <section className="tv-slot tv-slot--empty" data-testid="tv-slot">
@@ -27,6 +35,11 @@ export function TvSlot({ championship, now }: { championship: Championship | nul
       <header className="tv-slot__head" data-testid={championship.snapshot ? 'tv-slot-strip' : undefined}>
         <span className="color-dot" />
         <h2 className="tv-slot__name">{championship.name}</h2>
+        {forecast !== null && championship.startedAt !== null && !championship.ended && (
+          <span className="tv-slot__forecast" data-testid="tv-forecast" title="Término previsto">
+            FIM ~{formatClock(forecast)}
+          </span>
+        )}
         <span className="tv-slot__round">{roundLabel(championship.round, championship.totalRounds)}</span>
         {championship.snapshot && (
           <time className="tv-slot__strip-time">{championship.ended ? 'ENCERRADO' : formatTime(remainingAt(championship.timer, now))}</time>
@@ -40,6 +53,9 @@ export function TvSlot({ championship, now }: { championship: Championship | nul
         <div className="tv-slot__ended">
           {championship.image && <img className="tv-slot__ended-logo" src={imageSrc(championship.image)} alt="" />}
           <strong className="tv-slot__ended-title">TORNEIO ENCERRADO</strong>
+          {championship.startedAt !== null && championship.endedAt !== null && (
+            <span className="tv-slot__ended-duration">Duração: {formatDuration(championship.endedAt - championship.startedAt)}</span>
+          )}
           <span className="tv-slot__ended-text">Confira os resultados</span>
         </div>
       ) : (

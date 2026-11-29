@@ -69,3 +69,41 @@ describe('SettingsDialog', () => {
     expect(screen.getByLabelText('Girar imagem de todas as TVs')).toHaveValue('mixed')
   })
 })
+
+describe('tournaments', () => {
+  test('the usual break between rounds, in minutes', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    const input = screen.getByLabelText('Intervalo entre rodadas (min)')
+    expect(input).toHaveValue(10)
+    fireEvent.change(input, { target: { value: '15' } })
+    fireEvent.blur(input)
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { roundBreakMs: 15 * 60_000 } })
+  })
+
+  test('the history of ended tournaments lists them, newest first, and each can be deleted', () => {
+    const day = (d: number, h: number) => new Date(2026, 10, d, h, 0).getTime()
+    const withHistory = {
+      ...state,
+      history: [
+        { id: 'r1', name: 'Standart', game: 'magic', rounds: 4, startedAt: day(20, 14), endedAt: day(20, 18), durationMs: 4 * 3_600_000 },
+        { id: 'r2', name: 'Pré-release', game: 'pokemon', rounds: 5, startedAt: day(27, 9), endedAt: day(27, 14), durationMs: (5 * 60 + 12) * 60_000 }
+      ]
+    }
+    render(<SettingsDialog state={withHistory} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico de torneios (2)' }))
+    const rows = screen.getAllByTestId('history-row').map((r) => r.textContent)
+    expect(rows[0]).toContain('27/11/2026')
+    expect(rows[0]).toContain('Pokémon TCG · Pré-release')
+    expect(rows[0]).toContain('5 rodadas')
+    expect(rows[0]).toContain('5h 12min')
+    expect(rows[1]).toContain('Magic: The Gathering · Standart')
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Standart de 20/11/2026' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'history/remove', id: 'r1' })
+  })
+
+  test('empty history', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico de torneios (0)' }))
+    expect(screen.getByText(/Nenhum torneio encerrado ainda/)).toBeInTheDocument()
+  })
+})

@@ -25,7 +25,9 @@ function sampleState(): AppState {
         pausedByPauseAll: false,
         snapshot: null,
         snapshotUntil: null,
-        ended: false
+        ended: false,
+        startedAt: null,
+        endedAt: null
       }
     ],
     tvs: [
@@ -64,7 +66,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [] })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000 })
     expect(s.version).toBe(1)
   })
 })

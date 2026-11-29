@@ -21,6 +21,8 @@ export function makeChampionship(partial: Partial<Championship> = {}): Champions
     snapshot: null,
     snapshotUntil: null,
     ended: false,
+    startedAt: null,
+    endedAt: null,
     durationMs,
     overtimeEnabled: true,
     overtimeDurationMs: 300000,

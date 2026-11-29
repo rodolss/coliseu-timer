@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
-import { formatTime, isLastRoundOver, roundLabel, visualState } from '@shared/format'
+import { formatClock, formatTime, isLastRoundOver, roundLabel, visualState } from '@shared/format'
+import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
 import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
@@ -18,9 +19,11 @@ interface Props {
   onEdit: () => void
   /** The alarm sounding for this championship now, if any (which play of how many). */
   alarm?: AlarmProgress | null
+  /** When the tournament should end, if it is still on. */
+  forecast?: Forecast | null
 }
 
-export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null }: Props) {
+export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm = null, forecast = null }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -101,15 +104,18 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
       {c.ended ? (
         <div className="champ-card__ended">
           <strong>Torneio encerrado</strong>
+          {c.startedAt !== null && c.endedAt !== null && <span className="champ-card__duration">Duração: {formatDuration(c.endedAt - c.startedAt)}</span>}
           <span>A TV mostra que acabou. Compartilhe o resultado ou os créditos abaixo.</span>
-          <button type="button" className="link-quiet" onClick={() => dispatch({ type: 'championship/reopen', id: c.id })}>
-            Reabrir torneio
-          </button>
         </div>
       ) : (
         <>
           <TimerFace championship={c} now={now} size="card" />
           <TimerControls championship={c} />
+          {forecast && (
+            <p className="champ-card__forecast" data-testid="forecast">
+              Término previsto ~{formatClock(forecast.at)} · {basisLabel(forecast)}
+            </p>
+          )}
         </>
       )}
 
@@ -163,4 +169,10 @@ export function ChampionshipCard({ championship: c, now, tvNames, onEdit, alarm 
       )}
     </article>
   )
+}
+
+function basisLabel({ basis }: Forecast): string {
+  if (basis.kind === 'preset') return 'pelo tempo configurado'
+  const n = `${basis.count} ${basis.count === 1 ? 'torneio' : 'torneios'}`
+  return basis.kind === 'format' ? `média de ${n}` : `média de ${n} do jogo`
 }

@@ -1,3 +1,4 @@
+import { forecastEnd } from '@shared/history'
 import type { AppState } from '@shared/model'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
 import { ChampionshipCard } from './ChampionshipCard'
@@ -39,6 +40,7 @@ export function ChampionshipList({ state, now, onCreate, onEdit, alarms }: Props
             tvNames={state.tvs.filter((tv) => tv.slots.includes(c.id)).map((tv) => tv.name)}
             onEdit={() => onEdit(c.id)}
             alarm={alarms?.get(`${c.id}:final`) ?? alarms?.get(`${c.id}:timeUp`) ?? null}
+            forecast={forecastEnd(c, state, now)}
           />
         ))}
       </div>

@@ -301,3 +301,34 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* The forecast end: there, but quiet. */
+.tv-slot__forecast {
+  /* Short ("FIM ~18:40") so it is never cut; it leaves narrow slots to the name. */
+  flex: none;
+  margin-left: auto;
+  color: #7c7c7c;
+  font-size: 0.42em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tv-slot__forecast + .tv-slot__round {
+  margin-left: 0;
+}
+
+.tv-slot__ended-duration {
+  color: var(--steel, #c9c9c9);
+  font-family: var(--font-title);
+  font-size: 5cqmin;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+@container (max-width: 380px) {
+  .tv-slot__forecast {
+    display: none;
+  }
+}
