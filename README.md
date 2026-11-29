@@ -6,7 +6,9 @@ campeonato pode aparecer em várias TVs ao mesmo tempo, sempre sincronizado.
 
 ## Instalação no notebook
 
-1. Copie `ColiseuTCG-Timer-Setup-1.0.0.exe` para o notebook (pendrive, Drive etc.) e execute.
+1. Baixe o instalador mais recente em **https://github.com/rodolss/coliseu-timer/releases/latest**
+   (arquivo `ColiseuTCG-Timer-Setup-<versão>.exe`) e execute. Só é preciso fazer isso uma vez: depois o
+   programa se atualiza sozinho.
 2. O Windows pode avisar “O Windows protegeu o computador”, porque o instalador não é assinado.
    Clique em **Mais informações › Executar assim mesmo**.
 3. Escolha a pasta e conclua. Um atalho **ColiseuTCG Timer** é criado na área de trabalho.
@@ -92,3 +94,22 @@ Estrutura:
 - `src/renderer`: as telas em React (painel, TV e identificação).
 
 O design está em `docs/superpowers/specs/` e o plano de implementação em `docs/superpowers/plans/`.
+
+## Atualizações automáticas
+
+O programa instalado procura uma versão nova no GitHub ao abrir e a cada 4 horas. Quando encontra, baixa em
+segundo plano e **instala ao ser fechado**; ele nunca reinicia sozinho no meio de um torneio. Enquanto isso, o
+painel mostra a faixa *Nova versão pronta* com o botão **Reiniciar agora**, para quem quiser instalar antes.
+A versão instalada aparece em **Configurações**.
+
+Os dados da loja (campeonatos, calendário, histórico, prints, logo) ficam na pasta de dados do Windows
+(`%APPDATA%ColiseuTCG Timer`), separados do programa: as atualizações nunca mexem neles.
+
+### Publicar uma versão nova (para quem desenvolve)
+
+1. Com tudo testado e salvo no git, rode `npm run release`. Ele sobe o número da versão, cria a tag e
+   envia para o GitHub.
+2. O GitHub Actions roda os testes, monta o instalador do Windows e publica a Release.
+3. Em até 4 horas, ou na próxima vez que forem abertos, todos os programas instalados baixam a versão nova.
+
+Um `git push` comum não publica nada: só `npm run release` vira atualização.
