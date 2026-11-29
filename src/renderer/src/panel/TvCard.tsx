@@ -143,7 +143,13 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
               value=""
               onChange={(e) => e.target.value && add(e.target.value)}
             >
-              <option value="">{available.length ? '+ Adicionar campeonato nesta TV…' : 'Todos os campeonatos já estão nesta TV'}</option>
+              <option value="">
+                {available.length
+                  ? '+ Adicionar campeonato nesta TV…'
+                  : championships.length
+                    ? 'Todos os campeonatos já estão nesta TV'
+                    : 'Nenhum campeonato criado ainda'}
+              </option>
               {available.map((ch) => (
                 <option key={ch.id} value={ch.id}>
                   {ch.name} — {roundLabel(ch.round, ch.totalRounds).toLowerCase()}

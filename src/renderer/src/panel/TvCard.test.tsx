@@ -161,3 +161,8 @@ describe('adding championships to a TV', () => {
     expect(screen.getByText('Tela de descanso')).toBeInTheDocument()
   })
 })
+
+test('with no championship created yet, the add list says so', () => {
+  renderTv(makeTv(), [])
+  expect(screen.getByRole('option', { name: 'Nenhum campeonato criado ainda' })).toBeInTheDocument()
+})
