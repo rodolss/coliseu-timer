@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset } from './commands'
 import type { AppState } from './model'
-import { announcementFacts, checkinClosedSpeech, checkinOpenSpeech, reportSpeech, roundSpeech, speechSsml, speechText } from './announcements'
+import { announcementFacts, checkinClosedSpeech, checkinOpenSpeech, reportSpeech, roundSpeech, speechesAhead, speechSsml, speechText } from './announcements'
 import { defaultState } from './persistence'
 import { openCheckins } from './schedule'
 import { tickState } from './tick'
@@ -17,7 +17,10 @@ describe('what is said, per game', () => {
     expect(speechText(s)).toBe('One Piece Standard: rodada 3! Zarpando!')
     expect(s.filter((p) => p.en).map((p) => p.text)).toEqual(['One Piece', 'Standard'])
     expect(speechText(roundSpeech('yu-gi-oh', 'Advanced', 2, 4))).toBe("Yu-Gi-Oh! Advanced: rodada 2! It's time to duel!")
-    expect(speechText(roundSpeech('magic', 'Commander', 4, 4))).toBe('Magic Commander: rodada final! Embaralhem e boa partida!')
+    expect(speechText(roundSpeech('magic', 'Commander', 2, 4))).toBe('Magic Commander: rodada 2! Boa partida!')
+    expect(speechText(roundSpeech('magic', 'Commander', 4, 4))).toBe('Magic Commander: rodada final! Boa partida!')
+    // One more round past the planned ones: its number, not "final" again.
+    expect(speechText(roundSpeech('magic', 'Commander', 5, 4))).toBe('Magic Commander: rodada 5! Boa partida!')
   })
 
   test('check-in open and closed', () => {
@@ -100,4 +103,17 @@ describe('when it is said', () => {
     expect(kinds(s, at(27, 18, 31))).toEqual(['checkinOpen'])
     expect(kinds(s, at(27, 19, 1)).sort()).toEqual(['checkinClosed', 'checkinOpen'])
   })
+})
+
+test('the sentences to make ahead: rounds 1 to 10 (or the planned total) and the report, per championship', () => {
+  const base = defaultState(newId)
+  const p = base.presets.find((x) => x.name === 'MAGIC')!
+  let s = applyCommand(base, { type: 'championship/create', input: { ...championshipInputFromPreset(p), name: 'Commander', totalRounds: 4 } }, 0, newId)
+  s = applyCommand(s, { type: 'championship/create', input: { ...championshipInputFromPreset(p), name: 'Modern', totalRounds: 12 } }, 0, newId)
+  const ahead = speechesAhead(s, 0)
+  const commander = ahead.filter((x) => x.includes('Commander') && x.includes('rodada'))
+  expect(commander).toHaveLength(10)
+  expect(ahead.filter((x) => x.includes('Modern') && x.includes('rodada'))).toHaveLength(12)
+  expect(ahead.some((x) => x.includes('Reportem os resultados.'))).toBe(true)
+  expect(new Set(ahead).size).toBe(ahead.length) // each once
 })

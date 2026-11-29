@@ -6,6 +6,7 @@ import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
 import { useAnnouncements } from '../audio/useAnnouncements'
 import { useSpeaker } from '../audio/Speaker'
+import { useSpeechesAhead } from '../audio/useSpeechesAhead'
 import { CalendarIcon, GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
 import { useAppState, useDisplays, useNow, useUpdate } from '../hooks'
 import { brandLogo, brandName } from '../media'
@@ -47,6 +48,8 @@ export function PanelView() {
     progress,
     say: (ssml, volume) => speaker.say(ssml, volume)
   })
+  // The sentences are made ahead (rounds 1 to 10…), so each is said the moment it happens.
+  useSpeechesAhead(state, state?.settings.voiceAnnouncements ?? false)
 
   if (!state) return <main className="panel panel--loading">Carregando…</main>
 

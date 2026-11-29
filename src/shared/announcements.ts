@@ -21,7 +21,7 @@ const EN_VOICE = 'Microsoft Mark'
 
 /** How each game is named aloud, and its own line when a round starts. */
 const GAMES: Record<GameLogoId, { name: string; cheer: Speech[] }> = {
-  magic: { name: 'Magic', cheer: [{ text: 'Embaralhem e boa partida!' }] },
+  magic: { name: 'Magic', cheer: [{ text: 'Boa partida!' }] },
   'one-piece': { name: 'One Piece', cheer: [{ text: 'Zarpando!' }] },
   pokemon: { name: 'Pokémon', cheer: [{ text: 'Escolham seus ' }, { text: 'Pokémon', en: true }, { text: ' e boa batalha!' }] },
   riftbound: { name: 'Riftbound', cheer: [{ text: 'Boa sorte, invocadores!' }] },
@@ -60,7 +60,8 @@ function timeAloud(hhmm: string): string {
 }
 
 export function roundSpeech(game: GameLogoId | null, format: string, round: number, total: number): Speech[] {
-  const label = round >= total ? 'rodada final' : `rodada ${round}`
+  // The last planned round is "final"; one more past it says its number.
+  const label = round === total ? 'rodada final' : `rodada ${round}`
   const cheer = game ? GAMES[game].cheer : [{ text: 'Boa partida!' }]
   return [...title(game, format), { text: `: ${label}! ` }, ...cheer]
 }
@@ -152,4 +153,32 @@ export function announcementFacts(state: AppState, now: number): AnnouncementFac
     }
   }
   return facts
+}
+
+/** Rounds whose sentence is made ahead for each championship, at least (or up to its planned total). */
+const ROUNDS_AHEAD = 10
+
+/**
+ * The sentences worth making before they are needed, so they are said the moment it happens:
+ * each championship's rounds (1 to 10, or its planned total) and its "report the results", and
+ * today's check-ins. Each SSML once.
+ */
+export function speechesAhead(state: AppState, now: number): string[] {
+  const out = new Set<string>()
+  for (const c of state.championships) {
+    if (c.ended) continue
+    const game = gameOf(c)
+    for (let round = 1; round <= Math.max(ROUNDS_AHEAD, c.totalRounds); round++) {
+      out.add(speechSsml(roundSpeech(game, c.name, round, c.totalRounds)))
+    }
+    out.add(speechSsml(reportSpeech(game)))
+  }
+  for (const entry of todayBoard(state, now)) {
+    if (entry.manual) continue
+    const preset = state.presets.find((p) => p.id === entry.event.presetId)
+    const game = preset ? gameOf(preset) : null
+    out.add(speechSsml(checkinOpenSpeech(game, entry.event.name, entry.event.startTime, checkinLink(state, entry) !== null)))
+    out.add(speechSsml(checkinClosedSpeech(game, entry.event.name)))
+  }
+  return [...out]
 }
