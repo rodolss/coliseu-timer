@@ -65,6 +65,27 @@ export interface TournamentRecord {
   durationMs: number
 }
 
+/** A tournament on the store's calendar. */
+export interface ScheduledEvent {
+  id: string
+  /** The preset its championship is made from (game, logo, color, rounds, times). */
+  presetId: string | null
+  /** The format / title (e.g. Commander), the championship's name. */
+  name: string
+  /** Local date, YYYY-MM-DD (the first one, for a weekly event). */
+  date: string
+  /** Local time, HH:MM. */
+  startTime: string
+  /** Check-in opens this many minutes before the start. */
+  checkinMinutes: number
+  /** Free text shown on the board (entry fee, prizes). */
+  note: string
+  /** Repeats every week from `date`. */
+  weekly: boolean
+  /** Last date of a weekly event (YYYY-MM-DD), or null for no end. */
+  until: string | null
+}
+
 export type TvLayout = 1 | 2 | 3 | 4
 
 /** Degrees the program turns the TV picture (clockwise), without changing Windows. */
@@ -117,6 +138,10 @@ export interface AppState {
   customFormats: Record<string, string[]>
   /** Ended tournaments, newest last. */
   history: TournamentRecord[]
+  /** The store's calendar of tournaments. */
+  schedule: ScheduledEvent[]
+  /** Championship made for each event date when its check-in opened (`<event id>@<date>` → id). */
+  scheduleLinks: Record<string, string>
 }
 
 export type NewId = () => string

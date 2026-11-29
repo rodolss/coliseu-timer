@@ -1,5 +1,6 @@
 import { applyCommand, type Command } from '@shared/commands'
 import type { AppState, NewId } from '@shared/model'
+import { openCheckins } from '@shared/schedule'
 import { tickState } from '@shared/tick'
 
 export interface Store {
@@ -44,7 +45,11 @@ export function createStore(opts: StoreOptions): Store {
   return {
     getState: () => state,
     dispatch: (cmd) => commit(applyCommand(state, cmd, opts.now(), opts.newId)),
-    tick: () => commit(tickState(state, opts.now())),
+    // Every tick also opens the check-ins due (the event's championship appears by itself).
+    tick: () => {
+      const now = opts.now()
+      commit(openCheckins(tickState(state, now), now, opts.newId))
+    },
     flush,
     saveNow: () => {
       if (pendingSave !== null) clearTimeout(pendingSave)

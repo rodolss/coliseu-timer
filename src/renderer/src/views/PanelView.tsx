@@ -4,9 +4,10 @@ import { formatClock } from '@shared/format'
 import type { AppState, Championship } from '@shared/model'
 import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
-import { GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
+import { CalendarIcon, GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
 import { useAppState, useDisplays, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
+import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
 import { ChampionshipList } from '../panel/ChampionshipList'
 import { PresetsDialog } from '../panel/PresetsDialog'
@@ -20,6 +21,7 @@ export type PanelDialog =
   | { kind: 'edit'; id: string }
   | { kind: 'presets' }
   | { kind: 'settings' }
+  | { kind: 'calendar' }
   | { kind: 'tv'; id: string }
   | null
 
@@ -56,6 +58,10 @@ export function PanelView() {
           <button type="button" className="btn" onClick={() => api().identifyDisplays()}>
             <MonitorIcon />
             Identificar telas
+          </button>
+          <button type="button" className="btn" onClick={() => setDialog({ kind: 'calendar' })}>
+            <CalendarIcon />
+            Calendário
           </button>
           <button type="button" className="btn" onClick={() => setDialog({ kind: 'presets' })}>
             <StackIcon />
@@ -101,13 +107,14 @@ export function PanelView() {
           alarms={progress}
         />
       </div>
-      <PanelDialogs dialog={dialog} state={state} onClose={() => setDialog(null)} />
+      <PanelDialogs dialog={dialog} state={state} now={now} onClose={() => setDialog(null)} />
     </main>
   )
 }
 
-function PanelDialogs({ dialog, state, onClose }: { dialog: PanelDialog; state: AppState; onClose: () => void }) {
+function PanelDialogs({ dialog, state, now, onClose }: { dialog: PanelDialog; state: AppState; now: number; onClose: () => void }) {
   if (!dialog) return null
+  if (dialog.kind === 'calendar') return <CalendarDialog state={state} now={now} onClose={onClose} />
   if (dialog.kind === 'create') return <ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={onClose} />
   if (dialog.kind === 'edit') {
     const championship = state.championships.find((c) => c.id === dialog.id)

@@ -3,13 +3,14 @@ import { forecastEnd } from '@shared/history'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
-import type { Championship, Tv, TvLayout } from '@shared/model'
+import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { Ticker } from '../components/Ticker'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
 import { LOGO_SRC } from '../media'
 import '../styles/tv.css'
+import { CalendarSlides, RestScreen } from './CalendarSlides'
 import { TvSlot } from './TvSlot'
 
 interface ScreenProps {
@@ -18,9 +19,11 @@ interface ScreenProps {
   now: number
   /** When each championship's tournament should end. */
   forecastAt?: (c: Championship) => number | null
+  /** The whole state, for the calendar slides shown while the TV has no timers. */
+  state?: AppState
 }
 
-export function TvScreen({ tv, championships, now, forecastAt }: ScreenProps) {
+export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenProps) {
   const byId = new Map(championships.map((c) => [c.id, c]))
   // The TV shows only the slots that have a championship, arranged for how many there are
   // (4 slots with 2 championships → two big timers side by side). Empty slots stay on the panel only.
@@ -30,15 +33,8 @@ export function TvScreen({ tv, championships, now, forecastAt }: ScreenProps) {
   })
   const clock = formatClock(now)
 
-  if (shown.length === 0) {
-    return (
-      <main className="tv tv--idle" data-testid="tv-idle">
-        <img className="tv-idle__logo" src={LOGO_SRC} alt="ColiseuTCG" />
-        <time className="tv-idle__clock">{clock}</time>
-        {tv.message && <p className="tv-idle__message">{tv.message}</p>}
-      </main>
-    )
-  }
+  // No timers: the calendar slideshow (today, next 30 days, Coliseu screen), or just the Coliseu screen.
+  if (shown.length === 0) return state ? <CalendarSlides tv={tv} state={state} now={now} /> : <RestScreen tv={tv} now={now} />
 
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
   return (
@@ -73,7 +69,7 @@ export function TvView({ tvId }: { tvId: string }) {
   const rotation = tv?.rotation ?? 0
   return (
     <div className="tv-rotor" data-rotation={rotation} data-testid="tv-rotor" style={{ '--rotation': `${rotation}deg` } as CSSProperties}>
-      {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} forecastAt={(c) => forecastEnd(c, state, now)?.at ?? null} /> : <main className="tv tv--blank" />}
+      {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} forecastAt={(c) => forecastEnd(c, state, now)?.at ?? null} state={state} /> : <main className="tv tv--blank" />}
     </div>
   )
 }

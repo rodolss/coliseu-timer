@@ -1,0 +1,102 @@
+import { describe, expect, test } from 'vitest'
+import { applyCommand } from './commands'
+import type { AppState, ScheduledEvent } from './model'
+import { defaultState, parseState } from './persistence'
+import { boardEntries, countdownLabel, openCheckins, type EventInput } from './schedule'
+
+let n = 0
+const newId = () => `id${++n}`
+const MIN = 60_000
+const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime() // November 2026
+
+function withEvent(input: Partial<EventInput> = {}): AppState {
+  const base = defaultState(newId)
+  const magic = base.presets.find((p) => p.name === 'MAGIC')!
+  const event: EventInput = {
+    presetId: magic.id,
+    name: 'Commander',
+    date: '2026-11-27',
+    startTime: '19:00',
+    checkinMinutes: 30,
+    note: 'Inscrição R$ 30',
+    weekly: false,
+    until: null,
+    ...input
+  }
+  return applyCommand(base, { type: 'schedule/add', event }, 0, newId)
+}
+const only = (s: AppState): ScheduledEvent => s.schedule[0]!
+
+describe('the calendar', () => {
+  test('events are added, edited, removed, and survive a restart', () => {
+    let s = withEvent()
+    expect(only(s)).toMatchObject({ name: 'Commander', date: '2026-11-27', startTime: '19:00' })
+    s = applyCommand(s, { type: 'schedule/update', id: only(s).id, patch: { startTime: '19:30' } }, 0, newId)
+    expect(only(s).startTime).toBe('19:30')
+    expect(parseState(JSON.parse(JSON.stringify(s)), 0, newId).schedule).toEqual(s.schedule)
+    s = applyCommand(s, { type: 'schedule/remove', id: only(s).id }, 0, newId)
+    expect(s.schedule).toEqual([])
+  })
+
+  test('invalid dates or times are refused', () => {
+    expect(withEvent({ date: '27/11' }).schedule).toEqual([])
+    expect(withEvent({ startTime: '25:00' }).schedule).toEqual([])
+  })
+})
+
+describe('what the board shows', () => {
+  test('before check-in, during check-in, then running once the tournament starts', () => {
+    let s = withEvent()
+    expect(boardEntries(s, at(27, 16, 45)).map((e) => e.status)).toEqual(['scheduled'])
+    expect(boardEntries(s, at(27, 16, 45))[0]!.checkinAt).toBe(at(27, 18, 30))
+    s = openCheckins(s, at(27, 18, 30), newId)
+    expect(boardEntries(s, at(27, 18, 31)).map((e) => e.status)).toEqual(['checkin'])
+    const c = s.championships[0]!
+    s = applyCommand(s, { type: 'timer/toggle', id: c.id }, at(27, 19, 5), newId)
+    expect(boardEntries(s, at(27, 19, 6)).map((e) => e.status)).toEqual(['running'])
+    s = applyCommand(s, { type: 'championship/end', id: c.id }, at(27, 23), newId)
+    expect(boardEntries(s, at(27, 23, 1))).toEqual([])
+  })
+
+  test('a weekly event shows each week, up to 30 days ahead and until its last date', () => {
+    const s = withEvent({ weekly: true, until: '2026-12-11' })
+    const dates = boardEntries(s, at(20, 12)).map((e) => new Date(e.startAt).getDate())
+    expect(dates).toEqual([20, 27, 4, 11].slice(1)) // the 20th is before the first date (27th)
+  })
+
+  test('only the next 30 days', () => {
+    const s = withEvent({ date: '2026-11-27', weekly: true, until: null })
+    const entries = boardEntries(s, at(27, 12))
+    expect(entries).toHaveLength(5) // 27/11, 4, 11, 18, 25/12
+  })
+
+  test('an event whose championship was removed is cancelled', () => {
+    let s = openCheckins(withEvent(), at(27, 18, 40), newId)
+    s = applyCommand(s, { type: 'championship/remove', id: s.championships[0]!.id }, at(27, 18, 41), newId)
+    expect(boardEntries(s, at(27, 18, 42))).toEqual([])
+    expect(openCheckins(s, at(27, 18, 43), newId).championships).toEqual([])
+  })
+})
+
+describe('check-in opens by itself', () => {
+  test('the championship appears in the list, configured from the preset, once', () => {
+    let s = withEvent()
+    expect(openCheckins(s, at(27, 18, 29), newId)).toBe(s)
+    s = openCheckins(s, at(27, 18, 30), newId)
+    expect(s.championships).toHaveLength(1)
+    expect(s.championships[0]).toMatchObject({ name: 'Commander', image: 'logo:magic', round: 1 })
+    expect(openCheckins(s, at(27, 18, 35), newId)).toBe(s)
+  })
+
+  test('an event long past does not create a championship when the program opens later', () => {
+    const s = withEvent()
+    expect(openCheckins(s, at(28, 12), newId).championships).toEqual([])
+  })
+})
+
+test('countdowns read like an airport board', () => {
+  expect(countdownLabel(45 * MIN)).toBe('45MIN')
+  expect(countdownLabel(2 * 60 * MIN + 15 * MIN)).toBe('2H 15MIN')
+  expect(countdownLabel(3 * 24 * 60 * MIN + 5 * 60 * MIN)).toBe('3 DIAS')
+  expect(countdownLabel(26 * 60 * MIN)).toBe('1 DIA')
+})

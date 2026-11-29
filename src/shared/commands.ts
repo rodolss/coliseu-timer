@@ -1,6 +1,6 @@
 import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
-import type { AppState, Championship, DisplayRef, NewId, Preset, Settings, TimerConfig, Tv, TvLayout } from './model'
+import type { AppState, Championship, DisplayRef, NewId, Preset, ScheduledEvent, Settings, TimerConfig, Tv, TvLayout } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
 import {
   acknowledgeTimer,
@@ -40,6 +40,9 @@ export type Command =
   | { type: 'championship/setSnapshot'; id: string; file: string | null }
   | { type: 'championship/end'; id: string }
   | { type: 'history/remove'; id: string }
+  | { type: 'schedule/add'; event: EventInput }
+  | { type: 'schedule/update'; id: string; patch: Partial<EventInput> }
+  | { type: 'schedule/remove'; id: string }
   | { type: 'timer/toggle'; id: string }
   | { type: 'timer/add'; id: string; ms: number }
   | { type: 'timer/reset'; id: string }
@@ -202,6 +205,17 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       const record = { id: newId(), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt }
       return { ...ended, history: [...ended.history, record] }
     }
+    case 'schedule/add': {
+      const event = sanitizeEvent(cmd.event)
+      return event ? { ...state, schedule: [...state.schedule, { ...event, id: newId() }] } : state
+    }
+    case 'schedule/update': {
+      const current = state.schedule.find((e) => e.id === cmd.id)
+      const event = current && sanitizeEvent({ ...current, ...cmd.patch })
+      return current && event ? { ...state, schedule: state.schedule.map((e) => (e.id === cmd.id ? { ...event, id: e.id } : e)) } : state
+    }
+    case 'schedule/remove':
+      return state.schedule.some((e) => e.id === cmd.id) ? { ...state, schedule: state.schedule.filter((e) => e.id !== cmd.id) } : state
     case 'history/remove':
       return state.history.some((r) => r.id === cmd.id) ? { ...state, history: state.history.filter((r) => r.id !== cmd.id) } : state
     case 'championship/setSnapshot':
@@ -349,5 +363,35 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       return { ...state, settings: { ...state.settings, ...cmd.patch } }
     default:
       return state
+  }
+}
+
+export type EventInput = Omit<ScheduledEvent, 'id'>
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+export function isEventDate(v: unknown): v is string {
+  const m = typeof v === 'string' ? DATE.exec(v) : null
+  if (!m) return false
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3])
+}
+
+export const isEventTime = (v: unknown): v is string => typeof v === 'string' && TIME.test(v)
+
+/** A calendar event with sane values, or null when its date or time is not valid. */
+export function sanitizeEvent(e: Partial<EventInput>): EventInput | null {
+  if (!isEventDate(e.date) || !isEventTime(e.startTime) || typeof e.name !== 'string' || !e.name.trim()) return null
+  const minutes = Number(e.checkinMinutes)
+  return {
+    presetId: typeof e.presetId === 'string' ? e.presetId : null,
+    name: e.name.trim(),
+    date: e.date,
+    startTime: e.startTime,
+    checkinMinutes: Number.isFinite(minutes) ? Math.max(0, Math.min(24 * 60, Math.round(minutes))) : 30,
+    note: typeof e.note === 'string' ? e.note.trim() : '',
+    weekly: e.weekly === true,
+    until: e.weekly === true && isEventDate(e.until) ? e.until : null
   }
 }

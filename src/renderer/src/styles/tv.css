@@ -368,3 +368,238 @@
     transform: translateX(var(--ticker-shift));
   }
 }
+
+/* ---------- Calendar slides: an airport departures board ---------- */
+
+.tv-slide {
+  height: 100%;
+  animation: tv-appear 700ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.tv--board {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0;
+  padding: 3cqmin 3.5cqmin;
+  background: radial-gradient(120% 70% at 50% 0%, #161616 0%, var(--bg) 60%);
+}
+
+.board__head {
+  display: flex;
+  align-items: center;
+  gap: 3cqmin;
+  padding-bottom: 2.2cqmin;
+  border-bottom: 0.5cqmin solid var(--red);
+}
+
+.board__logo {
+  height: 9cqmin;
+}
+
+.board__title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.board__kicker {
+  color: var(--steel);
+  font-family: var(--font-title);
+  font-size: 2.6cqmin;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.board__title h1 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 7cqmin;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.board__clock {
+  color: var(--ot-soft);
+  font-family: var(--font-num);
+  font-size: 7cqmin;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.board__cols,
+.board__row {
+  display: grid;
+  grid-template-columns: 16cqmin 9cqmin minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2.4cqmin;
+}
+
+.board__cols {
+  padding: 1.6cqmin 2cqmin 1cqmin;
+  color: #6f6f6f;
+  font-family: var(--font-title);
+  font-size: 2.2cqmin;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.board__cols span:last-child {
+  text-align: right;
+}
+
+.board__rows {
+  display: grid;
+  align-content: start;
+  gap: 1cqmin;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.board__row {
+  position: relative;
+  padding: 1.6cqmin 2cqmin;
+  border-radius: 0.8cqmin;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, #121212), #101010 55%);
+  overflow: hidden;
+  /* Rows flip in one after another, like a split-flap board. */
+  animation: board-flip 520ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 150ms);
+}
+
+.board__row::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.7cqmin;
+  background: var(--c);
+}
+
+@keyframes board-flip {
+  from {
+    opacity: 0;
+    transform: perspective(60cqmin) rotateX(-70deg);
+    transform-origin: top;
+  }
+}
+
+.board__when {
+  display: grid;
+  line-height: 1.05;
+}
+
+.board__date {
+  color: var(--steel);
+  font-family: var(--font-title);
+  font-size: 2.5cqmin;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.board__time {
+  color: var(--ot-soft);
+  font-family: var(--font-num);
+  font-size: 5.2cqmin;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.board__game img {
+  display: block;
+  width: 100%;
+  max-height: 6cqmin;
+  object-fit: contain;
+}
+
+.board__name {
+  display: grid;
+  min-width: 0;
+}
+
+.board__name strong,
+.board__name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board__name strong {
+  font-family: var(--font-title);
+  font-size: 4.4cqmin;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.board__name small {
+  color: var(--steel);
+  font-size: 2.4cqmin;
+  font-weight: 600;
+}
+
+.board__status {
+  padding: 0.7cqmin 1.6cqmin;
+  border-radius: 0.6cqmin;
+  font-family: var(--font-title);
+  font-size: 2.8cqmin;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.board__row[data-status='scheduled'] .board__status {
+  border: 0.25cqmin solid #3a3a3a;
+  color: #d6d6d6;
+}
+
+.board__row[data-status='checkin'] .board__status {
+  background: #19a34a;
+  color: #fff;
+  animation: board-blink 1.6s ease-in-out infinite;
+}
+
+.board__row[data-status='running'] .board__status {
+  background: var(--red);
+  color: #fff;
+}
+
+@keyframes board-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* A tall (portrait) TV: the note goes under the name and the status under it all. */
+@container tv (orientation: portrait) {
+  .board__cols {
+    display: none;
+  }
+
+  .board__row {
+    grid-template-columns: 16cqmin 9cqmin minmax(0, 1fr);
+    grid-template-areas: 'when game name' 'when game status';
+    row-gap: 1cqmin;
+  }
+
+  .board__when {
+    grid-area: when;
+  }
+
+  .board__game {
+    grid-area: game;
+  }
+
+  .board__name {
+    grid-area: name;
+  }
+
+  .board__status {
+    grid-area: status;
+    justify-self: start;
+  }
+}

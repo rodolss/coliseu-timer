@@ -135,3 +135,49 @@ describe('forecast on the TV', () => {
     expect(screen.queryByTestId('tv-forecast')).not.toBeInTheDocument()
   })
 })
+
+describe('calendar slides on a TV without timers', () => {
+  const SLIDE = 15_000
+  const t0 = Math.floor(NOW / (3 * SLIDE)) * 3 * SLIDE // the first slide of a cycle
+  function calendarState() {
+    const s = makeState()
+    const magic = s.presets.find((p) => p.name === 'MAGIC')!
+    const d = new Date(t0)
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const later = new Date(t0 + 3 * 60 * 60_000)
+    const hhmm = `${String(later.getHours()).padStart(2, '0')}:${String(later.getMinutes()).padStart(2, '0')}`
+    return {
+      ...s,
+      schedule: [
+        { id: 'e1', presetId: magic.id, name: 'Commander', date: today, startTime: hhmm, checkinMinutes: 30, note: 'Inscrição R$ 30', weekly: true, until: null }
+      ]
+    }
+  }
+  const screenAt = (now: number) => {
+    const state = calendarState()
+    return render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={now} state={state} />)
+  }
+
+  test('first today, airport style', () => {
+    screenAt(t0)
+    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+    const row = screen.getByTestId('board-row')
+    expect(row).toHaveTextContent('Commander')
+    expect(row).toHaveTextContent('Inscrição R$ 30')
+    expect(row).toHaveTextContent('CHECK-IN EM 2H 30MIN')
+  })
+
+  test('then the next 30 days, then the Coliseu screen', () => {
+    const { unmount } = screenAt(t0 + SLIDE)
+    expect(screen.getByRole('heading', { name: 'PRÓXIMOS 30 DIAS' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('board-row').length).toBeGreaterThanOrEqual(4)
+    unmount()
+    screenAt(t0 + 2 * SLIDE)
+    expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
+  })
+
+  test('with no calendar the TV rests on the Coliseu screen', () => {
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t0} state={makeState()} />)
+    expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
+  })
+})

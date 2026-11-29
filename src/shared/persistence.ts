@@ -1,3 +1,4 @@
+import { sanitizeEvent } from './commands'
 import { isTvLayout, resizeSlots } from './layout'
 import type {
   AppState,
@@ -10,6 +11,7 @@ import type {
   SoundRef,
   TimerConfig,
   Tv,
+  ScheduledEvent,
   TournamentRecord,
   TvLayout
 } from './model'
@@ -90,7 +92,7 @@ export function timingFromRule(rule: FormatRule): Pick<Preset, 'durationMs' | 'o
 }
 
 export function defaultState(newId: NewId): AppState {
-  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {}, history: [] }
+  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {}, history: [], schedule: [], scheduleLinks: {} }
 }
 
 export function parseSound(raw: unknown): SoundRef {
@@ -257,7 +259,7 @@ export function parseState(raw: unknown, now: number, newId: NewId): AppState {
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), history: parseHistory(raw.history) }
+  const state: AppState = { version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) }
   const withLogos = state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
   return withLogos.settings.presetRulesVersion >= PRESET_RULES_VERSION ? withLogos : applyPresetRules(withLogos, newId)
 }
@@ -306,4 +308,18 @@ function parseHistory(raw: unknown): TournamentRecord[] {
     if (!isNum(r.rounds) || !isNum(r.startedAt) || !isNum(r.endedAt) || !isNum(r.durationMs)) return []
     return [{ id: r.id, name: r.name, game: typeof r.game === 'string' ? r.game : null, rounds: r.rounds, startedAt: r.startedAt, endedAt: r.endedAt, durationMs: r.durationMs }]
   })
+}
+
+function parseSchedule(raw: unknown): ScheduledEvent[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((r): ScheduledEvent[] => {
+    if (!isObj(r) || !isNonEmptyString(r.id)) return []
+    const event = sanitizeEvent(r as Partial<ScheduledEvent>)
+    return event ? [{ ...event, id: r.id }] : []
+  })
+}
+
+function parseLinks(raw: unknown): Record<string, string> {
+  if (!isObj(raw)) return {}
+  return Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string'))
 }

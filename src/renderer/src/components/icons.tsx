@@ -75,3 +75,10 @@ export const NextIcon = () => (
     <path d="M5 5l8 7-8 7M15 5v14" />
   </Svg>
 )
+
+export const CalendarIcon = () => (
+  <Svg>
+    <rect x="3.5" y="5" width="17" height="15" rx="2" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </Svg>
+)
