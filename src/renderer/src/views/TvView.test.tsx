@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
+import { formatTime } from '@shared/format'
 import { startTimer, tickTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState, makeTv } from '../test-utils'
 import { TvScreen, TvView } from './TvView'
@@ -165,7 +166,7 @@ describe('calendar slides on a TV without timers', () => {
     expect(row).toHaveTextContent('Commander')
     expect(screen.getByTestId('board-price')).toHaveTextContent('INSCRIÇÃO R$ 30,00')
     expect(row).toHaveTextContent('Premiação em booster')
-    expect(row).toHaveTextContent('CHECK-IN EM 2H 30MIN')
+    expect(row.textContent).toMatch(/CHECK-IN EM \d{2}:\d{2}:\d{2}/) // today: a clock with seconds
   })
 
   test('then the next 30 days, then the Coliseu screen', () => {
@@ -214,7 +215,7 @@ describe('check-in open', () => {
     render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={at(18, 35)} state={state} />)
     const row = screen.getByTestId('board-row')
     expect(row).toHaveTextContent('CHECK-IN ABERTO')
-    expect(screen.getByTestId('board-substatus')).toHaveTextContent('ENCERRA EM 25MIN')
+    expect(screen.getByTestId('board-substatus')).toHaveTextContent('ENCERRA EM 25:00')
   })
 
   test('past the start, while the tournament has not begun', () => {
@@ -226,4 +227,27 @@ describe('check-in open', () => {
     render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={at(16, 0)} state={state} />)
     expect(screen.queryByTestId('board-substatus')).not.toBeInTheDocument()
   })
+})
+
+test('check-in countdown: a clock with seconds today, days on another day', () => {
+  const s = makeState()
+  const magic = s.presets.find((p) => p.name === 'MAGIC')!
+  const base = { presetId: magic.id, checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
+  // One tournament today at 14:00 (check-in 13:30), another in 3 days.
+  const at = new Date(2026, 11, 1, 12, 0, 0).getTime()
+  const state = {
+    ...s,
+    schedule: [
+      { ...base, id: 'a', name: 'Commander', date: '2026-12-01', startTime: '14:00' },
+      { ...base, id: 'b', name: 'Draft', date: '2026-12-04', startTime: '19:00' }
+    ]
+  }
+  // Slides: today, next 30 days, Coliseu. Find an instant (seconds past 12:00) on each.
+  const cycle = Math.floor(at / 45_000) * 45_000 + 45_000
+  const { unmount } = render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={cycle} state={state} />)
+  const left = new Date(2026, 11, 1, 13, 30).getTime() - cycle
+  expect(screen.getByTestId('board-row')).toHaveTextContent(`CHECK-IN EM ${formatTime(left)}`)
+  unmount()
+  render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={cycle + 15_000} state={state} />)
+  expect(screen.getByTestId('board-row')).toHaveTextContent('CHECK-IN EM 3 DIAS')
 })

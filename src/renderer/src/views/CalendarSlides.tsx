@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { formatClock } from '@shared/format'
+import { formatClock, formatTime } from '@shared/format'
 import type { AppState, Tv } from '@shared/model'
 import { boardEntries, countdownLabel, localDate, priceLabel, type BoardEntry } from '@shared/schedule'
 import { imageSrc, LOGO_SRC } from '../media'
@@ -23,11 +23,14 @@ function dayLabel(ms: number, now: number): string {
 function statusOf(entry: BoardEntry, now: number): { text: string; tone: string; sub?: string } {
   if (entry.status === 'running') return { text: 'EM ANDAMENTO', tone: 'running' }
   if (entry.status === 'checkin') {
-    // Quietly, how long until check-in closes (the start).
-    const sub = now < entry.startAt ? `ENCERRA EM ${countdownLabel(entry.startAt - now)}` : 'INÍCIO EM INSTANTES'
+    // Quietly, how long until check-in closes (the start), to the second.
+    const sub = now < entry.startAt ? `ENCERRA EM ${formatTime(entry.startAt - now)}` : 'INÍCIO EM INSTANTES'
     return { text: 'CHECK-IN ABERTO', tone: 'checkin', sub }
   }
-  return { text: `CHECK-IN EM ${countdownLabel(entry.checkinAt - now)}`, tone: 'scheduled' }
+  // Today: a clock to the second (02:30:00); another day: 3 DIAS.
+  const left = entry.checkinAt - now
+  const sameDay = localDate(entry.checkinAt) === localDate(now)
+  return { text: `CHECK-IN EM ${sameDay ? formatTime(left) : countdownLabel(left)}`, tone: 'scheduled' }
 }
 
 function Board({ title, entries: all, state, now, withDate }: { title: string; entries: BoardEntry[]; state: AppState; now: number; withDate: boolean }) {
