@@ -12,6 +12,9 @@ import { imageSrc, LOGO_SRC } from '../media'
 export const SLIDE_MS = { today: 15_000, upcoming: 35_000, rest: 15_000 } as const
 /** How far ahead the next-days slide looks. */
 const UPCOMING_DAYS = 15
+/** Periods of the Coliseu screen's drift (burn-in protection): unrelated, so the path rarely repeats. */
+const DRIFT_X_MS = 97_000
+const DRIFT_Y_MS = 61_000
 /** At most this many tournaments on the today slide; it keeps only those that fit whole. */
 const MAX_ROWS = 18
 
@@ -170,11 +173,22 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
 
 /** The Coliseu resting screen: logo, clock and the TV's message. */
 export function RestScreen({ tv, now }: { tv: Tv; now: number }) {
+  // Against burn-in: the content drifts slowly around the screen on two unrelated periods, so its
+  // path takes very long to repeat. The drift follows the wall clock (taken once, when the screen
+  // appears), so it carries on where it was instead of restarting from the centre every time.
+  const [delays] = useState(() => ({ x: now % DRIFT_X_MS, y: now % DRIFT_Y_MS }))
   return (
     <main className="tv tv--idle" data-testid="tv-idle">
-      <img className="tv-idle__logo" src={LOGO_SRC} alt="ColiseuTCG" />
-      <time className="tv-idle__clock">{formatClock(now)}</time>
-      {tv.message && <p className="tv-idle__message">{tv.message}</p>}
+      <div
+        className="tv-idle__drift"
+        style={{ '--drift-x-delay': `-${delays.x}ms`, '--drift-y-delay': `-${delays.y}ms` } as CSSProperties}
+      >
+        <div className="tv-idle__drift-y">
+          <img className="tv-idle__logo" src={LOGO_SRC} alt="ColiseuTCG" />
+          <time className="tv-idle__clock">{formatClock(now)}</time>
+          {tv.message && <p className="tv-idle__message">{tv.message}</p>}
+        </div>
+      </div>
     </main>
   )
 }

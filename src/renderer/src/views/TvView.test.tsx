@@ -345,3 +345,16 @@ describe('featured tournaments on the board', () => {
     expect(names).toEqual(['Regional']) // 22 days ahead: only the featured one
   })
 })
+
+describe('Coliseu screen burn-in protection', () => {
+  test('logo, clock and message drift together, continuing from where the clock says', () => {
+    const now = 1_000_000_123
+    render(<TvScreen tv={makeTv({ slots: [null], message: 'Bem-vindos' })} championships={[]} now={now} />)
+    const drift = document.querySelector<HTMLElement>('.tv-idle__drift')!
+    expect(drift).toContainElement(screen.getByAltText('ColiseuTCG'))
+    expect(drift).toHaveTextContent('Bem-vindos')
+    // The drift is timed from the wall clock, so it never restarts from the same spot.
+    expect(drift.style.getPropertyValue('--drift-x-delay')).toBe(`-${now % 97_000}ms`)
+    expect(drift.style.getPropertyValue('--drift-y-delay')).toBe(`-${now % 61_000}ms`)
+  })
+})

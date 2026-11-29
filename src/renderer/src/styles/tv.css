@@ -757,3 +757,76 @@
       0 0 4.6cqmin rgba(34, 211, 238, 0.6);
   }
 }
+
+/* ---------- Coliseu screen: burn-in protection ----------
+   The content (logo, clock, message) drifts slowly around the screen: across on one period and
+   up and down on another, so no pixel stays lit the same way. Each axis is a full back-and-forth
+   loop, started from the wall clock (see RestScreen), so it carries on where it was. A faint glow
+   wanders over the background too. */
+
+.tv--idle {
+  position: relative;
+  overflow: hidden;
+}
+
+.tv--idle::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(35% 35% at 50% 50%, rgba(225, 6, 19, 0.07), transparent 70%);
+  animation: idle-glow 140s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.tv-idle__drift {
+  position: relative;
+  animation: idle-drift-x 97s ease-in-out var(--drift-x-delay, 0ms) infinite;
+}
+
+.tv-idle__drift-y {
+  display: grid;
+  justify-items: center;
+  gap: 3cqmin;
+  animation: idle-drift-y 61s ease-in-out var(--drift-y-delay, 0ms) infinite;
+}
+
+@keyframes idle-drift-x {
+  0%,
+  100% {
+    translate: -12cqw 0;
+  }
+
+  50% {
+    translate: 12cqw 0;
+  }
+}
+
+@keyframes idle-drift-y {
+  0%,
+  100% {
+    translate: 0 -9cqh;
+  }
+
+  50% {
+    translate: 0 9cqh;
+  }
+}
+
+@keyframes idle-glow {
+  0%,
+  100% {
+    translate: -18% -12%;
+  }
+
+  25% {
+    translate: 16% -6%;
+  }
+
+  50% {
+    translate: 10% 14%;
+  }
+
+  75% {
+    translate: -14% 10%;
+  }
+}
