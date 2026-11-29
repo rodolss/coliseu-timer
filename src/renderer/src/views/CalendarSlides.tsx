@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { formatClock, formatTime } from '@shared/format'
 import type { AppState, Tv } from '@shared/model'
 import { boardEntries, countdownLabel, localDate, priceLabel, type BoardEntry } from '@shared/schedule'
+import { Ticker } from '../components/Ticker'
 import { imageSrc, LOGO_SRC } from '../media'
 
 /** How long each slide stays (ms). Every TV shows the same slide at the same time. */
@@ -89,14 +90,14 @@ function Board({ title, entries: all, state, now, withDate }: { title: string; e
               <span className="board__name">
                 <strong>{entry.event.name}</strong>
                 {(entry.event.priceCents !== null || entry.event.note) && (
-                  <small>
+                  <small className="board__info">
                     {entry.event.priceCents !== null && (
                       <b className="board__price" data-testid="board-price">
                         {priceLabel(entry.event.priceCents)}
                       </b>
                     )}
-                    {entry.event.priceCents !== null && entry.event.note && ' · '}
-                    {entry.event.note}
+                    {/* The note runs like the TV's news ticker; the fee stays put in front of it. */}
+                    {entry.event.note && <Ticker className="board__note" text={entry.event.note} testId="board-note" />}
                   </small>
                 )}
               </span>

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { formatTime } from '@shared/format'
 import { startTimer, tickTimer } from '@shared/timer'
@@ -167,6 +167,14 @@ describe('calendar slides on a TV without timers', () => {
     expect(screen.getByTestId('board-price')).toHaveTextContent('INSCRIÇÃO R$ 30,00')
     expect(row).toHaveTextContent('Premiação em booster')
     expect(row.textContent).toMatch(/CHECK-IN EM \d{2}:\d{2}:\d{2}/) // today: a clock with seconds
+  })
+
+  test('the note runs like a news ticker; the entry fee stays put in front of it', () => {
+    screenAt(t0)
+    const note = screen.getByTestId('board-note')
+    expect(note).toHaveClass('ticker')
+    expect(within(note).getAllByText('Premiação em booster').length).toBeGreaterThanOrEqual(2)
+    expect(note).not.toContainElement(screen.getByTestId('board-price'))
   })
 
   test('then the next 30 days, then the Coliseu screen', () => {

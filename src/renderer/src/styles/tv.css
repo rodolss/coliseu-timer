@@ -641,3 +641,22 @@
     gap: 1.4cqmin;
   }
 }
+
+/* Fee and note on one line: the fee stays put, the note runs like a news ticker beside it. */
+.board__name .board__info {
+  display: flex;
+  align-items: baseline;
+  gap: 1.2cqmin;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.board__info .board__price {
+  flex: none;
+}
+
+.board__note {
+  flex: 1;
+  min-width: 0;
+}

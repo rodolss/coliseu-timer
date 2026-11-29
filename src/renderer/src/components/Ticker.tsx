@@ -7,7 +7,7 @@ const CROSS_SECONDS = 14
  * A news-style ticker: the text runs from right to left without end. Copies follow one another
  * with a gap, so the loop has no seam.
  */
-export function Ticker({ text, className }: { text: string; className?: string }) {
+export function Ticker({ text, className, testId }: { text: string; className?: string; testId?: string }) {
   const box = useRef<HTMLSpanElement>(null)
   const item = useRef<HTMLSpanElement>(null)
   const [size, setSize] = useState({ box: 0, item: 0 })
@@ -34,7 +34,7 @@ export function Ticker({ text, className }: { text: string; className?: string }
   } as CSSProperties
 
   return (
-    <span className={`ticker${className ? ` ${className}` : ''}`} ref={box}>
+    <span className={`ticker${className ? ` ${className}` : ''}`} ref={box} data-testid={testId}>
       <span className={`ticker__track${size.item > 0 ? ' ticker__track--running' : ''}`} style={style}>
         {Array.from({ length: copies }, (_, i) => (
           <span key={i} className="ticker__item" ref={i === 0 ? item : undefined} aria-hidden={i > 0 ? true : undefined}>
