@@ -176,7 +176,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
   const [input, setInput] = useState<EventInput>(() =>
     editing.kind === 'edit'
       ? { ...editing.event }
-      : { presetId: state.presets[0]?.id ?? null, name: '', date: editing.date, startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null, featured: false }
+      : { presetId: state.presets[0]?.id ?? null, name: '', date: editing.date, startTime: '19:00', checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null, featured: false, checkinUrl: '' }
   )
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -303,6 +303,18 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
             <input className="input" value={input.note} placeholder="Ex.: Premiação em booster" onChange={(e) => set({ note: e.target.value })} />
           </label>
         </div>
+
+        {/* Players scan it on the TVs while check-in is open. */}
+        <label className="field">
+          Link do check-in (QR code na TV)
+          <input
+            className="input"
+            inputMode="url"
+            value={input.checkinUrl ?? ''}
+            placeholder={state.settings.checkinUrl ? `vazio = link padrão da loja (${state.settings.checkinUrl})` : 'Ex.: forms.gle/… ou o link de inscrição do torneio'}
+            onChange={(e) => set({ checkinUrl: e.target.value })}
+          />
+        </label>
 
         <div className="field">
           <span>Repetição</span>

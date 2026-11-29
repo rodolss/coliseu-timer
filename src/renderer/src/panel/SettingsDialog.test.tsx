@@ -133,3 +133,11 @@ describe('your store', () => {
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { storeLogo: null } })
   })
 })
+
+test("the store's usual check-in link, used when a tournament has none", () => {
+  render(<SettingsDialog state={state} onClose={vi.fn()} />)
+  const field = screen.getByLabelText('Link padrão do check-in')
+  fireEvent.change(field, { target: { value: 'coliseu.gg/checkin' } })
+  fireEvent.blur(field)
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { checkinUrl: 'https://coliseu.gg/checkin' } })
+})

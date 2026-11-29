@@ -4,6 +4,7 @@ import { formatClock, formatTime, roundLabel, slotMessage, visualState } from '@
 import { formatDuration } from '@shared/history'
 import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
+import { QrCode } from '../components/QrCode'
 import { TimerFace } from '../components/TimerFace'
 import { imageSrc, LOGO_SRC, mediaSrc } from '../media'
 
@@ -12,9 +13,11 @@ interface Props {
   now: number
   /** When the tournament should end (shown quietly once it has started). */
   forecast?: number | null
+  /** Check-in is open: the link to check in (a QR code) and the store logo for its middle. */
+  checkin?: { url: string; logo: string } | null
 }
 
-export function TvSlot({ championship, now, forecast = null }: Props) {
+export function TvSlot({ championship, now, forecast = null, checkin = null }: Props) {
   if (!championship) {
     return (
       <section className="tv-slot tv-slot--empty" data-testid="tv-slot">
@@ -57,6 +60,16 @@ export function TvSlot({ championship, now, forecast = null }: Props) {
             <span className="tv-slot__ended-duration">Duração: {formatDuration(championship.endedAt - championship.startedAt)}</span>
           )}
           <span className="tv-slot__ended-text">Confira os resultados</span>
+        </div>
+      ) : checkin ? (
+        // Check-in is open and the tournament has not started: the QR code next to the timer.
+        <div className="tv-slot__face tv-slot__face--qr">
+          <TimerFace championship={championship} now={now} size="tv" />
+          <div className="tv-slot__qr">
+            <QrCode url={checkin.url} logo={checkin.logo} />
+            <strong>Check-in aberto</strong>
+            <span>Aponte a câmera</span>
+          </div>
         </div>
       ) : (
         <div className="tv-slot__face">

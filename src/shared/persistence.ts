@@ -1,4 +1,4 @@
-import { sanitizeEvent } from './commands'
+import { normalizeUrl, sanitizeEvent } from './commands'
 import { isTvLayout, resizeSlots } from './layout'
 import type {
   AppState,
@@ -29,7 +29,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 1
 
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '' }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -237,7 +237,8 @@ function parseSettings(raw: unknown): Settings {
     ignoredDisplayIds: Array.isArray(raw.ignoredDisplayIds) ? raw.ignoredDisplayIds.filter(isNum) : [],
     roundBreakMs: isNum(raw.roundBreakMs) && raw.roundBreakMs >= 0 ? raw.roundBreakMs : DEFAULT_SETTINGS.roundBreakMs,
     storeName: typeof raw.storeName === 'string' && raw.storeName.trim() ? raw.storeName.trim() : DEFAULT_SETTINGS.storeName,
-    storeLogo: isNonEmptyString(raw.storeLogo) ? raw.storeLogo : null
+    storeLogo: isNonEmptyString(raw.storeLogo) ? raw.storeLogo : null,
+    checkinUrl: normalizeUrl(raw.checkinUrl)
   }
 }
 

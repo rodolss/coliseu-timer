@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { forecastEnd } from '@shared/history'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
+import { checkinLinkFor } from '@shared/schedule'
 import { remainingAt } from '@shared/timer'
 import { layoutGrid } from '@shared/layout'
 import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
@@ -38,13 +39,18 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   if (shown.length === 0) return state ? <CalendarSlides tv={tv} state={state} now={now} /> : <RestScreen tv={tv} now={now} logo={brandLogo(undefined)} name={brandName(undefined)} />
 
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
+  // A calendar tournament in check-in shows the QR code to check in, until it starts.
+  const checkinFor = (id: string) => {
+    const url = state ? checkinLinkFor(state, id, now) : null
+    return url ? { url, logo: brandLogo(state?.settings) } : null
+  }
   const timers = () => (
     <main className="tv" style={{ '--cols': cols, '--rows': rows } as CSSProperties}>
       {/* A championship added grows in while the others make room; one taken off shrinks away. */}
       <GrowingSlots
         className="tv__grid"
         items={shown.map(({ championship }) => ({ key: championship.id, value: championship }))}
-        render={(championship) => <TvSlot championship={championship} now={now} forecast={forecastAt?.(championship) ?? null} />}
+        render={(championship) => <TvSlot championship={championship} now={now} forecast={forecastAt?.(championship) ?? null} checkin={checkinFor(championship.id)} />}
       />
       <footer className="tv__bar" data-testid="tv-bar">
         <img className="tv__bar-logo" src={brandLogo(state?.settings)} alt={brandName(state?.settings)} />

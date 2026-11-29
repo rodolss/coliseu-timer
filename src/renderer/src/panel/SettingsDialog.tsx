@@ -5,6 +5,7 @@ import { api, dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
 import { updateLabel } from '@shared/update'
+import { normalizeUrl } from '@shared/commands'
 import { brandLogo } from '../media'
 import { HistoryDialog } from './HistoryDialog'
 import { ROTATIONS } from './TvSettingsDialog'
@@ -26,6 +27,13 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
     const name = storeName.trim()
     if (!name) return setStoreName(state.settings.storeName)
     if (name !== state.settings.storeName) dispatch({ type: 'settings/update', patch: { storeName: name } })
+  }
+  const [checkinUrl, setCheckinUrl] = useState(state.settings.checkinUrl)
+  useEffect(() => setCheckinUrl(state.settings.checkinUrl), [state.settings.checkinUrl])
+  const saveCheckinUrl = () => {
+    const url = normalizeUrl(checkinUrl)
+    if (url !== state.settings.checkinUrl) dispatch({ type: 'settings/update', patch: { checkinUrl: url } })
+    setCheckinUrl(url)
   }
   const pickStoreLogo = async () => {
     const picked = await api().pickMedia('image')
@@ -174,6 +182,21 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
             </div>
           </div>
         </div>
+        {/* A QR code on the TVs while check-in is open, when the tournament has no link of its own. */}
+        <label className="field">
+          Link padrão do check-in
+          <input
+            className="input"
+            inputMode="url"
+            value={checkinUrl}
+            placeholder="Ex.: o formulário de inscrição da loja (vira QR code nas TVs durante o check-in)"
+            onChange={(e) => setCheckinUrl(e.target.value)}
+            onBlur={saveCheckinUrl}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') saveCheckinUrl()
+            }}
+          />
+        </label>
       </section>
 
       <section className="settings-section">

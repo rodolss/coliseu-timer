@@ -422,3 +422,36 @@ describe('calendar slideshow during tournaments', () => {
     expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
   })
 })
+
+describe('check-in QR code on the TVs', () => {
+  const s0 = makeState()
+  const magic = s0.presets.find((p) => p.name === 'MAGIC')!
+  const event = { id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: 3000, weekly: false, until: null, checkinUrl: 'https://forms.gle/abc' }
+  const during = (() => {
+    const t = new Date(2026, 10, 28, 18, 40).getTime()
+    return t - (t % 30_000) // today slide (slides: today, Coliseu)
+  })()
+
+  test('the today board gives a tournament in check-in a bigger line with its QR code', () => {
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={during} state={{ ...s0, schedule: [event] }} />)
+    const row = screen.getByTestId('board-row')
+    expect(row).toHaveClass('board__row--qr')
+    expect(within(row).getByRole('img', { name: 'QR code do check-in: https://forms.gle/abc' })).toBeInTheDocument()
+    expect(row).toHaveTextContent('Aponte a câmera para fazer o check-in')
+  })
+
+  test('no link, no QR code', () => {
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={during} state={{ ...s0, schedule: [{ ...event, checkinUrl: '' }] }} />)
+    expect(screen.getByTestId('board-row')).not.toHaveClass('board__row--qr')
+    expect(screen.queryByRole('img', { name: /QR code/ })).not.toBeInTheDocument()
+  })
+
+  test("the tournament's own slot shows the QR code next to the timer until it starts", () => {
+    const c = makeChampionship({ id: 'c1', name: 'Commander' })
+    const state = { ...s0, championships: [c], schedule: [event], scheduleLinks: { 'e@2026-11-28': 'c1' } }
+    render(<TvScreen tv={makeTv({ slots: ['c1'] })} championships={[c]} now={during} state={state} />)
+    const slot = screen.getByTestId('tv-slot')
+    expect(within(slot).getByRole('img', { name: 'QR code do check-in: https://forms.gle/abc' })).toBeInTheDocument()
+    expect(within(slot).getByTestId('timer-face')).toBeInTheDocument()
+  })
+})

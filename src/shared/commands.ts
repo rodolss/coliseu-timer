@@ -424,7 +424,8 @@ export function sanitizeEvent(e: Partial<EventInput>): EventInput | null {
     weekly: e.weekly === true,
     until: e.weekly === true && isEventDate(e.until) ? e.until : null,
     // Only a one-off tournament can be featured.
-    featured: e.featured === true && e.weekly !== true
+    featured: e.featured === true && e.weekly !== true,
+    checkinUrl: normalizeUrl(e.checkinUrl)
   }
 }
 
@@ -453,3 +454,10 @@ export function startLockedUntil(state: AppState, championshipId: string, now: n
 
 /** Marks a calendar date whose championship the organizer removed: that day is cancelled. */
 export const CANCELLED_LINK = 'cancelado'
+
+/** A link as typed ("forms.gle/abc") made openable ("https://forms.gle/abc"); '' when empty. */
+export function normalizeUrl(url: unknown): string {
+  const text = typeof url === 'string' ? url.trim() : ''
+  if (!text) return ''
+  return /^https?:\/\//i.test(text) ? text : `https://${text}`
+}

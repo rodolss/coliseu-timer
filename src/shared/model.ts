@@ -88,6 +88,8 @@ export interface ScheduledEvent {
   until: string | null
   /** A big one-off tournament, highlighted on the board (never a weekly one). */
   featured?: boolean
+  /** Where players check in (a QR code on the TVs while check-in is open); '' = the store's link. */
+  checkinUrl?: string
 }
 
 export type TvLayout = 1 | 2 | 3 | 4
@@ -136,6 +138,8 @@ export interface Settings {
   storeName: string
   /** The store's own logo (a media file), or null for the Coliseu logo. */
   storeLogo: string | null
+  /** The store's usual check-in link, used when a tournament has none ('' = none). */
+  checkinUrl: string
 }
 
 export interface AppState {

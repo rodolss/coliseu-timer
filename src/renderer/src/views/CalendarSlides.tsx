@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatClock, formatTime } from '@shared/format'
 import type { AppState, Tv } from '@shared/model'
-import { boardEntries, countdownLabel, localDate, priceLabel, type BoardEntry } from '@shared/schedule'
+import { boardEntries, checkinLink, countdownLabel, localDate, priceLabel, type BoardEntry } from '@shared/schedule'
+import { QrCode } from '../components/QrCode'
 import { Ticker } from '../components/Ticker'
 import { brandLogo, brandName, imageSrc } from '../media'
 
@@ -113,6 +114,8 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
         {entries.flatMap((entry, i) => {
           const preset = state.presets.find((p) => p.id === entry.event.presetId)
           const status = statusOf(entry, now)
+          // Check-in open with a link: a bigger line with the QR code to check in from a phone.
+          const qr = withDate ? null : checkinLink(state, entry)
           // Grouped by day: a heading each time the day changes, its tournaments below it.
           const newDay = withDate && (i === 0 || localDate(entries[i - 1]!.startAt) !== localDate(entry.startAt))
           const heading = newDay ? [
@@ -123,7 +126,7 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
           return [...heading, (
             <li
               key={entry.key}
-              className={`board__row${entry.event.featured ? ' board__row--featured' : ''}`}
+              className={`board__row${entry.event.featured ? ' board__row--featured' : ''}${qr ? ' board__row--qr' : ''}`}
               data-testid="board-row"
               data-status={status.tone}
               data-featured={entry.event.featured ? 'true' : undefined}
@@ -166,6 +169,12 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
                   </small>
                 )}
               </span>
+              {qr && (
+                <span className="board__qr">
+                  <QrCode url={qr} logo={brandLogo(state.settings)} />
+                  <small>Aponte a câmera para fazer o check-in</small>
+                </span>
+              )}
             </li>
           )]
         })}

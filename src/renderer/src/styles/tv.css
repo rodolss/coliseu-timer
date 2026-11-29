@@ -865,3 +865,94 @@
     transform: translateY(1cqmin);
   }
 }
+
+/* ---------- Check-in QR code ----------
+   On the today board a tournament in check-in gets a taller line with its QR code; on the
+   tournament's own slot the QR code sits next to the timer until it starts. */
+
+.qr {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 7%;
+  box-shadow: 0 0 0 0.35cqmin rgba(255, 255, 255, 0.08), 0 1.2cqmin 3cqmin rgba(0, 0, 0, 0.55);
+}
+
+.board__row--qr {
+  grid-template-columns: 11cqmin 7cqmin minmax(0, 1fr) auto auto;
+  padding-top: 1.4cqmin;
+  padding-bottom: 1.4cqmin;
+}
+
+.board__qr {
+  display: grid;
+  justify-items: center;
+  gap: 0.6cqmin;
+  width: 15cqmin;
+}
+
+.board__qr small {
+  color: var(--steel);
+  font-size: 1.45cqmin;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+@container tv (orientation: portrait) {
+  .board__row--qr {
+    grid-template-columns: 10cqmin 6cqmin minmax(0, 1fr) auto auto;
+  }
+}
+
+.tv-slot__face--qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqmin;
+}
+
+.tv-slot__face--qr .timer-face {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tv-slot__qr {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 1cqmin;
+  width: 34cqmin;
+  padding: 2.4cqmin 2.4cqmin 2cqmin;
+  border: 1px solid color-mix(in srgb, #19a34a 45%, transparent);
+  border-radius: 2.4cqmin;
+  background: linear-gradient(160deg, rgba(25, 163, 74, 0.16), rgba(255, 255, 255, 0.02));
+}
+
+.tv-slot__qr strong {
+  margin-top: 0.6cqmin;
+  color: #3ccf6e;
+  font-family: var(--font-title);
+  font-size: 3.6cqmin;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tv-slot__qr span {
+  color: var(--steel);
+  font-size: 2.6cqmin;
+  font-weight: 700;
+}
+
+/* A standing slot: the QR code under the timer. */
+@container (orientation: portrait) {
+  .tv-slot__face--qr {
+    flex-direction: column;
+  }
+
+  .tv-slot__qr {
+    width: 44cqmin;
+  }
+}

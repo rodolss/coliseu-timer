@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, startLockedUntil } from './commands'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
-import { boardEntries, countdownLabel, openCheckins, priceLabel, pruneSchedule, type EventInput } from './schedule'
+import { boardEntries, checkinLink, checkinLinkFor, countdownLabel, openCheckins, priceLabel, pruneSchedule, type EventInput } from './schedule'
 
 let n = 0
 const newId = () => `id${++n}`
@@ -244,4 +244,30 @@ test('removing a championship that was already started also cancels the day: not
     expect(s.championships).toEqual([])
     expect(boardEntries(s, t)).toEqual([])
   }
+})
+
+describe('check-in link (QR code)', () => {
+  test('an event keeps its check-in link; a missing https:// is added', () => {
+    expect(only(withEvent({ checkinUrl: 'https://coliseu.gg/checkin' })).checkinUrl).toBe('https://coliseu.gg/checkin')
+    expect(only(withEvent({ checkinUrl: 'forms.gle/abc' })).checkinUrl).toBe('https://forms.gle/abc')
+    expect(only(withEvent({ checkinUrl: '  ' })).checkinUrl).toBe('')
+  })
+
+  test('the link shows while check-in is open: from the event, else from the store', () => {
+    let s = withEvent({ checkinUrl: 'https://evento.link' })
+    expect(checkinLink(s, boardEntries(s, at(27, 18, 31))[0]!)).toBe('https://evento.link')
+    s = withEvent()
+    expect(checkinLink(s, boardEntries(s, at(27, 18, 31))[0]!)).toBeNull()
+    s = { ...s, settings: { ...s.settings, checkinUrl: 'https://loja.link' } }
+    expect(checkinLink(s, boardEntries(s, at(27, 18, 31))[0]!)).toBe('https://loja.link')
+    expect(checkinLink(s, boardEntries(s, at(27, 16))[0]!)).toBeNull() // not open yet
+  })
+
+  test('the championship of an event in check-in has the link until it starts', () => {
+    let s = openCheckins(withEvent({ checkinUrl: 'https://evento.link' }), at(27, 18, 30), newId)
+    const id = s.championships[0]!.id
+    expect(checkinLinkFor(s, id, at(27, 18, 40))).toBe('https://evento.link')
+    s = applyCommand(s, { type: 'timer/toggle', id }, at(27, 19, 1), newId)
+    expect(checkinLinkFor(s, id, at(27, 19, 2))).toBeNull()
+  })
 })

@@ -89,11 +89,12 @@ describe('scheduling from a day', () => {
     fireEvent.click(screen.getByRole('radio', { name: '45 min' }))
     fireEvent.change(screen.getByLabelText('Inscrição (R$)'), { target: { value: '3000' } })
     fireEvent.change(screen.getByLabelText('Observação na TV'), { target: { value: 'Premiação em booster' } })
+    fireEvent.change(screen.getByLabelText('Link do check-in (QR code na TV)'), { target: { value: 'forms.gle/abc' } })
     fireEvent.click(screen.getByRole('radio', { name: 'Toda semana' }))
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
     expect(fake.dispatch).toHaveBeenCalledWith({
       type: 'schedule/add',
-      event: { presetId: magic().id, name: 'Commander', date: '2026-12-04', startTime: '19:00', checkinMinutes: 45, note: 'Premiação em booster', priceCents: 3000, weekly: true, until: null, featured: false }
+      event: { presetId: magic().id, name: 'Commander', date: '2026-12-04', startTime: '19:00', checkinMinutes: 45, note: 'Premiação em booster', priceCents: 3000, weekly: true, until: null, featured: false, checkinUrl: 'forms.gle/abc' }
     })
     // Back on the calendar.
     expect(screen.getByTestId('calendar-month')).toBeInTheDocument()

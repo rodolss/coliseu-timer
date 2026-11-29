@@ -163,3 +163,15 @@ export function priceLabel(cents: number | null): string {
 export function eventDates(e: ScheduledEvent, from: number, to: number): string[] {
   return datesOf(e, from, to)
 }
+
+/** The check-in link of a tournament whose check-in is open (its own, else the store's), or null. */
+export function checkinLink(state: AppState, entry: BoardEntry): string | null {
+  if (entry.status !== 'checkin') return null
+  return entry.event.checkinUrl || state.settings.checkinUrl || null
+}
+
+/** The check-in link to show with a championship made by the calendar, until it starts. */
+export function checkinLinkFor(state: AppState, championshipId: string, now: number): string | null {
+  const entry = boardEntries(state, now).find((e) => e.championship?.id === championshipId)
+  return entry && entry.championship?.startedAt === null ? checkinLink(state, entry) : null
+}
