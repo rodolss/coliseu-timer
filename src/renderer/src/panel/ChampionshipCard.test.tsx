@@ -243,3 +243,12 @@ describe('Próxima rodada on the last planned round', () => {
     expect(screen.getByRole('dialog', { name: 'Esta era a última rodada prevista' })).toBeInTheDocument()
   })
 })
+
+test('dialogs open over the whole window, not inside the card (the card lifts on hover)', () => {
+  const c = makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 1 })
+  const { container } = renderCard(c)
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
+  const dialog = screen.getByRole('dialog', { name: 'Esta era a última rodada prevista' })
+  expect(container.contains(dialog)).toBe(false)
+  expect(dialog.closest('.dialog-backdrop')!.parentElement).toBe(document.body)
+})

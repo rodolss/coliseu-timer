@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 /** Open dialogs, innermost last: only the top one reacts to Escape. */
 const openDialogs: number[] = []
@@ -33,7 +34,9 @@ export function Dialog({ title, kicker, onClose, children, actions, wide = false
     }
   }, [])
 
-  return (
+  // Rendered on the page itself, not inside the card that opened it: a card that lifts on hover
+  // (transform) would otherwise become the frame of this fixed overlay and squeeze it inside.
+  return createPortal(
     <div
       className="dialog-backdrop"
       onMouseDown={(e) => {
@@ -48,7 +51,8 @@ export function Dialog({ title, kicker, onClose, children, actions, wide = false
         <div className="dialog__body">{children}</div>
         {actions && <div className="dialog__actions">{actions}</div>}
       </section>
-    </div>
+    </div>,
+    document.body
   )
 }
 
