@@ -4,6 +4,7 @@ import { formatClock, formatTime, roundLabel, slotMessage, visualState } from '@
 import { formatDuration } from '@shared/history'
 import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
+import { Crossfade } from '../components/Crossfade'
 import { QrCode } from '../components/QrCode'
 import { TimerFace } from '../components/TimerFace'
 import { imageSrc, LOGO_SRC, mediaSrc } from '../media'
@@ -48,6 +49,8 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
           <time className="tv-slot__strip-time">{championship.ended ? 'ENCERRADO' : formatTime(remainingAt(championship.timer, now))}</time>
         )}
       </header>
+      {/* The slot's content cross-fades: timer, check-in QR code, shared content, tournament over. */}
+      <Crossfade id={championship.snapshot ? 'print' : championship.ended ? 'ended' : checkin ? 'checkin' : 'timer'} className="tv-slot__body">
       {championship.snapshot ? (
         // A print (pairings, standings) takes the slot; the timer stays visible in the strip above.
         <img className="tv-slot__print" src={mediaSrc(championship.snapshot)} alt="" data-testid="tv-slot-print" />
@@ -75,6 +78,7 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
           <TimerFace championship={championship} now={now} size="tv" />
         </div>
       )}
+      </Crossfade>
       {message && <div className="tv-slot__message">{message}</div>}
     </section>
   )

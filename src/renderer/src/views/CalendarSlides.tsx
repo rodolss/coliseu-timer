@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { formatClock, formatTime } from '@shared/format'
 import type { AppState, Tv } from '@shared/model'
 import { checkinLink, countdownLabel, localDate, priceLabel, todayBoard, type BoardEntry } from '@shared/schedule'
+import { Crossfade } from '../components/Crossfade'
 import { QrCode } from '../components/QrCode'
 import { Ticker } from '../components/Ticker'
 import { brandLogo, brandName, imageSrc } from '../media'
@@ -240,7 +241,6 @@ interface SlidesProps {
 }
 
 export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: SlidesProps) {
-  if (timers && holdTimers) return <div className="tv-slide">{timers()}</div>
   const entries = todayBoard(state, now)
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
@@ -283,9 +283,11 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
     rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} />,
     timers: () => timers?.()
   }
+  const shown: Kind = timers && holdTimers ? 'timers' : kind
   return (
-    <div key={kind} className="tv-slide">
-      {render[kind]()}
-    </div>
+    // Slides cross-fade into each other; a timer that needs attention holds the timers on.
+    <Crossfade id={shown} className="tv-slide">
+      {render[shown]()}
+    </Crossfade>
   )
 }

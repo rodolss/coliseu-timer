@@ -9,6 +9,7 @@ import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
 import { useAlarms } from '../audio/useAlarms'
 import { useAnnouncements } from '../audio/useAnnouncements'
 import { useSpeaker } from '../audio/Speaker'
+import { Crossfade } from '../components/Crossfade'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { Ticker } from '../components/Ticker'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
@@ -38,7 +39,14 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   const clock = formatClock(now)
 
   // No timers: the calendar slideshow (today, next 30 days, Coliseu screen), or just the Coliseu screen.
-  if (shown.length === 0) return state ? <CalendarSlides tv={tv} state={state} now={now} /> : <RestScreen tv={tv} now={now} logo={brandLogo(undefined)} name={brandName(undefined)} />
+  if (shown.length === 0) {
+    return (
+      // The calendar and the tournaments cross-fade when the first championship comes or the last leaves.
+      <Crossfade id="calendar" className="tv-mode">
+        {state ? <CalendarSlides tv={tv} state={state} now={now} /> : <RestScreen tv={tv} now={now} logo={brandLogo(undefined)} name={brandName(undefined)} />}
+      </Crossfade>
+    )
+  }
 
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
   // A calendar tournament in check-in shows the QR code to check in, until it starts.
@@ -66,9 +74,17 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   // timers on while one needs to be seen.
   if (tv.slideshow && state) {
     const hold = shown.some(({ championship }) => needsAttention(championship, now))
-    return <CalendarSlides tv={tv} state={state} now={now} timers={timers} holdTimers={hold} />
+    return (
+      <Crossfade id="tournaments" className="tv-mode">
+        <CalendarSlides tv={tv} state={state} now={now} timers={timers} holdTimers={hold} />
+      </Crossfade>
+    )
   }
-  return timers()
+  return (
+    <Crossfade id="tournaments" className="tv-mode">
+      {timers()}
+    </Crossfade>
+  )
 }
 
 /** Final minutes, overtime, waiting for results or an alarm: the players must see this timer. */

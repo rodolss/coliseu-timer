@@ -255,9 +255,6 @@
 
 /* Going from the resting screen to the first championship (and back) fades instead of cutting. */
 .tv__grid,
-.tv--idle {
-  animation: tv-appear 600ms cubic-bezier(0.65, 0, 0.35, 1);
-}
 
 @keyframes tv-appear {
   from {
@@ -375,7 +372,6 @@
 
 .tv-slide {
   height: 100%;
-  animation: tv-appear 700ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .tv--board {
@@ -951,4 +947,47 @@
 .board__time--now {
   font-size: 2.9cqmin;
   letter-spacing: 0.04em;
+}
+
+/* ---------- Cross-fades between views (slides, calendar/tournaments, a slot's content) ----------
+   The old view fades out while the new one fades in, both in the same place. */
+
+.xfade {
+  display: grid;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.xfade__layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.xfade__layer--in {
+  animation: xfade-in var(--xfade-ms, 700ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.xfade__layer--out {
+  animation: xfade-out var(--xfade-ms, 700ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
+}
+
+@keyframes xfade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes xfade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A slot's content fills the space under its header, whichever view it is. */
+.tv-slot__body > .xfade__layer > * {
+  height: 100%;
 }
