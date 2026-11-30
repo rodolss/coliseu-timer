@@ -99,7 +99,14 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
       <button type="button" className="btn" onClick={reset}>
         Reiniciar
       </button>
-      <button type="button" className={`btn timer-controls__next${roundOver ? ' btn--primary timer-controls__next--now' : ''}`} onClick={next}>
+      {/* No next round before this one has started (it would skip a round by mistake). */}
+      <button
+        type="button"
+        className={`btn timer-controls__next${roundOver ? ' btn--primary timer-controls__next--now' : ''}`}
+        disabled={c.timer.status === 'ready'}
+        title={c.timer.status === 'ready' ? 'Inicie a rodada primeiro' : undefined}
+        onClick={next}
+      >
         <NextIcon />
         Próxima rodada
       </button>

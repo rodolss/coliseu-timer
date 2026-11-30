@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Championship } from '@shared/model'
-import { acknowledgeTimer, startTimer, tickTimer } from '@shared/timer'
+import { acknowledgeTimer, pauseTimer, startTimer, tickTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
 import { ChampionshipCard } from './ChampionshipCard'
 
@@ -17,6 +17,8 @@ function renderCard(c: Championship, extra: { tvNames?: string[]; onEdit?: () =>
 }
 
 const running = (c: Championship): Championship => ({ ...c, timer: startTimer(c.timer, NOW - 1000) })
+/** A round that was started, then paused. */
+const paused = (c: Championship): Championship => ({ ...c, timer: pauseTimer(startTimer(c.timer, NOW - 2000), NOW - 1000) })
 
 describe('ChampionshipCard', () => {
   test('Iniciar toggles the timer', () => {
@@ -77,8 +79,8 @@ describe('ChampionshipCard', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
   })
 
-  test('Próxima rodada goes straight on when the timer is not running', () => {
-    const c = makeChampionship()
+  test('Próxima rodada goes straight on when the round was started and is paused', () => {
+    const c = paused(makeChampionship())
     renderCard(c)
     fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/nextRound', id: c.id })
@@ -219,7 +221,7 @@ describe('end of the planned rounds', () => {
 
 describe('Próxima rodada on the last planned round', () => {
   test('asks whether to end the tournament or release one more round', () => {
-    const c = makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 1 })
+    const c = paused(makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 1 }))
     renderCard(c)
     fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
     expect(dispatch).not.toHaveBeenCalled()
@@ -230,7 +232,7 @@ describe('Próxima rodada on the last planned round', () => {
   })
 
   test('one more round can be released from there', () => {
-    const c = makeChampionship({ round: 3, totalRounds: 3 })
+    const c = paused(makeChampionship({ round: 3, totalRounds: 3 }))
     renderCard(c)
     fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
     fireEvent.click(screen.getByRole('button', { name: 'Soltar mais uma rodada' }))
@@ -238,14 +240,14 @@ describe('Próxima rodada on the last planned round', () => {
   })
 
   test('also beyond the planned rounds', () => {
-    renderCard(makeChampionship({ round: 4, totalRounds: 3 }))
+    renderCard(paused(makeChampionship({ round: 4, totalRounds: 3 })))
     fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
     expect(screen.getByRole('dialog', { name: 'Esta era a última rodada prevista' })).toBeInTheDocument()
   })
 })
 
 test('dialogs open over the whole window, not inside the card (the card lifts on hover)', () => {
-  const c = makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 1 })
+  const c = paused(makeChampionship({ name: 'MAGIC', round: 1, totalRounds: 1 }))
   const { container } = renderCard(c)
   fireEvent.click(screen.getByRole('button', { name: 'Próxima rodada' }))
   const dialog = screen.getByRole('dialog', { name: 'Esta era a última rodada prevista' })
@@ -343,4 +345,10 @@ describe('when the round is over', () => {
     expect(screen.getByRole('button', { name: 'Iniciar' })).toBeEnabled()
     expect(screen.getByRole('button', { name: /Próxima rodada/ })).not.toHaveClass('btn--primary')
   })
+})
+
+test('Próxima rodada is off until the round has been started', () => {
+  renderCard(makeChampionship({ round: 2, totalRounds: 4 }))
+  expect(screen.getByRole('button', { name: /Próxima rodada/ })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Iniciar' })).toBeEnabled()
 })
