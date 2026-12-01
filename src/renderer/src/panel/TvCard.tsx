@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import { roundLabel } from '@shared/format'
-import { gameOf } from '@shared/game-formats'
-import { GAME_LOGOS } from '@shared/game-logos'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
 import { dispatch } from '../api'
-import { CloseIcon, GearIcon } from '../components/icons'
+import { CloseIcon, EyeOffIcon, GearIcon, MessageIcon } from '../components/icons'
 import { TimerFace } from '../components/TimerFace'
 import { GrowingSlots } from '../components/GrowingSlots'
+import { toast } from '../components/toast'
 import { imageSrc } from '../media'
+import { gameName, situation } from './labels'
 import { TimerControls } from './TimerControls'
 
 export const DRAG_TYPE = 'application/x-coliseu-championship'
 const MAX_PER_TV = 4
+
+/** Ready-made TV messages, one click away (any other can still be typed). */
+export const QUICK_MESSAGES = ['Pausa de 10 minutos', 'Pareamentos no mural', 'Última rodada', 'Reportem os resultados']
 
 /** Drag-and-drop of a championship card onto a target; `onDrop` gets the championship id. */
 function dropTarget(setOver: (over: boolean) => void, onDrop: (id: string) => void) {
@@ -61,6 +64,10 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
   return display.taskbar ? { text: `${name} · barra do Windows visível`, warn: true } : { text: name, warn: false }
 }
 
+/**
+ * One TV, compact: its name and screen, a live preview of what it shows (each championship can be
+ * started or taken off right there), what to add, and its message, with ready-made ones a click away.
+ */
 export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onHide, onTitlePointerDown, startLockedUntil }: Props) {
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
@@ -88,21 +95,31 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
   const fullscreen = !testMode && !!display && !display.primary
   const setReleased = (released: boolean) => dispatch({ type: 'tv/update', id: tv.id, patch: { released } })
 
-  const saveMessage = () => {
-    if (message !== tv.message) dispatch({ type: 'tv/update', id: tv.id, patch: { message } })
+  const sendMessage = (text: string) => {
+    setMessage(text)
+    if (text === tv.message) return
+    dispatch({ type: 'tv/update', id: tv.id, patch: { message: text } })
+    toast(text ? `Mensagem na ${tv.name}: “${text}”` : `Mensagem tirada da ${tv.name}`)
   }
 
   return (
     <section className="tv-card">
-      {/* Press anywhere on the title (not on the gear) and drag to change the order of the TVs. */}
+      {/* Press anywhere on the title (not on the buttons) and drag to change the order of the TVs. */}
       <header className="tv-card__head" onPointerDown={onTitlePointerDown} title="Arraste para mudar a ordem das telas">
+        <span className={`tv-card__led${status.warn ? ' tv-card__led--warn' : ''}`} aria-hidden="true" />
         <div className="tv-card__title">
           <h3>{tv.name}</h3>
           <span className={`tv-card__status${status.warn ? ' tv-card__status--warn' : ''}`}>{status.text}</span>
         </div>
         {onHide && (
-          <button type="button" className="btn btn--ghost tv-card__hide" aria-label={`Ocultar ${tv.name}`} title="Ocultar esta tela do painel" onClick={onHide}>
-            Ocultar
+          <button
+            type="button"
+            className="btn btn--ghost btn--icon"
+            aria-label={`Ocultar ${tv.name}`}
+            title="Ocultar esta tela do painel (ela continua funcionando)"
+            onClick={onHide}
+          >
+            <EyeOffIcon />
           </button>
         )}
         <button
@@ -116,24 +133,6 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
         </button>
       </header>
 
-      {fullscreen && (
-        <div className={`release-bar${tv.released ? ' release-bar--released' : ''}`}>
-          <span>
-            {tv.released
-              ? 'Tela liberada: outras janelas podem ficar na frente do timer'
-              : 'Timer sempre por cima nesta tela'}
-          </span>
-          <button
-            type="button"
-            className={tv.released ? 'btn btn--sm btn--primary' : 'btn btn--sm'}
-            title={tv.released ? 'Voltar a deixar o timer por cima de tudo nesta tela' : 'Deixar outras janelas ficarem na frente do timer'}
-            onClick={() => setReleased(!tv.released)}
-          >
-            {tv.released ? 'Manter por cima' : 'Liberar tela'}
-          </button>
-        </div>
-      )}
-
       <div
         className={`mini-screen${portrait ? ' mini-screen--portrait' : ''}`}
         style={{ '--cols': portrait ? rows : cols, '--rows': portrait ? cols : rows } as CSSProperties}
@@ -143,17 +142,20 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
           className="mini-grid"
           items={shown.map(({ slot, championship }) => ({ key: championship.id, value: { slot, championship } }))}
           render={({ slot, championship }) => (
-            <MiniSlot tvId={tv.id} index={slot} championship={championship} onThisTv={onThisTv} now={now} lockedUntil={startLockedUntil?.(championship.id) ?? null} />
+            <MiniSlot
+              tvId={tv.id}
+              index={slot}
+              championship={championship}
+              onThisTv={onThisTv}
+              now={now}
+              lockedUntil={startLockedUntil?.(championship.id) ?? null}
+            />
           )}
         />
         {shown.length === 0 && <div className="mini-screen__rest">Tela de descanso</div>}
       </div>
 
-      <div
-        className={`tv-add${overAdd ? ' tv-add--over' : ''}`}
-        data-testid="tv-add"
-        {...dropTarget(setOverAdd, add)}
-      >
+      <div className={`tv-add${overAdd ? ' tv-add--over' : ''}`} data-testid="tv-add" {...dropTarget(setOverAdd, add)}>
         {full ? (
           <span className="tv-add__full">TV cheia: até 4 campeonatos por TV</span>
         ) : (
@@ -168,19 +170,54 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
         )}
       </div>
 
-      <label className="field tv-card__message">
-        Mensagem na TV
-        <input
-          className="input"
-          value={message}
-          placeholder="Ex.: Pareamentos no mural"
-          onChange={(e) => setMessage(e.target.value)}
-          onBlur={saveMessage}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') saveMessage()
-          }}
-        />
-      </label>
+      <div className="tv-card__message">
+        <div className="tv-card__message-field">
+          <MessageIcon />
+          <input
+            className="input"
+            aria-label="Mensagem na TV"
+            value={message}
+            placeholder="Mensagem na TV (Enter envia)"
+            onChange={(e) => setMessage(e.target.value)}
+            onBlur={() => sendMessage(message)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') sendMessage(message)
+            }}
+          />
+          {tv.message && (
+            <button type="button" className="link-btn" aria-label={`Tirar a mensagem da ${tv.name}`} onClick={() => sendMessage('')}>
+              Limpar
+            </button>
+          )}
+        </div>
+        <div className="quick-messages" role="group" aria-label={`Mensagens prontas para a ${tv.name}`}>
+          {QUICK_MESSAGES.map((text) => (
+            <button
+              key={text}
+              type="button"
+              className={`quick-chip${tv.message === text ? ' is-active' : ''}`}
+              aria-pressed={tv.message === text}
+              onClick={() => sendMessage(tv.message === text ? '' : text)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {fullscreen && (
+        <div className={`release-bar${tv.released ? ' release-bar--released' : ''}`}>
+          <span>{tv.released ? 'Tela liberada: outras janelas podem ficar na frente do timer' : 'Timer sempre por cima nesta tela'}</span>
+          <button
+            type="button"
+            className={tv.released ? 'btn btn--sm btn--primary' : 'btn btn--sm btn--ghost'}
+            title={tv.released ? 'Voltar a deixar o timer por cima de tudo nesta tela' : 'Deixar outras janelas ficarem na frente do timer'}
+            onClick={() => setReleased(!tv.released)}
+          >
+            {tv.released ? 'Manter por cima' : 'Liberar tela'}
+          </button>
+        </div>
+      )}
     </section>
   )
 }
@@ -221,21 +258,6 @@ function MiniSlot({ tvId, index, championship: c, onThisTv, now, lockedUntil }: 
       <TimerControls championship={c} compact now={now} lockedUntil={lockedUntil} />
     </div>
   )
-}
-
-/** How a championship is going, in a word, for the add menu. */
-function situation(c: Championship): string {
-  if (c.ended) return 'Encerrado'
-  if (c.timer.status === 'running') return 'Em andamento'
-  if (c.timer.status === 'paused') return 'Pausado'
-  if (c.timer.status === 'finished') return 'Tempo encerrado'
-  return 'Pronto'
-}
-
-/** The game a championship belongs to, as people say it (Magic: The Gathering), or its preset's name. */
-function gameName(c: Championship): string {
-  const game = gameOf(c)
-  return GAME_LOGOS.find((g) => g.id === game)?.label ?? 'Outro jogo'
 }
 
 interface AddMenuProps {

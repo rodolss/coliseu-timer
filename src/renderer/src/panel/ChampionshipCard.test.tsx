@@ -12,6 +12,12 @@ beforeEach(() => {
 
 const NOW = 1_000_000
 
+/** Edit, reset, end and remove wait in the card's "⋯" menu. */
+function menuAction(name: string, action: string | RegExp) {
+  fireEvent.click(screen.getByRole('button', { name: `Mais ações de ${name}` }))
+  fireEvent.click(screen.getByRole('menuitem', { name: action }))
+}
+
 function renderCard(c: Championship, extra: { tvNames?: string[]; onEdit?: () => void } = {}) {
   return render(<ChampionshipCard championship={c} now={NOW} tvNames={extra.tvNames ?? []} onEdit={extra.onEdit ?? vi.fn()} />)
 }
@@ -56,7 +62,7 @@ describe('ChampionshipCard', () => {
   test('Reiniciar asks for confirmation while running', () => {
     const c = running(makeChampionship({ name: 'MAGIC' }))
     renderCard(c)
-    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
+    menuAction('MAGIC', /^Reiniciar/)
     expect(dispatch).not.toHaveBeenCalled()
     const dialog = screen.getByRole('dialog', { name: 'Reiniciar MAGIC?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reiniciar timer' }))
@@ -66,7 +72,7 @@ describe('ChampionshipCard', () => {
   test('Reiniciar on a paused timer resets right away', () => {
     const c = makeChampionship()
     renderCard(c)
-    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
+    menuAction('MAGIC', /^Reiniciar/)
     expect(dispatch).toHaveBeenCalledWith({ type: 'timer/reset', id: c.id })
   })
 
@@ -89,7 +95,7 @@ describe('ChampionshipCard', () => {
   test('Remover asks for confirmation', () => {
     const c = makeChampionship({ name: 'ONE PIECE' })
     renderCard(c)
-    fireEvent.click(screen.getByRole('button', { name: 'Remover ONE PIECE' }))
+    menuAction('ONE PIECE', /^Remover ONE PIECE/)
     const dialog = screen.getByRole('dialog', { name: 'Remover ONE PIECE?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remover campeonato' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/remove', id: c.id })
@@ -98,7 +104,7 @@ describe('ChampionshipCard', () => {
   test('cancelling a confirmation dispatches nothing', () => {
     const c = makeChampionship({ name: 'ONE PIECE' })
     renderCard(c)
-    fireEvent.click(screen.getByRole('button', { name: 'Remover ONE PIECE' }))
+    menuAction('ONE PIECE', /^Remover ONE PIECE/)
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(dispatch).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -125,7 +131,7 @@ describe('ChampionshipCard', () => {
     const onEdit = vi.fn()
     renderCard(makeChampionship({ name: 'MAGIC' }), { tvNames: ['TV Entrada', 'TV Fundo'], onEdit })
     expect(screen.getByText('TV Entrada · TV Fundo')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Editar MAGIC' }))
+    menuAction('MAGIC', /^Editar MAGIC/)
     expect(onEdit).toHaveBeenCalled()
   })
 
@@ -296,7 +302,7 @@ describe('check-in open', () => {
 test('removing a championship that came from the calendar says it cancels that day', () => {
   const c = makeChampionship({ name: 'Standard' })
   render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} calendarDay="domingo, 29/11 às 16:55" />)
-  fireEvent.click(screen.getByRole('button', { name: /Remover/ }))
+  menuAction('Standard', /^Remover Standard/)
   const dialog = screen.getByRole('dialog', { name: 'Remover Standard?' })
   expect(dialog).toHaveTextContent('Este campeonato vem do Calendário (domingo, 29/11 às 16:55)')
   expect(dialog).toHaveTextContent('Removê-lo cancela o torneio desse dia')
@@ -358,4 +364,38 @@ test('a window shown live says so and can be removed', () => {
   expect(screen.getByText(/Janela ao vivo na TV/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
   expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setLive', id: expect.any(String), source: null })
+})
+
+describe('the card puts the championship on a TV, and ends it early', () => {
+  const tvs = [
+    { id: 'tv1', name: 'TV Entrada', on: true, full: false },
+    { id: 'tv2', name: 'TV Fundo', on: false, full: false },
+    { id: 'tv3', name: 'TV Lateral', on: false, full: true }
+  ]
+
+  test('the TV chip lists every TV: ticking one shows it there, unticking takes it off, a full one cannot be picked', () => {
+    const c = makeChampionship({ name: 'MAGIC' })
+    render(<ChampionshipCard championship={c} now={NOW} tvNames={['TV Entrada']} tvs={tvs} onEdit={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'TVs de MAGIC' }))
+    expect(screen.getByRole('menuitemcheckbox', { name: /TV Entrada/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('menuitemcheckbox', { name: /TV Lateral/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /TV Fundo/ }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/addChampionship', tvId: 'tv2', championshipId: c.id })
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /TV Entrada/ }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/removeChampionship', tvId: 'tv1', championshipId: c.id })
+  })
+
+  test('a tournament can be ended at any time, after a confirmation', () => {
+    const c = running(makeChampionship({ name: 'MAGIC' }))
+    renderCard(c)
+    menuAction('MAGIC', /^Encerrar torneio agora/)
+    expect(dispatch).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Encerrar MAGIC agora?' })).getByRole('button', { name: 'Encerrar torneio' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/end', id: c.id })
+  })
+
+  test('the status says what the timer is doing', () => {
+    renderCard(running(makeChampionship({ name: 'MAGIC' })))
+    expect(screen.getAllByText('Em andamento').some((el) => el.classList.contains('status-pill--live'))).toBe(true)
+  })
 })

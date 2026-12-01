@@ -5,6 +5,8 @@ import type { AppState, ScheduledEvent } from '@shared/model'
 import { eventDates, localDate, localTime, priceLabel } from '@shared/schedule'
 import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
+import { Frame } from '../components/Frame'
+import { PlusIcon } from '../components/icons'
 import { imageSrc } from '../media'
 import { FormatPicker } from './FormatPicker'
 import { FormBlock, GameTiles, SummaryCard } from './TournamentParts'
@@ -77,12 +79,13 @@ function monthWeeks(year: number, month: number): string[][] {
  * Click a day to schedule one there, click a tournament to change it. Each one shows on idle TVs
  * (airport board), and its championship appears in the list by itself when check-in opens.
  */
-export function CalendarDialog({ state, now, onClose }: { state: AppState; now: number; onClose: () => void }) {
+export function CalendarDialog({ state, now, onClose, page = false }: { state: AppState; now: number; onClose: () => void; page?: boolean }) {
   const today = localDate(now)
   const [month, setMonth] = useState(() => ({ year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() }))
   const [editing, setEditing] = useState<Editing>(null)
 
-  if (editing) return <EventForm state={state} editing={editing} onDone={() => setEditing(null)} />
+  // As a window, the form takes its place; as a page, it opens over the month.
+  if (editing && !page) return <EventForm state={state} editing={editing} onDone={() => setEditing(null)} />
 
   const weeks = monthWeeks(month.year, month.month)
   const from = localTime(weeks[0]![0]!)
@@ -97,11 +100,20 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
   const thisMonth = month.year === dayOf(today).getFullYear() && month.month === dayOf(today).getMonth()
 
   return (
-    <Dialog
-      title="Calendário de torneios"
+    <Frame
+      variant={page ? 'page' : 'dialog'}
+      title={page ? 'Calendário' : 'Calendário de torneios'}
       kicker="Aparece nas TVs sem timer"
+      subtitle="Os torneios agendados aparecem nas TVs sem timer e viram campeonatos sozinhos quando o check-in abre."
       onClose={onClose}
       xl
+      className={page ? 'page--calendar' : undefined}
+      pageActions={
+        <button type="button" className="btn btn--primary" onClick={() => setEditing({ kind: 'new', date: today })}>
+          <PlusIcon />
+          Novo torneio
+        </button>
+      }
       actions={
         <button type="button" className="btn btn--primary" onClick={onClose}>
           Fechar
@@ -122,7 +134,7 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
           <button type="button" className="btn btn--sm" disabled={thisMonth} onClick={() => setMonth({ year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() })}>
             Hoje
           </button>
-          <span className="cal__hint">Clique num dia para agendar · num torneio para editar</span>
+          <span className="cal__hint">Clique num dia para agendar · clique num torneio para editar</span>
         </header>
 
         <div className="cal__grid" role="grid">
@@ -179,7 +191,8 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
           })}
         </div>
       </div>
-    </Dialog>
+      {editing && page && <EventForm state={state} editing={editing} onDone={() => setEditing(null)} />}
+    </Frame>
   )
 }
 

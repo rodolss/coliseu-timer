@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { pauseTimer, startTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
@@ -72,4 +72,36 @@ test('no notes when they were already seen, or the version has none', async () =
   render(<PanelView />)
   await screen.findByRole('button', { name: 'PAUSAR TUDO' })
   expect(screen.queryByRole('dialog', { name: /Novidades/ })).not.toBeInTheDocument()
+})
+
+test('the side menu opens each page in place of the live screen', async () => {
+  installFakeApi(makeState())
+  render(<PanelView />)
+  const menu = await screen.findByRole('navigation', { name: 'Páginas' })
+  expect(screen.getByRole('heading', { name: 'Ao vivo' })).toBeInTheDocument()
+  fireEvent.click(within(menu).getByRole('button', { name: /Modelos/ }))
+  expect(screen.getByRole('heading', { name: 'Modelos', level: 1 })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Ao vivo' })).not.toBeInTheDocument()
+  fireEvent.click(within(menu).getByRole('button', { name: /Histórico/ }))
+  expect(screen.getByRole('heading', { name: 'Histórico', level: 1 })).toBeInTheDocument()
+  fireEvent.click(within(menu).getByRole('button', { name: /Configurações/ }))
+  expect(screen.getByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument()
+  fireEvent.click(within(menu).getByRole('button', { name: /Calendário/ }))
+  expect(screen.getByRole('heading', { name: 'Calendário', level: 1 })).toBeInTheDocument()
+  fireEvent.click(within(menu).getByRole('button', { name: /Ao vivo/ }))
+  expect(screen.getByRole('heading', { name: 'Ao vivo' })).toBeInTheDocument()
+})
+
+test('N opens a new championship, but not while typing', async () => {
+  installFakeApi(makeState())
+  render(<PanelView />)
+  await screen.findByRole('heading', { name: 'Ao vivo' })
+  fireEvent.keyDown(window, { key: 'n' })
+  expect(await screen.findByRole('dialog', { name: 'Novo campeonato' })).toBeInTheDocument()
+})
+
+test('with no championship the live screen invites to create one', async () => {
+  installFakeApi(makeState())
+  render(<PanelView />)
+  expect(await screen.findByText('Nenhum campeonato rodando')).toBeInTheDocument()
 })

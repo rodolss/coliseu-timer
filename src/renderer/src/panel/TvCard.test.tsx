@@ -191,3 +191,22 @@ test('with no championship created yet, the add list says so', () => {
   renderTv(makeTv(), [])
   expect(screen.getByRole('button', { name: 'Nenhum campeonato criado ainda' })).toBeDisabled()
 })
+
+describe('TV messages', () => {
+  test('a ready-made message goes to the TV in one click, and a second click takes it off', () => {
+    const tv = makeTv({ name: 'TV Fundo' })
+    const { rerender } = renderTv(tv, [])
+    fireEvent.click(screen.getByRole('button', { name: 'Pausa de 10 minutos' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tv.id, patch: { message: 'Pausa de 10 minutos' } })
+    rerender(<TvCard tv={{ ...tv, message: 'Pausa de 10 minutos' }} championships={[]} now={NOW} display={samsung} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Pausa de 10 minutos' }))
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'tv/update', id: tv.id, patch: { message: '' } })
+  })
+
+  test('a message on the TV can be cleared', () => {
+    const tv = makeTv({ name: 'TV Fundo', message: 'Volta às 15h' })
+    renderTv(tv, [])
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar a mensagem da TV Fundo' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tv.id, patch: { message: '' } })
+  })
+})

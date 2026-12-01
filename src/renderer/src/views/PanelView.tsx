@@ -1,34 +1,37 @@
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { isPauseAllActive } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { notesFor } from '@shared/patch-notes'
 import type { AppState, Championship } from '@shared/model'
+import { boardEntries, localDate } from '@shared/schedule'
 import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
 import { useAnnouncements } from '../audio/useAnnouncements'
 import { useSpeaker } from '../audio/Speaker'
 import { useSpeechesAhead } from '../audio/useSpeechesAhead'
-import { CalendarIcon, GearIcon, MonitorIcon, PauseIcon, PlayIcon, StackIcon } from '../components/icons'
+import { CalendarIcon, ChartIcon, GearIcon, LiveIcon, MonitorIcon, PauseIcon, PlayIcon, PlusIcon, StackIcon } from '../components/icons'
+import { Page } from '../components/Page'
+import { Toaster } from '../components/toast'
 import { useAppState, useDisplays, useNow, useUpdate } from '../hooks'
 import { brandLogo, brandName } from '../media'
 import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
 import { ChampionshipList } from '../panel/ChampionshipList'
+import { HistoryPage } from '../panel/HistoryPage'
 import { PatchNotesDialog } from '../panel/PatchNotesDialog'
 import { PresetsDialog } from '../panel/PresetsDialog'
 import { SettingsDialog } from '../panel/SettingsDialog'
+import { TodayStrip } from '../panel/TodayStrip'
 import { TvBoard } from '../panel/TvBoard'
 import { TvSettingsDialog } from '../panel/TvSettingsDialog'
 import '../styles/panel.css'
+import '../styles/organizer.css'
 
-export type PanelDialog =
-  | { kind: 'create' }
-  | { kind: 'edit'; id: string }
-  | { kind: 'presets' }
-  | { kind: 'settings' }
-  | { kind: 'calendar' }
-  | { kind: 'tv'; id: string }
-  | null
+/** The pages of the side menu. */
+export type PanelPage = 'live' | 'calendar' | 'models' | 'history' | 'settings'
+
+/** The windows that open over a page. */
+export type PanelDialog = { kind: 'create' } | { kind: 'edit'; id: string } | { kind: 'tv'; id: string } | null
 
 const NONE: Championship[] = []
 
@@ -51,11 +54,21 @@ function summary(state: AppState): string {
   return parts.filter(Boolean).join(' · ')
 }
 
+/** Typing in a field must never trigger a shortcut. */
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+
+/**
+ * The organizer screen: a side menu of pages (Ao vivo, Calendário, Modelos, Histórico,
+ * Configurações) and the page. Ao vivo is where tournaments are run: what starts today, the
+ * championships as cards, and the TVs beside them.
+ */
 export function PanelView() {
   const state = useAppState()
   const now = useNow()
   const displays = useDisplays()
   const update = useUpdate()
+  const [page, setPage] = useState<PanelPage>('live')
   const [dialog, setDialog] = useState<PanelDialog>(null)
   const { blocked, progress } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true, {
     ready: state !== null
@@ -72,6 +85,19 @@ export function PanelView() {
   // The sentences are made ahead (rounds 1 to 10…), so each is said the moment it happens.
   useSpeechesAhead(state, state?.settings.voiceAnnouncements ?? false)
 
+  // N: a new championship, from any page (never while typing, never over another window).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.altKey || e.metaKey || typing(e.target)) return
+      if (dialog || document.querySelector('.dialog-backdrop')) return
+      e.preventDefault()
+      setPage('live')
+      setDialog({ kind: 'create' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [dialog])
+
   if (!state) return <main className="panel panel--loading">Carregando…</main>
 
   const anyRunning = state.championships.some((c) => c.timer.status === 'running')
@@ -80,6 +106,17 @@ export function PanelView() {
   const resumeMode = !anyRunning && isPauseAllActive(state)
   // First time the program opens after an update: show what is new, once.
   const patchNotes = update && state.settings.lastSeenVersion !== update.current ? notesFor(update.current) : null
+  const today = localDate(now)
+  const todayCount = boardEntries(state, now).filter((e) => localDate(e.startAt) === today && e.status !== 'running').length
+  const closePage = () => setPage('live')
+
+  const nav: { id: PanelPage; label: string; icon: ReactNode; badge?: number }[] = [
+    { id: 'live', label: 'Ao vivo', icon: <LiveIcon />, badge: state.championships.length || undefined },
+    { id: 'calendar', label: 'Calendário', icon: <CalendarIcon />, badge: todayCount || undefined },
+    { id: 'models', label: 'Modelos', icon: <StackIcon /> },
+    { id: 'history', label: 'Histórico', icon: <ChartIcon /> },
+    { id: 'settings', label: 'Configurações', icon: <GearIcon /> }
+  ]
 
   return (
     <div className="panel">
@@ -91,114 +128,128 @@ export function PanelView() {
             <span className="rail__product">Timer</span>
           </div>
         </div>
-        <nav className="rail__nav">
-          <button type="button" className="rail__item rail__item--current" aria-current="page">
-            <MonitorIcon />
-            Painel
-          </button>
-          <button type="button" className="rail__item" onClick={() => setDialog({ kind: 'calendar' })}>
-            <CalendarIcon />
-            Calendário
-          </button>
-          <button type="button" className="rail__item" onClick={() => setDialog({ kind: 'presets' })}>
-            <StackIcon />
-            Modelos
-          </button>
-          <button type="button" className="rail__item" onClick={() => setDialog({ kind: 'settings' })}>
-            <GearIcon />
-            Configurações
-          </button>
+        <nav className="rail__nav" aria-label="Páginas">
+          {nav.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`rail__item${page === item.id ? ' rail__item--current' : ''}`}
+              aria-current={page === item.id ? 'page' : undefined}
+              onClick={() => setPage(item.id)}
+            >
+              {item.icon}
+              <span className="rail__label">{item.label}</span>
+              {item.badge !== undefined && <span className="rail__badge">{item.badge}</span>}
+            </button>
+          ))}
         </nav>
         <div className="rail__foot">
           <time className="rail__clock">{formatClock(now)}</time>
           <span className="rail__date">{formatLongDate(now)}</span>
+          {update && <span className="rail__version">Versão {update.current}</span>}
         </div>
       </aside>
 
       <main className="stage">
-      <header className="page-head">
-        <div>
-          <h1 className="page-head__title">Painel</h1>
-          <p className="page-head__summary">
-            {summary(state)}
-          </p>
-        </div>
-        <button
-          type="button"
-          className={`btn pause-all${resumeMode ? ' pause-all--resume' : ''}`}
-          disabled={!resumeMode && !anyRunning}
-          onClick={() => dispatch({ type: resumeMode ? 'all/resume' : 'all/pause' })}
-        >
-          {resumeMode ? <PlayIcon /> : <PauseIcon />}
-          {resumeMode ? 'RETOMAR TUDO' : 'PAUSAR TUDO'}
-        </button>
-      </header>
-
-      {/* A new version was downloaded: it installs when the program closes, or now if asked. */}
-      {update?.status.kind === 'ready' && (
-        <p className="banner banner--update" role="status">
-          <span>Nova versão {update.status.version} pronta. Ela instala sozinha quando o programa for fechado.</span>
-          <button type="button" className="btn btn--sm btn--primary" onClick={() => api().installUpdate()}>
-            Reiniciar agora
-          </button>
-        </p>
-      )}
-
-      {blocked && (
-        <p className="banner" role="alert">
-          O som foi bloqueado. Clique na tela para liberar.
-        </p>
-      )}
-
-      <div className="panel__body">
-        <section className="panel__tvs" aria-label="TVs">
-          <header className="section-head">
-            <div>
-              <p className="kicker">Telas</p>
-              <h2 className="section-head__title">TVs conectadas</h2>
-            </div>
-            <button type="button" className="btn btn--sm" onClick={() => api().identifyDisplays()} title="Mostra um número em cada tela, para saber qual é qual">
-              <MonitorIcon />
-              Identificar telas
+        {/* A new version was downloaded: it installs when the program closes, or now if asked. */}
+        {update?.status.kind === 'ready' && (
+          <p className="banner banner--update" role="status">
+            <span>Nova versão {update.status.version} pronta. Ela instala sozinha quando o programa for fechado.</span>
+            <button type="button" className="btn btn--sm btn--primary" onClick={() => api().installUpdate()}>
+              Reiniciar agora
             </button>
-          </header>
-          <TvBoard
-            state={state}
-            now={now}
-            displays={displays}
-            onOpenSettings={() => setDialog({ kind: 'settings' })}
-            onTvSettings={(id) => setDialog({ kind: 'tv', id })}
-          />
-        </section>
-        <ChampionshipList
-          state={state}
-          now={now}
-          onCreate={() => setDialog({ kind: 'create' })}
-          onEdit={(id) => setDialog({ kind: 'edit', id })}
-          alarms={progress}
-        />
-      </div>
-      <PanelDialogs dialog={dialog} state={state} now={now} onClose={() => setDialog(null)} />
-      {patchNotes && (
-        <PatchNotesDialog
-          notes={patchNotes}
-          onClose={() => dispatch({ type: 'settings/update', patch: { lastSeenVersion: patchNotes.version } })}
-        />
-      )}
+          </p>
+        )}
+
+        {blocked && (
+          <p className="banner" role="alert">
+            O som foi bloqueado. Clique na tela para liberar.
+          </p>
+        )}
+
+        {page === 'live' && (
+          <Page
+            title="Ao vivo"
+            subtitle={summary(state)}
+            className="page--live"
+            actions={
+              <>
+                <button type="button" className="btn btn--primary" title="Novo campeonato (atalho: N)" onClick={() => setDialog({ kind: 'create' })}>
+                  <PlusIcon />
+                  Novo campeonato
+                </button>
+                <button
+                  type="button"
+                  className={`btn pause-all${resumeMode ? ' pause-all--resume' : ''}`}
+                  disabled={!resumeMode && !anyRunning}
+                  title={resumeMode ? 'Retomar os timers pausados por Pausar tudo' : 'Pausar todos os timers de uma vez'}
+                  onClick={() => dispatch({ type: resumeMode ? 'all/resume' : 'all/pause' })}
+                >
+                  {resumeMode ? <PlayIcon /> : <PauseIcon />}
+                  {resumeMode ? 'RETOMAR TUDO' : 'PAUSAR TUDO'}
+                </button>
+              </>
+            }
+          >
+            <div className="live">
+              <div className="live__main">
+                <TodayStrip state={state} now={now} onOpenCalendar={() => setPage('calendar')} />
+                <ChampionshipList
+                  state={state}
+                  now={now}
+                  onCreate={() => setDialog({ kind: 'create' })}
+                  onEdit={(id) => setDialog({ kind: 'edit', id })}
+                  onCalendar={() => setPage('calendar')}
+                  alarms={progress}
+                />
+              </div>
+              <aside className="live__side" aria-label="TVs">
+                <header className="section-head">
+                  <h2 className="section-head__title">
+                    Telas <span className="section-head__count">{state.tvs.length}</span>
+                  </h2>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => api().identifyDisplays()}
+                    title="Mostra um número grande em cada tela, para saber qual é qual"
+                  >
+                    <MonitorIcon />
+                    Identificar
+                  </button>
+                </header>
+                <TvBoard
+                  state={state}
+                  now={now}
+                  displays={displays}
+                  onOpenSettings={() => setPage('settings')}
+                  onTvSettings={(id) => setDialog({ kind: 'tv', id })}
+                />
+              </aside>
+            </div>
+          </Page>
+        )}
+        {page === 'calendar' && <CalendarDialog page state={state} now={now} onClose={closePage} />}
+        {page === 'models' && <PresetsDialog page state={state} onClose={closePage} />}
+        {page === 'history' && <HistoryPage state={state} now={now} />}
+        {page === 'settings' && <SettingsDialog page state={state} onClose={closePage} />}
       </main>
+
+      <PanelDialogs dialog={dialog} state={state} onClose={() => setDialog(null)} />
+      {patchNotes && (
+        <PatchNotesDialog notes={patchNotes} onClose={() => dispatch({ type: 'settings/update', patch: { lastSeenVersion: patchNotes.version } })} />
+      )}
+      <Toaster />
     </div>
   )
 }
 
-function PanelDialogs({ dialog, state, now, onClose }: { dialog: PanelDialog; state: AppState; now: number; onClose: () => void }) {
+function PanelDialogs({ dialog, state, onClose }: { dialog: PanelDialog; state: AppState; onClose: () => void }) {
   if (!dialog) return null
-  if (dialog.kind === 'calendar') return <CalendarDialog state={state} now={now} onClose={onClose} />
   if (dialog.kind === 'create') return <ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={onClose} />
   if (dialog.kind === 'edit') {
     const championship = state.championships.find((c) => c.id === dialog.id)
     return championship ? <ChampionshipDialog mode={{ kind: 'edit', championship }} state={state} onClose={onClose} /> : null
   }
-  if (dialog.kind === 'presets') return <PresetsDialog state={state} onClose={onClose} />
-  if (dialog.kind === 'tv') return <TvSettingsDialog tvId={dialog.id} state={state} onClose={onClose} />
-  return <SettingsDialog state={state} onClose={onClose} />
+  return <TvSettingsDialog tvId={dialog.id} state={state} onClose={onClose} />
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { AllTvsPatch } from '@shared/commands'
 import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
-import { Dialog } from '../components/Dialog'
+import { Frame } from '../components/Frame'
 import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
 import { updateLabel } from '@shared/update'
 import { normalizeUrl } from '@shared/commands'
@@ -24,7 +24,7 @@ function common<T>(values: T[]): T | 'mixed' {
   return values.every((v) => v === values[0]) ? values[0]! : 'mixed'
 }
 
-export function SettingsDialog({ state, onClose }: { state: AppState; onClose: () => void }) {
+export function SettingsDialog({ state, onClose, page = false }: { state: AppState; onClose: () => void; page?: boolean }) {
   const displays = useDisplays()
   const outputs = useAudioOutputs()
   const update = useUpdate()
@@ -67,12 +67,14 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
 
   return (
-    <Dialog
+    <Frame
+      variant={page ? 'page' : 'dialog'}
+      subtitle="O que vale para todas as TVs, a sua loja, os torneios e este computador. Tudo é salvo na hora."
       title="Configurações"
       kicker="Programa"
       onClose={onClose}
       wide
-      className="dialog--settings"
+      className={page ? 'page--settings' : 'dialog--settings'}
       actions={
         <button type="button" className="btn btn--primary" onClick={onClose}>
           Concluído
@@ -308,7 +310,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         </div>
       </div>
       {showHistory && <HistoryDialog history={state.history} onClose={() => setShowHistory(false)} />}
-    </Dialog>
+    </Frame>
   )
 }
 

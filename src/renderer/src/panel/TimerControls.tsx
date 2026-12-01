@@ -21,7 +21,7 @@ const ADD_STEPS: [string, number][] = [
 ]
 
 export function TimerControls({ championship: c, compact = false, now = Date.now(), lockedUntil = null }: Props) {
-  const [confirm, setConfirm] = useState<'reset' | 'next' | 'last' | null>(null)
+  const [confirm, setConfirm] = useState<'next' | 'last' | null>(null)
   const running = c.timer.status === 'running'
   const alarming = c.timer.status === 'finished' && !c.timer.acknowledged
   // The round is over (time up, or waiting for results with no overtime): starting makes no
@@ -64,7 +64,6 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
     )
   }
 
-  const reset = () => (running ? setConfirm('reset') : dispatch({ type: 'timer/reset', id: c.id }))
   // Waiting for results (no overtime, past zero) is exactly when the organizer starts the next round: no question.
   const next = () => {
     // The planned rounds are done: end the tournament, or release one more round on purpose.
@@ -91,14 +90,13 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
           {running ? 'Pausar' : 'Iniciar'}
         </button>
       )}
-      {ADD_STEPS.map(([label, ms]) => (
-        <button key={label} type="button" className="btn" onClick={() => dispatch({ type: 'timer/add', id: c.id, ms })}>
-          {label}
-        </button>
-      ))}
-      <button type="button" className="btn" onClick={reset}>
-        Reiniciar
-      </button>
+      <div className="timer-controls__add" role="group" aria-label="Adicionar tempo">
+        {ADD_STEPS.map(([label, ms]) => (
+          <button key={label} type="button" className="btn" onClick={() => dispatch({ type: 'timer/add', id: c.id, ms })}>
+            {label}
+          </button>
+        ))}
+      </div>
       {/* No next round before this one has started (it would skip a round by mistake). */}
       <button
         type="button"
@@ -111,19 +109,6 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
         Próxima rodada
       </button>
 
-      {confirm === 'reset' && (
-        <ConfirmDialog
-          title={`Reiniciar ${c.name}?`}
-          confirmLabel="Reiniciar timer"
-          onCancel={() => setConfirm(null)}
-          onConfirm={() => {
-            dispatch({ type: 'timer/reset', id: c.id })
-            setConfirm(null)
-          }}
-        >
-          O timer voltará para a duração configurada e ficará pronto para iniciar.
-        </ConfirmDialog>
-      )}
       {confirm === 'next' && (
         <ConfirmDialog
           title={`Avançar ${c.name} para a rodada ${c.round + 1}?`}

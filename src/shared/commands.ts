@@ -63,6 +63,7 @@ export type Command =
   | { type: 'tv/setLayout'; id: string; layout: TvLayout }
   | { type: 'tv/assignSlot'; tvId: string; slot: number; championshipId: string | null }
   | { type: 'tv/addChampionship'; tvId: string; championshipId: string }
+  | { type: 'tv/removeChampionship'; tvId: string; championshipId: string }
   | { type: 'settings/update'; patch: Partial<Settings> }
   | { type: 'format/add'; game: string; name: string }
   | { type: 'format/remove'; game: string; name: string }
@@ -391,6 +392,9 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         return withSlots(tv, [...filled, cmd.championshipId])
       })
     }
+    // Taken off one TV from the championship card ("Na TV"): the others close the gap.
+    case 'tv/removeChampionship':
+      return mapTv(state, cmd.tvId, (tv) => (tv.slots.includes(cmd.championshipId) ? withSlots(tv, tv.slots.filter((id) => id !== cmd.championshipId)) : null))
     case 'format/add': {
       const name = cmd.name.trim()
       if (!name || hasFormat(state, cmd.game, name)) return state
