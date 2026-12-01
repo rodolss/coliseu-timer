@@ -152,6 +152,8 @@ export interface Settings {
   hideMainTv: boolean
   /** The mouse stays on the computer's own (main) screen while the program runs, so it never wanders onto a TV. */
   lockMouse: boolean
+  /** The version whose patch notes the operator has seen ('' = none yet). */
+  lastSeenVersion: string
 }
 
 export interface AppState {

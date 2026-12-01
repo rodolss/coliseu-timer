@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isPauseAllActive } from '@shared/alarms'
 import { formatClock } from '@shared/format'
+import { notesFor } from '@shared/patch-notes'
 import type { AppState, Championship } from '@shared/model'
 import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
@@ -13,6 +14,7 @@ import { brandLogo, brandName } from '../media'
 import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
 import { ChampionshipList } from '../panel/ChampionshipList'
+import { PatchNotesDialog } from '../panel/PatchNotesDialog'
 import { PresetsDialog } from '../panel/PresetsDialog'
 import { SettingsDialog } from '../panel/SettingsDialog'
 import { TvBoard } from '../panel/TvBoard'
@@ -57,6 +59,8 @@ export function PanelView() {
   // While anything runs, the big button always pauses (an emergency must never resume timers);
   // it offers to resume only when nothing runs and Pausar tudo left timers paused.
   const resumeMode = !anyRunning && isPauseAllActive(state)
+  // First time the program opens after an update: show what is new, once.
+  const patchNotes = update && state.settings.lastSeenVersion !== update.current ? notesFor(update.current) : null
 
   return (
     <main className="panel">
@@ -133,6 +137,12 @@ export function PanelView() {
         />
       </div>
       <PanelDialogs dialog={dialog} state={state} now={now} onClose={() => setDialog(null)} />
+      {patchNotes && (
+        <PatchNotesDialog
+          notes={patchNotes}
+          onClose={() => dispatch({ type: 'settings/update', patch: { lastSeenVersion: patchNotes.version } })}
+        />
+      )}
     </main>
   )
 }
