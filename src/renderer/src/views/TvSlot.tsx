@@ -5,6 +5,7 @@ import { formatDuration } from '@shared/history'
 import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
 import { Crossfade } from '../components/Crossfade'
+import { LiveWindow } from '../components/LiveWindow'
 import { QrCode } from '../components/QrCode'
 import { TimerFace } from '../components/TimerFace'
 import { imageSrc, LOGO_SRC, mediaSrc } from '../media'
@@ -29,6 +30,8 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
   const state = visualState(championship.timer, now)
   const message = slotMessage(championship, now)
   const alert = shouldAlarm(championship, now)
+  // Shared content (a print or a window shown live) takes the slot; the timer becomes a strip on top.
+  const shared = championship.snapshot !== null || championship.liveWindow !== null
   return (
     <section
       className={`tv-slot${alert ? ' tv-slot--alert' : ''}`}
@@ -36,7 +39,7 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
       data-testid="tv-slot"
       style={{ '--c': championship.color } as CSSProperties}
     >
-      <header className="tv-slot__head" data-testid={championship.snapshot ? 'tv-slot-strip' : undefined}>
+      <header className="tv-slot__head" data-testid={shared ? 'tv-slot-strip' : undefined}>
         <span className="color-dot" />
         <h2 className="tv-slot__name">{championship.name}</h2>
         {forecast !== null && championship.startedAt !== null && !championship.ended && (
@@ -45,13 +48,15 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
           </span>
         )}
         <span className="tv-slot__round">{roundLabel(championship.round, championship.totalRounds)}</span>
-        {championship.snapshot && (
+        {shared && (
           <time className="tv-slot__strip-time">{championship.ended ? 'ENCERRADO' : formatTime(remainingAt(championship.timer, now))}</time>
         )}
       </header>
       {/* The slot's content cross-fades: timer, check-in QR code, shared content, tournament over. */}
-      <Crossfade id={championship.snapshot ? 'print' : championship.ended ? 'ended' : checkin ? 'checkin' : 'timer'} className="tv-slot__body">
-      {championship.snapshot ? (
+      <Crossfade id={championship.liveWindow ? `live:${championship.liveWindow}` : championship.snapshot ? 'print' : championship.ended ? 'ended' : checkin ? 'checkin' : 'timer'} className="tv-slot__body">
+      {championship.liveWindow ? (
+        <LiveWindow sourceId={championship.liveWindow} className="tv-slot__print" />
+      ) : championship.snapshot ? (
         // A print (pairings, standings) takes the slot; the timer stays visible in the strip above.
         <img className="tv-slot__print" src={mediaSrc(championship.snapshot)} alt="" data-testid="tv-slot-print" />
       ) : championship.ended ? (

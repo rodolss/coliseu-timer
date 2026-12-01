@@ -79,6 +79,16 @@ describe('scheduling from a day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agendar torneio em sexta, 04/12' }))
   }
 
+  test('Quinzenal and Mensal are saved as the way the tournament repeats', () => {
+    open()
+    pickDay()
+    fireEvent.click(screen.getByRole('radio', { name: 'MAGIC' }))
+    fireEvent.change(screen.getByLabelText('Formato / tipo de torneio'), { target: { value: 'Commander' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Quinzenal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar no calendário' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'schedule/add', event: expect.objectContaining({ weekly: true, repeat: 'biweekly' }) })
+  })
+
   test('the form opens on that day; game by logo, quick check-in, weekly', () => {
     open()
     pickDay()

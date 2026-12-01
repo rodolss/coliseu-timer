@@ -114,6 +114,15 @@ describe('ended tournament', () => {
     expect(screen.queryByTestId('timer-face')).not.toBeInTheDocument()
   })
 
+  test('a window shown live fills the slot like a print, and the timer becomes the strip', () => {
+    const base = makeChampionship({ name: 'MAGIC', round: 3, totalRounds: 5, durationMs: 125000, liveWindow: 'window:1:0' })
+    const c = { ...base, timer: startTimer(base.timer, NOW) }
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(screen.getByTestId('tv-slot-live')).toBeInTheDocument()
+    expect(screen.queryByTestId('timer-face')).not.toBeInTheDocument()
+    expect(screen.getByTestId('tv-slot-strip')).toHaveTextContent('MAGIC')
+  })
+
   test('content shared after the end shows big, with ENCERRADO in the strip', () => {
     const c = makeChampionship({ name: 'COMMANDER', ended: true, snapshot: 'resultado.png' })
     render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, type Command } from './commands'
 import type { AppState, NewId } from './model'
-import { defaultState } from './persistence'
+import { defaultState, parseState } from './persistence'
 
 const NOW = 1_000_000
 let newId: NewId
@@ -275,7 +275,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true })
   })
 })
 
@@ -440,5 +440,35 @@ describe('reordering TVs', () => {
     expect(names(run(s, [{ type: 'tv/move', id: s.tvs[0]!.id, toIndex: 99 }]))).toEqual(['B', 'C', 'A'])
     expect(applyCommand(s, { type: 'tv/move', id: s.tvs[1]!.id, toIndex: 1 }, NOW, newId)).toBe(s)
     expect(applyCommand(s, { type: 'tv/move', id: 'nope', toIndex: 0 }, NOW, newId)).toBe(s)
+  })
+})
+
+describe('a window shown live on the TV', () => {
+  const fresh = () => {
+    const s = applyCommand(defaultState(newId), { type: 'championship/create', input: championshipInputFromPreset(defaultState(newId).presets[0]!) }, 0, newId)
+    return { s, id: s.championships[0]!.id }
+  }
+
+  test('setLive puts a window on the TV, and null takes it off', () => {
+    const { s, id } = fresh()
+    const live = applyCommand(s, { type: 'championship/setLive', id, source: 'window:1:0' }, 0, newId)
+    expect(live.championships[0]!.liveWindow).toBe('window:1:0')
+    const off = applyCommand(live, { type: 'championship/setLive', id, source: null }, 0, newId)
+    expect(off.championships[0]!.liveWindow).toBeNull()
+  })
+
+  test('a print and a live window replace each other', () => {
+    const { s, id } = fresh()
+    let next = applyCommand(s, { type: 'championship/setSnapshot', id, file: 'print.png' }, 1000, newId)
+    next = applyCommand(next, { type: 'championship/setLive', id, source: 'window:1:0' }, 1000, newId)
+    expect(next.championships[0]).toMatchObject({ liveWindow: 'window:1:0', snapshot: null, snapshotUntil: null })
+    next = applyCommand(next, { type: 'championship/setSnapshot', id, file: 'print2.png' }, 1000, newId)
+    expect(next.championships[0]).toMatchObject({ liveWindow: null, snapshot: 'print2.png' })
+  })
+
+  test('a live window is never restored after a restart', () => {
+    const { s, id } = fresh()
+    const live = applyCommand(s, { type: 'championship/setLive', id, source: 'window:1:0' }, 0, newId)
+    expect(parseState(JSON.parse(JSON.stringify(live)), 0, newId).championships[0]!.liveWindow).toBeNull()
   })
 })

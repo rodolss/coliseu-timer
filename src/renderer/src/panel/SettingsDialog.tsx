@@ -265,6 +265,14 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         <label className="check">
           <input
             type="checkbox"
+            checked={state.settings.lockMouse}
+            onChange={(e) => dispatch({ type: 'settings/update', patch: { lockMouse: e.target.checked } })}
+          />
+          Travar o mouse na tela principal (ele não vai para as TVs)
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
             checked={state.settings.voiceAnnouncements}
             onChange={(e) => dispatch({ type: 'settings/update', patch: { voiceAnnouncements: e.target.checked } })}
           />

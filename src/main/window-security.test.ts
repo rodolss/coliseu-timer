@@ -42,6 +42,13 @@ test('only audio-output and fullscreen permissions are granted', () => {
   }
 })
 
+test('only a TV window may capture a window of the computer (to show it live)', () => {
+  const tv = 'file:///C:/app/out/renderer/index.html?view=tv&id=abc'
+  expect(isPermissionAllowed('display-capture', tv)).toBe(true)
+  expect(isPermissionAllowed('display-capture', 'file:///C:/app/out/renderer/index.html?view=panel')).toBe(false)
+  expect(isPermissionAllowed('display-capture')).toBe(false)
+})
+
 test('every window is sandboxed and keeps its timers running at full speed in the background', () => {
   expect(windowPreferences('C:/app/preload.js')).toEqual({
     preload: 'C:/app/preload.js',

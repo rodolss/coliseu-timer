@@ -172,7 +172,17 @@ export function ChampionshipCard({
       )}
 
       <div className="champ-card__print">
-        {c.snapshot ? (
+        {c.liveWindow ? (
+          <>
+            <span className="champ-card__print-label">● Janela ao vivo na TV</span>
+            <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
+              Trocar Conteúdo
+            </button>
+            <button type="button" className="link-danger" title="Tirar o conteúdo da TV" onClick={() => dispatch({ type: 'championship/setLive', id: c.id, source: null })}>
+              Remover
+            </button>
+          </>
+        ) : c.snapshot ? (
           <>
             <img className="champ-card__print-thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
             <span className="champ-card__print-label">

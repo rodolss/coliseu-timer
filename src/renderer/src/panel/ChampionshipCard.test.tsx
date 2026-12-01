@@ -169,7 +169,7 @@ describe('print on the TV', () => {
     const c = makeChampionship({ name: 'MAGIC' })
     renderCard(c)
     fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Conteúdo' }))
-    expect(await screen.findByRole('dialog', { name: 'Print para MAGIC' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Conteúdo para MAGIC' })).toBeInTheDocument()
   })
 
   test('with a print on the TV it can be swapped or taken off', () => {
@@ -351,4 +351,11 @@ test('Próxima rodada is off until the round has been started', () => {
   renderCard(makeChampionship({ round: 2, totalRounds: 4 }))
   expect(screen.getByRole('button', { name: /Próxima rodada/ })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Iniciar' })).toBeEnabled()
+})
+
+test('a window shown live says so and can be removed', () => {
+  renderCard(makeChampionship({ liveWindow: 'w1' }))
+  expect(screen.getByText(/Janela ao vivo na TV/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
+  expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setLive', id: expect.any(String), source: null })
 })

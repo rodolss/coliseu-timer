@@ -47,7 +47,12 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
   // Connected = its screen is plugged in (the computer's own screen counts: it is shown too).
   const connected = (tvId: string) => !!assigned?.get(tvId)
   // Until the screens are known, show every TV rather than flashing an empty board.
-  const shown = testMode || !assigned ? state.tvs : state.tvs.filter((tv) => connected(tv.id))
+  // The computer's own screen (primary) can be hidden from the panel; its TV keeps working.
+  const isMain = (tvId: string) => assigned?.get(tvId)?.primary === true
+  const mainTv = state.tvs.find((tv) => isMain(tv.id))
+  const mainHidden = state.settings.hideMainTv && !!mainTv
+  const visible = mainHidden ? state.tvs.filter((tv) => tv.id !== mainTv.id) : state.tvs
+  const shown = testMode || !assigned ? visible : visible.filter((tv) => connected(tv.id))
   const unplugged = testMode || !assigned ? [] : state.tvs.filter((tv) => !connected(tv.id))
   const shownIds = shown.map((tv) => tv.id)
 
@@ -192,12 +197,21 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
                 display={assigned ? (assigned.get(tv.id) ?? null) : undefined}
                 testMode={testMode}
                 onSettings={() => onTvSettings(tv.id)}
+                onHide={isMain(tv.id) ? () => dispatch({ type: 'settings/update', patch: { hideMainTv: true } }) : undefined}
                 onTitlePointerDown={(e) => startDrag(tv.id, e)}
                 startLockedUntil={(id) => startLockedUntil(state, id, now)}
               />
             </div>
           ))}
         </div>
+      )}
+      {mainHidden && mainTv && (
+        <p className="tv-board__unplugged">
+          {mainTv.name} oculta. Continua funcionando.{' '}
+          <button type="button" className="link-danger" onClick={() => dispatch({ type: 'settings/update', patch: { hideMainTv: false } })}>
+            Mostrar {mainTv.name}
+          </button>
+        </p>
       )}
       {unplugged.length > 0 && (
         <p className="tv-board__unplugged">

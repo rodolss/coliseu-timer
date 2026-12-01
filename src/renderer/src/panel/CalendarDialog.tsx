@@ -22,6 +22,16 @@ const shortDate = (date: string) => {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 /** sexta, 04/12 */
+/** What a repeating event says about itself: "toda sábado", "a cada 2 semanas, sábado", "todo 1º sábado do mês". */
+function repeatLabel(e: { date: string; repeat?: 'weekly' | 'biweekly' | 'monthly' }): string {
+  const day = WEEKDAYS[dayOf(e.date).getDay()]!
+  if (e.repeat === 'biweekly') return `a cada 2 semanas (${day})`
+  if (e.repeat === 'monthly') {
+    const n = Math.ceil(dayOf(e.date).getDate() / 7)
+    return n >= 5 ? `todo último ${day} do mês` : `todo ${n}º ${day} do mês`
+  }
+  return `toda ${day}`
+}
 const dayName = (date: string) => `${WEEKDAYS[dayOf(date).getDay()]}, ${shortDate(date)}`
 
 /** Most digits the fee takes (99.999,99). */
@@ -151,7 +161,7 @@ export function CalendarDialog({ state, now, onClose }: { state: AppState; now: 
                         type="button"
                         className={`cal__event${e.featured ? ' cal__event--featured' : ''}`}
                         style={{ '--c': preset?.color ?? '#e10600' } as CSSProperties}
-                        title={`${e.featured ? 'Destaque · ' : ''}${e.name} · ${preset?.name ?? ''} · ${priceLabel(e.priceCents).toLowerCase()}${e.note ? ` · ${e.note}` : ''}${e.weekly ? ' · toda semana' : ''}`}
+                        title={`${e.featured ? 'Destaque · ' : ''}${e.name} · ${preset?.name ?? ''} · ${priceLabel(e.priceCents).toLowerCase()}${e.note ? ` · ${e.note}` : ''}${e.weekly ? ` · ${repeatLabel(e)}` : ''}`}
                         onClick={() => setEditing({ kind: 'edit', event: e })}
                       >
                         {preset?.image && <img src={imageSrc(preset.image)} alt="" />}
@@ -222,7 +232,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
     >
       <div className="cal-form">
         {editing.kind === 'edit' && editing.event.weekly && (
-          <p className="banner banner--inline">Repete toda {WEEKDAYS[dayOf(editing.event.date).getDay()]}: as alterações valem para todas as semanas.</p>
+          <p className="banner banner--inline">Repete {repeatLabel(editing.event)}: as alterações valem para todas as {editing.event.repeat ? 'datas' : 'semanas'}.</p>
         )}
 
         <div className="field">
@@ -320,15 +330,34 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
         )}
 
         <div className="field">
-          <span>Repetição</span>
+          <span className="field__label-row">
+            Repetição
+            <span className="info-tip">
+              <button type="button" className="info-tip__btn" aria-label="Sobre as opções de repetição">
+                i
+              </button>
+              <span className="info-tip__box" role="tooltip">
+                <strong>Uma vez</strong> acontece só na data escolhida.
+                <strong>Toda semana</strong> repete no mesmo dia da semana, toda semana.
+                <strong>Quinzenal</strong> semana sim, semana não: repete a cada 14 dias, a partir da data escolhida.
+                <strong>Mensal</strong> repete no mesmo dia da semana e na mesma posição do mês: se a data for o 1º sábado, será sempre o 1º sábado de cada mês (o 5º vira o último do mês).
+              </span>
+            </span>
+          </span>
           <div className="cal-form__repeat">
             <div className="segmented" role="radiogroup" aria-label="Repetição">
-              <button type="button" role="radio" aria-checked={!input.weekly} onClick={() => set({ weekly: false })}>
+              <button type="button" role="radio" aria-checked={!input.weekly} onClick={() => set({ weekly: false, repeat: undefined })}>
                 Uma vez
               </button>
-              {/* A weekly tournament is never featured. */}
-              <button type="button" role="radio" aria-checked={input.weekly} onClick={() => set({ weekly: true, featured: false, checkinUrl: '' })}>
+              {/* A repeating tournament is never featured. */}
+              <button type="button" role="radio" aria-checked={input.weekly && !input.repeat} onClick={() => set({ weekly: true, repeat: undefined, featured: false, checkinUrl: '' })}>
                 Toda semana
+              </button>
+              <button type="button" role="radio" aria-checked={input.repeat === 'biweekly'} onClick={() => set({ weekly: true, repeat: 'biweekly', featured: false, checkinUrl: '' })}>
+                Quinzenal
+              </button>
+              <button type="button" role="radio" aria-checked={input.repeat === 'monthly'} onClick={() => set({ weekly: true, repeat: 'monthly', featured: false, checkinUrl: '' })}>
+                Mensal
               </button>
             </div>
             {input.weekly ? (
@@ -369,7 +398,9 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
             onDone()
           }}
         >
-          {editing.event.weekly ? 'Todas as semanas deste torneio saem do calendário e das TVs.' : 'Ele sai do calendário e das TVs.'}
+          {editing.event.weekly
+            ? `Todas as ${editing.event.repeat ? 'datas' : 'semanas'} deste torneio saem do calendário e das TVs.`
+            : 'Ele sai do calendário e das TVs.'}
         </ConfirmDialog>
       )}
     </Dialog>

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { app, Menu, powerSaveBlocker, screen, session } from 'electron'
+import { app, desktopCapturer, Menu, powerSaveBlocker, screen, session } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { IPC } from '@shared/api'
 import { tvsToAdd } from '@shared/displays'
@@ -9,6 +9,8 @@ import { parseState } from '@shared/persistence'
 import { registerIpc } from './ipc'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { loadStateFile, writeStateFileAtomic } from './state-file'
+import { createLiveWatch } from './live-watch'
+import { createMouseLock } from './mouse-lock'
 import { createStore } from './store'
 import { isPermissionAllowed } from './window-security'
 import { createUpdater } from './updater'
@@ -29,8 +31,8 @@ function applyLoginItem(openAtLogin: boolean): void {
 function start(): void {
   Menu.setApplicationMenu(null)
   // Electron grants every permission by default; the app only needs audio outputs and fullscreen.
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(isPermissionAllowed(permission)))
-  session.defaultSession.setPermissionCheckHandler((_wc, permission) => isPermissionAllowed(permission))
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => callback(isPermissionAllowed(permission, wc.getURL())))
+  session.defaultSession.setPermissionCheckHandler((wc, permission) => isPermissionAllowed(permission, wc?.getURL() ?? ''))
   const userData = app.getPath('userData')
   const statePath = join(userData, 'state.json')
   const mediaDir = join(userData, 'media')
@@ -38,6 +40,7 @@ function start(): void {
   if (loaded.source === 'tmp' || loaded.source === 'bak') console.warn(`Estado recuperado de ${loaded.source}`)
 
   let windows: WindowManager | null = null
+  let mouseLock: ReturnType<typeof createMouseLock> | null = null
   let previous: AppState | null = null
 
   const store = createStore({
@@ -57,6 +60,7 @@ function start(): void {
       if (!previous || previous.tvs !== state.tvs || previous.settings.testMode !== state.settings.testMode) {
         windows.syncTvWindows()
       }
+      if (previous && previous.settings.lockMouse !== state.settings.lockMouse) mouseLock?.set(state.settings.lockMouse)
       if (previous && previous.settings.openAtLogin !== state.settings.openAtLogin) {
         applyLoginItem(state.settings.openAtLogin)
       }
@@ -68,6 +72,9 @@ function start(): void {
   // does not start those over.
   store.saveNow()
   windows = createWindowManager(store)
+  // The mouse stays on the main screen (it is freed when the program closes, even if it crashes).
+  mouseLock = createMouseLock({ scriptPath: join(userData, 'mouse.ps1'), parentPid: process.pid })
+  mouseLock.set(store.getState().settings.lockMouse)
 
   handleMediaProtocol(mediaDir)
   // Updates itself from the project's GitHub Releases: downloads in the background, installs on close.
@@ -99,8 +106,19 @@ function start(): void {
   powerSaveBlocker.start('prevent-display-sleep')
 
   setInterval(() => store.tick(), 250)
+  // A window shown live on a TV leaves it when that window is closed or minimized.
+  const liveWatch = createLiveWatch({
+    championships: () => store.getState().championships,
+    sources: async () =>
+      (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 8, height: 8 } })).map((s) => ({ id: s.id, hasPicture: !s.thumbnail.isEmpty() })),
+    dispatch: (cmd) => store.dispatch(cmd)
+  })
+  setInterval(() => void liveWatch.check().catch(() => {}), 3000)
   app.on('second-instance', () => windows?.focusPanel())
-  app.on('before-quit', () => store.flush())
+  app.on('before-quit', () => {
+    mouseLock?.stop()
+    store.flush()
+  })
 }
 
 app.on('window-all-closed', () => app.quit())

@@ -34,18 +34,43 @@ function addDays(date: string, days: number): string {
   return localDate(new Date(y!, m! - 1, d! + days, 12).getTime())
 }
 
+/**
+ * The same weekday of every month: the event's date is, say, the 1st Saturday, so it is the 1st
+ * Saturday of each month. The 5th one of a month stands for the last, so it never skips a month.
+ */
+function monthlyDates(e: ScheduledEvent, from: number, to: number): string[] {
+  const [y, m, d] = e.date.split('-').map(Number)
+  const weekday = new Date(y!, m! - 1, d!, 12).getDay()
+  const nth = Math.ceil(d! / 7)
+  const out: string[] = []
+  for (let k = 0; k < 600; k++) {
+    const first = new Date(y!, m! - 1 + k, 1, 12)
+    const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+    let day = 1 + ((weekday - first.getDay() + 7) % 7) + (nth - 1) * 7
+    if (nth >= 5 || day > daysInMonth) day = day - 7 * Math.ceil(Math.max(0, day - daysInMonth) / 7)
+    const date = localDate(new Date(first.getFullYear(), first.getMonth(), day, 12).getTime())
+    if (e.until && date > e.until) break
+    const start = localTime(date, e.startTime)
+    if (start > to) break
+    if (start >= from) out.push(date)
+  }
+  return out
+}
+
 /** The dates of an event (YYYY-MM-DD) whose start falls between `from` and `to`. */
 function datesOf(e: ScheduledEvent, from: number, to: number): string[] {
   if (!e.weekly) {
     const start = localTime(e.date, e.startTime)
     return start >= from && start <= to ? [e.date] : []
   }
+  if (e.repeat === 'monthly') return monthlyDates(e, from, to)
+  const step = e.repeat === 'biweekly' ? 14 : 7
   const out: string[] = []
   let date = e.date
   // Jump close to `from` instead of walking week by week from a date long past.
-  const weeksBehind = Math.floor((from - localTime(e.date, e.startTime)) / (7 * DAY))
-  if (weeksBehind > 1) date = addDays(date, (weeksBehind - 1) * 7)
-  for (let i = 0; i < 60; i++, date = addDays(date, 7)) {
+  const stepsBehind = Math.floor((from - localTime(e.date, e.startTime)) / (step * DAY))
+  if (stepsBehind > 1) date = addDays(date, (stepsBehind - 1) * step)
+  for (let i = 0; i < 60; i++, date = addDays(date, step)) {
     if (e.until && date > e.until) break
     const start = localTime(date, e.startTime)
     if (start > to) break

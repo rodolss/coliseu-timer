@@ -16,6 +16,7 @@ function championship(timer = createTimer(3000000, { overtimeEnabled: true, over
     pausedByPauseAll: false,
     snapshot: null,
     snapshotUntil: null,
+    liveWindow: null,
     ended: false,
     startedAt: null,
     endedAt: null,

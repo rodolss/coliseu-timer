@@ -122,3 +122,21 @@ test('while dragging, the card that makes room glides from its old place (it doe
     if (offsetLeft) Object.defineProperty(HTMLElement.prototype, 'offsetLeft', offsetLeft)
   }
 })
+
+const mainTv = () => makeTv({ name: 'Tela Principal', display: { id: 1, label: 'Tela integrada', width: 1920, height: 1080 } })
+
+test('only the computer screen card has a hide button, and it hides the card from the panel', () => {
+  board(makeState({ tvs: [mainTv(), connected] }))
+  expect(screen.getAllByRole('button', { name: /Ocultar/ })).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Ocultar Tela Principal' }))
+  expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { hideMainTv: true } })
+})
+
+test('with the computer screen hidden its card is gone and a line brings it back', () => {
+  const s = makeState({ tvs: [mainTv(), connected] })
+  board({ ...s, settings: { ...s.settings, hideMainTv: true } })
+  expect(screen.queryByRole('heading', { name: 'Tela Principal' })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'TV Entrada' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar Tela Principal' }))
+  expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { hideMainTv: false } })
+})

@@ -43,6 +43,8 @@ export interface Championship extends TimerConfig {
   snapshot: string | null
   /** When the print leaves the TV and the full timer comes back (epoch ms). */
   snapshotUntil: number | null
+  /** A window shown live on the TV (a capture source id), like the print but in real time. Lasts while that window is open and the program runs: never saved. */
+  liveWindow: string | null
   /** The organizer ended the tournament: the TV shows it ended (and any shared content). */
   ended: boolean
   /** First time round 1 was started (epoch ms): the tournament's start. */
@@ -84,8 +86,10 @@ export interface ScheduledEvent {
   note: string
   /** Entry fee in cents; null = not shown, 0 = free. */
   priceCents: number | null
-  /** Repeats every week from `date`. */
+  /** Repeats from `date` (every week unless `repeat` says otherwise). */
   weekly: boolean
+  /** How a repeating event repeats: every week (the default), every other week, or on the same weekday of the month (the 1st Saturday, ...; the 5th = the last). */
+  repeat?: 'weekly' | 'biweekly' | 'monthly'
   /** Last date of a weekly event (YYYY-MM-DD), or null for no end. */
   until: string | null
   /** A big one-off tournament, highlighted on the board (never a weekly one). */
@@ -144,6 +148,10 @@ export interface Settings {
   checkinUrl: string
   /** Spoken announcements: a round starting, check-in opening and closing, time over. */
   voiceAnnouncements: boolean
+  /** The panel does not show the card of the computer's own screen (its TV keeps working). */
+  hideMainTv: boolean
+  /** The mouse stays on the computer's own (main) screen while the program runs, so it never wanders onto a TV. */
+  lockMouse: boolean
 }
 
 export interface AppState {

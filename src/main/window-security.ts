@@ -16,7 +16,12 @@ export function lockNavigation(contents: NavigableContents): void {
 /** media: lists audio outputs by name; speaker-selection: setSinkId to a TV's HDMI output. */
 const ALLOWED_PERMISSIONS = new Set(['media', 'speaker-selection', 'fullscreen'])
 
-export function isPermissionAllowed(permission: string): boolean {
+/**
+ * display-capture: a TV window may capture a window of this computer (to show it live); the
+ * panel and any other page may not.
+ */
+export function isPermissionAllowed(permission: string, pageUrl = ''): boolean {
+  if (permission === 'display-capture') return /[?&]view=tv(&|$)/.test(pageUrl)
   return ALLOWED_PERMISSIONS.has(permission)
 }
 

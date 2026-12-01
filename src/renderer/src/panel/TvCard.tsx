@@ -44,6 +44,8 @@ interface Props {
   testMode?: boolean
   /** Opens the settings of this TV (the gear). */
   onSettings?: () => void
+  /** Hides this card from the panel (only the computer's own screen offers it). */
+  onHide?: () => void
   /** A press on the title, where dragging the card to another place starts. */
   onTitlePointerDown?: (e: ReactPointerEvent) => void
   /** Until when a championship may not start (its calendar check-in is open), if locked. */
@@ -59,7 +61,7 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
   return display.taskbar ? { text: `${name} · barra do Windows visível`, warn: true } : { text: name, warn: false }
 }
 
-export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onTitlePointerDown, startLockedUntil }: Props) {
+export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onHide, onTitlePointerDown, startLockedUntil }: Props) {
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
@@ -98,6 +100,11 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
           <h3>{tv.name}</h3>
           <span className={`tv-card__status${status.warn ? ' tv-card__status--warn' : ''}`}>{status.text}</span>
         </div>
+        {onHide && (
+          <button type="button" className="btn btn--ghost tv-card__hide" aria-label={`Ocultar ${tv.name}`} title="Ocultar esta tela do painel" onClick={onHide}>
+            Ocultar
+          </button>
+        )}
         <button
           type="button"
           className="btn btn--ghost btn--icon tv-card__gear"

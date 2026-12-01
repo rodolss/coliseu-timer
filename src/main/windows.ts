@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, Menu, nativeImage, screen, Tray } from 'electron'
 import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
 import type { Store } from './store'
 import { lockNavigation, windowPreferences } from './window-security'
@@ -27,6 +27,7 @@ export function createWindowManager(store: Store): WindowManager {
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   let panel: BrowserWindow | null = null
   const tvWindows = new Map<string, TvWindow>()
+  let tray: Tray | null = null
   let quitting = false
   app.on('before-quit', () => {
     quitting = true
@@ -66,15 +67,48 @@ export function createWindowManager(store: Store): WindowManager {
       panel?.maximize()
       panel?.show()
     })
+    // Closing the panel only hides it: the TVs keep running, and the tray icon brings it back.
+    // Only "Sair" in the tray menu (or Windows shutting down) really quits.
+    panel.on('close', (event) => {
+      if (quitting) return
+      event.preventDefault()
+      panel?.hide()
+    })
     panel.on('closed', () => {
       panel = null
       app.quit()
     })
     load(panel, { view: 'panel' })
+    createTray()
+  }
+
+  function createTray(): void {
+    if (tray) return
+    const iconPath = app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(app.getAppPath(), 'build/icon.png')
+    tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 }))
+    tray.setToolTip('ColiseuTCG Timer — rodando em segundo plano')
+    // Built at each right click, so the mouse item shows the current state.
+    tray.on('right-click', () =>
+      tray?.popUpContextMenu(
+        Menu.buildFromTemplate([
+          { label: 'Abrir painel', click: () => focusPanel() },
+          {
+            label: 'Travar mouse na tela principal',
+            type: 'checkbox',
+            checked: store.getState().settings.lockMouse,
+            click: (item) => store.dispatch({ type: 'settings/update', patch: { lockMouse: item.checked } })
+          },
+          { type: 'separator' },
+          { label: 'Sair', click: () => app.quit() }
+        ])
+      )
+    )
+    tray.on('click', () => focusPanel())
   }
 
   function focusPanel(): void {
     if (!panel) return
+    if (!panel.isVisible()) panel.show()
     if (panel.isMinimized()) panel.restore()
     panel.focus()
   }

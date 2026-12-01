@@ -3,6 +3,7 @@ import type { WindowSource } from '@shared/api'
 import type { Championship } from '@shared/model'
 import { api, dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
+import { BrowserSetupDialog } from './BrowserSetupDialog'
 
 /**
  * Lists the open windows with a preview; picking one takes its print and shows it on the TV, big,
@@ -12,6 +13,7 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
   const [windows, setWindows] = useState<WindowSource[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [setup, setSetup] = useState(false)
 
   const load = () => {
     setWindows(null)
@@ -20,6 +22,11 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
       .then(setWindows)
   }
   useEffect(load, [])
+
+  const pickLive = (source: WindowSource) => {
+    dispatch({ type: 'championship/setLive', id: championship.id, source: source.id })
+    onClose()
+  }
 
   const pick = async (source: WindowSource) => {
     setBusy(source.id)
@@ -36,12 +43,15 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
 
   return (
     <Dialog
-      title={`Print para ${championship.name}`}
+      title={`Conteúdo para ${championship.name}`}
       kicker="Mostrar na TV"
       onClose={onClose}
       wide
       actions={
         <>
+          <button type="button" className="btn dialog__actions-left" onClick={() => setSetup(true)}>
+            Configurar Navegador
+          </button>
           <button type="button" className="btn" onClick={load}>
             Atualizar lista
           </button>
@@ -52,8 +62,9 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
       }
     >
       <p className="dialog__hint">
-        Clique na janela do pareamento ou da classificação. O print mostra a aba que está na frente daquela janela, e a janela não
-        pode estar minimizada.
+        Escolha a janela do pareamento ou da classificação. <strong>Ao vivo</strong> mostra a janela na TV em tempo real, até você
+        remover, fechar ou minimizar a janela, ou fechar o programa. <strong>Print</strong> mostra uma foto dela, que sai da TV em 7
+        minutos. Em qualquer um, a janela não pode estar minimizada.
       </p>
       {error && (
         <p className="form-error" role="alert">
@@ -66,15 +77,24 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
       )}
       <div className="window-grid">
         {windows?.map((w) => (
-          <button key={w.id} type="button" className="window-pick" disabled={busy !== null} onClick={() => void pick(w)}>
+          <div key={w.id} className="window-pick">
             <img className="window-pick__preview" src={w.thumbnail} alt={`Prévia: ${w.name}`} />
             <span className="window-pick__name">
               {w.icon && <img className="window-pick__icon" src={w.icon} alt="" />}
-              {busy === w.id ? 'Tirando print…' : w.name}
+              {w.name}
             </span>
-          </button>
+            <span className="window-pick__actions">
+              <button type="button" className="btn btn--sm btn--primary" disabled={busy !== null} aria-label={`Ao vivo: ${w.name}`} onClick={() => pickLive(w)}>
+                Ao vivo
+              </button>
+              <button type="button" className="btn btn--sm" disabled={busy !== null} aria-label={`Print: ${w.name}`} onClick={() => void pick(w)}>
+                {busy === w.id ? 'Tirando print…' : 'Print'}
+              </button>
+            </span>
+          </div>
         ))}
       </div>
+      {setup && <BrowserSetupDialog onClose={() => setSetup(false)} />}
     </Dialog>
   )
 }

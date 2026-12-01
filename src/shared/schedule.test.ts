@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, startLockedUntil } from './commands'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
+import { localDate } from './local-time'
 import { boardEntries, checkinLink, checkinLinkFor, countdownLabel, openCheckins, priceLabel, pruneSchedule, todayBoard, type EventInput } from './schedule'
 
 let n = 0
@@ -325,5 +326,38 @@ describe('championships made by hand on the board', () => {
     expect(checkinLinkFor(s, id, at(27, 18, 5))).toBe('https://loja.link')
     s = applyCommand(s, { type: 'championship/setCheckinUrl', id, url: 'https://avulso.link' }, at(27, 18, 6), newId)
     expect(checkinLinkFor(s, id, at(27, 18, 7))).toBe('https://avulso.link')
+  })
+})
+
+describe('repeating every other week and every month', () => {
+  const days = (s: AppState, now: number) => boardEntries(s, now).map((e) => localDate(e.startAt))
+
+  test('biweekly: week yes, week no, from the first date', () => {
+    const s = withEvent({ weekly: true, repeat: 'biweekly', date: '2026-11-27' })
+    expect(days(s, at(27, 12))).toEqual(['2026-11-27', '2026-12-11', '2026-12-25'])
+  })
+
+  test('biweekly keeps its rhythm after a long time', () => {
+    const s = withEvent({ weekly: true, repeat: 'biweekly', date: '2026-01-02' })
+    // 2 Jan + 14 days × n: 2026-11-27 is 329 days later (not a multiple of 14), 2026-12-04 is 336 (= 24 × 14).
+    expect(days(s, at(27, 12))).toEqual(['2026-12-04', '2026-12-18'])
+  })
+
+  test('monthly: the 1st Saturday of every month', () => {
+    const s = withEvent({ weekly: true, repeat: 'monthly', date: '2026-11-07' }) // 1st Saturday of November
+    expect(days(s, new Date(2026, 10, 8, 12).getTime())).toEqual(['2026-12-05']) // the 1st Saturday of December
+    expect(days(s, new Date(2026, 11, 6, 12).getTime())).toEqual(['2027-01-02']) // and then the 1st Saturday of January
+  })
+
+  test('monthly: the 3rd Friday, and the 5th one stands for the last', () => {
+    const third = withEvent({ weekly: true, repeat: 'monthly', date: '2026-11-20' }) // 3rd Friday
+    expect(days(third, new Date(2026, 10, 21, 12).getTime())).toEqual(['2026-12-18'])
+    const fifth = withEvent({ weekly: true, repeat: 'monthly', date: '2026-10-30' }) // 5th Friday of October
+    expect(days(fifth, new Date(2026, 10, 1, 12).getTime())).toEqual(['2026-11-27']) // last Friday of November
+  })
+
+  test('monthly stops after its last date', () => {
+    const s = withEvent({ weekly: true, repeat: 'monthly', date: '2026-11-07', until: '2026-11-30' })
+    expect(days(s, new Date(2026, 10, 8, 12).getTime())).toEqual([])
   })
 })

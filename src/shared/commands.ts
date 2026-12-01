@@ -39,6 +39,7 @@ export type Command =
   | { type: 'championship/remove'; id: string }
   | { type: 'championship/nextRound'; id: string }
   | { type: 'championship/setSnapshot'; id: string; file: string | null }
+  | { type: 'championship/setLive'; id: string; source: string | null }
   | { type: 'championship/end'; id: string }
   | { type: 'history/remove'; id: string }
   | { type: 'championship/setCheckinUrl'; id: string; url: string }
@@ -173,6 +174,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         pausedByPauseAll: false,
         snapshot: null,
         snapshotUntil: null,
+        liveWindow: null,
         ended: false,
         startedAt: null,
         endedAt: null
@@ -253,7 +255,14 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       return mapChampionship(state, cmd.id, (c) =>
         c.snapshot === cmd.file && cmd.file === null
           ? null
-          : { ...c, snapshot: cmd.file, snapshotUntil: cmd.file ? now + SNAPSHOT_MS : null }
+          : { ...c, snapshot: cmd.file, snapshotUntil: cmd.file ? now + SNAPSHOT_MS : null, liveWindow: cmd.file ? null : c.liveWindow }
+      )
+    // A live window and a print never share the slot: choosing one replaces the other.
+    case 'championship/setLive':
+      return mapChampionship(state, cmd.id, (c) =>
+        c.liveWindow === cmd.source
+          ? null
+          : { ...c, liveWindow: cmd.source, snapshot: cmd.source ? null : c.snapshot, snapshotUntil: cmd.source ? null : c.snapshotUntil }
       )
     case 'championship/nextRound':
       return mapChampionship(state, cmd.id, (c) => ({
@@ -428,6 +437,7 @@ export function sanitizeEvent(e: Partial<EventInput>): EventInput | null {
     priceCents: typeof e.priceCents === 'number' && Number.isFinite(e.priceCents) && e.priceCents >= 0 ? Math.round(e.priceCents) : null,
     weekly: e.weekly === true,
     until: e.weekly === true && isEventDate(e.until) ? e.until : null,
+    ...(e.weekly === true && (e.repeat === 'biweekly' || e.repeat === 'monthly') ? { repeat: e.repeat } : {}),
     // Only a one-off tournament can be featured.
     featured: e.featured === true && e.weekly !== true,
     // A weekly event has no link of its own: each week gets its own on its championship.

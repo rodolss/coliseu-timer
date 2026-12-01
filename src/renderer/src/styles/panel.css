@@ -950,14 +950,18 @@
   text-align: left;
 }
 
-.window-pick:hover:not(:disabled) {
+.window-pick:hover {
   border-color: var(--red-soft);
   background: #1f1f1f;
 }
 
-.window-pick:disabled {
-  opacity: 0.6;
-  cursor: progress;
+.window-pick__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.window-pick__actions .btn {
+  flex: 1;
 }
 
 .window-pick__preview {
@@ -2011,4 +2015,110 @@
   50% {
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 30%, transparent);
   }
+}
+
+.tv-card__hide {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.6rem;
+}
+
+/* ---------- Small "i" that explains a field on hover, focus or click ---------- */
+
+.field__label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.info-tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.info-tip__btn {
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--steel);
+  font: italic 700 0.72rem/1 var(--font-text);
+  cursor: help;
+}
+
+.info-tip__btn:hover,
+.info-tip__btn:focus-visible,
+.info-tip:focus-within .info-tip__btn {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.info-tip__box {
+  display: none;
+  position: absolute;
+  z-index: 20;
+  /* Opens upward: below it would stretch the modal and add a scroll bar. */
+  bottom: calc(100% + 0.4rem);
+  left: -0.4rem;
+  width: 22rem;
+  max-width: 80vw;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--raised-2);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.55);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+
+.info-tip__box strong {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--red-soft);
+}
+
+.info-tip__box strong:first-child {
+  margin-top: 0;
+}
+
+.info-tip:hover .info-tip__box,
+.info-tip:focus-within .info-tip__box {
+  display: block;
+}
+
+/* ---------- Step by step to set up a browser ---------- */
+
+.browser-steps {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1rem 0;
+  padding-left: 1.4rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.browser-steps li::marker {
+  color: var(--red-soft);
+  font-weight: 800;
+}
+
+.browser-steps__copy {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.browser-steps__copy code {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #0b0b0b;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
 }

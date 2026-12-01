@@ -17,6 +17,7 @@ function champ(partial: Partial<Championship> = {}, overtime = true): Championsh
     pausedByPauseAll: false,
     snapshot: null,
     snapshotUntil: null,
+    liveWindow: null,
     ended: false,
     startedAt: null,
     endedAt: null,

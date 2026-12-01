@@ -29,7 +29,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 1
 
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -182,6 +182,8 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     endedAt: isNum(raw.endedAt) ? raw.endedAt : null,
     ...(normalizeUrl(raw.checkinUrl) ? { checkinUrl: normalizeUrl(raw.checkinUrl) } : {}),
     ...parseSnapshot(raw, now),
+    // A live window cannot outlive the program (its capture id is only good while it runs).
+    liveWindow: null,
     ...config
   }
 }
@@ -240,7 +242,9 @@ function parseSettings(raw: unknown): Settings {
     storeName: typeof raw.storeName === 'string' && raw.storeName.trim() ? raw.storeName.trim() : DEFAULT_SETTINGS.storeName,
     storeLogo: isNonEmptyString(raw.storeLogo) ? raw.storeLogo : null,
     checkinUrl: normalizeUrl(raw.checkinUrl),
-    voiceAnnouncements: boolOr(raw.voiceAnnouncements, true)
+    voiceAnnouncements: boolOr(raw.voiceAnnouncements, true),
+    hideMainTv: boolOr(raw.hideMainTv, false),
+    lockMouse: boolOr(raw.lockMouse, true)
   }
 }
 
