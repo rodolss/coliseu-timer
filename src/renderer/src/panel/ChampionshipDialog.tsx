@@ -13,6 +13,7 @@ import {
   timingFromRule
 } from '@shared/persistence'
 import { dispatch } from '../api'
+import { toast } from '../components/toast'
 import { Dialog } from '../components/Dialog'
 import { FormatPicker } from './FormatPicker'
 import { TimerConfigFields } from './TimerConfigFields'
@@ -115,6 +116,7 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
     const final = { ...input, name: format || presetName || 'Campeonato' }
     if (mode.kind === 'create') dispatch({ type: 'championship/create', input: final })
     else dispatch({ type: 'championship/update', id: mode.championship.id, patch: final })
+    toast(mode.kind === 'create' ? `Campeonato ${final.name} criado` : 'Alterações salvas')
     if (saveAsPreset) {
       // A preset is named after its game; the format goes with it ("POKEMON Expanded").
       const name = presetName && format && format !== presetName ? `${presetName} ${format}` : final.name

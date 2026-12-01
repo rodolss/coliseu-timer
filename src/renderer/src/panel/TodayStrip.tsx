@@ -17,7 +17,11 @@ function until(ms: number): string {
 /** What a calendar tournament of today is doing, in a few words, and its colour. */
 function stateOf(entry: BoardEntry, now: number): { text: string; tone: 'info' | 'live' | 'neutral' } {
   if (entry.status === 'running') return { text: 'Em andamento', tone: 'live' }
-  if (entry.status === 'checkin') return { text: `Check-in aberto · começa ${until(entry.startAt - now)}`, tone: 'info' }
+  if (entry.status === 'checkin') {
+    // Past its start time and not started yet: the organizer is the one to start it.
+    if (entry.startAt <= now) return { text: 'Check-in aberto · aguardando você iniciar', tone: 'info' }
+    return { text: `Check-in aberto · começa ${until(entry.startAt - now)}`, tone: 'info' }
+  }
   return { text: `Check-in abre ${until(entry.checkinAt - now)}`, tone: 'neutral' }
 }
 

@@ -1,4 +1,5 @@
 import { startLockedUntil } from '@shared/commands'
+import { assignDisplays, type DisplayInfo } from '@shared/displays'
 import { forecastEnd } from '@shared/history'
 import type { AppState } from '@shared/model'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
@@ -9,6 +10,8 @@ interface Props {
   now: number
   onCreate: () => void
   onEdit: (id: string) => void
+  /** The screens connected now: the computer's own screen (where no timer opens) is not offered in "Na TV". */
+  displays?: DisplayInfo[] | null
   /** Opens the calendar (the empty screen offers it). */
   onCalendar?: () => void
   /** Alarm progress per moment key (`<championship id>:timeUp|final`). */
@@ -16,7 +19,9 @@ interface Props {
 }
 
 /** The championships being run: the heart of the organizer screen, as a grid of cards. */
-export function ChampionshipList({ state, now, onCreate, onEdit, onCalendar, alarms }: Props) {
+export function ChampionshipList({ state, now, onCreate, onEdit, onCalendar, alarms, displays = null }: Props) {
+  const assigned = displays ? assignDisplays(state.tvs, displays) : null
+  const choosable = state.tvs.filter((tv) => !assigned?.get(tv.id)?.primary)
   const count = state.championships.length
   const running = state.championships.filter((c) => c.timer.status === 'running').length
   return (
@@ -53,7 +58,7 @@ export function ChampionshipList({ state, now, onCreate, onEdit, onCalendar, ala
               championship={c}
               now={now}
               tvNames={state.tvs.filter((tv) => tv.slots.includes(c.id)).map((tv) => tv.name)}
-              tvs={state.tvs.map((tv) => ({
+              tvs={choosable.map((tv) => ({
                 id: tv.id,
                 name: tv.name,
                 on: tv.slots.includes(c.id),

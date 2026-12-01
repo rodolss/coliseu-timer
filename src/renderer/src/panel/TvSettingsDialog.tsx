@@ -209,7 +209,7 @@ interface SwitchProps {
 }
 
 /** An on/off setting on a whole line: what it is, what it does, and the switch on the right. */
-function Switch({ label, description, checked, onChange, warn = false }: SwitchProps) {
+export function Switch({ label, description, checked, onChange, warn = false }: SwitchProps) {
   return (
     <label className={`switch-row${checked ? ' switch-row--on' : ''}`}>
       <span className="switch-row__text">

@@ -4,6 +4,7 @@ import { gameOf } from '@shared/game-formats'
 import type { AppState, ScheduledEvent } from '@shared/model'
 import { eventDates, localDate, localTime, priceLabel } from '@shared/schedule'
 import { dispatch } from '../api'
+import { toast } from '../components/toast'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Frame } from '../components/Frame'
 import { PlusIcon } from '../components/icons'
@@ -219,6 +220,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
     const event = { ...input, until: input.weekly ? input.until : null }
     if (editing.kind === 'edit') dispatch({ type: 'schedule/update', id: editing.event.id, patch: event })
     else dispatch({ type: 'schedule/add', event })
+    toast(editing.kind === 'edit' ? 'Torneio do calendário atualizado' : 'Torneio salvo no calendário')
     onDone()
   }
 
@@ -406,6 +408,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
             dispatch({ type: 'schedule/remove', id: editing.event.id })
+            toast('Torneio excluído do calendário')
             onDone()
           }}
         >

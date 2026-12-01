@@ -11,6 +11,44 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.7.0',
+    title: 'Tela do organizador totalmente nova',
+    items: [
+      {
+        heading: 'Menu lateral com páginas',
+        text: 'Ao vivo, Calendário, Modelos, Histórico e Configurações agora são páginas do menu à esquerda. Os formulários continuam abrindo por cima.'
+      },
+      {
+        heading: 'Ao vivo: os campeonatos no centro',
+        text: 'Os campeonatos viram cartões grandes, com o status colorido (pronto, em andamento, pausado, tempo extra, tempo encerrado). As TVs ficam numa coluna à direita. Novo campeonato e Pausar tudo ficam no topo.'
+      },
+      {
+        heading: 'Escolha a TV direto no cartão',
+        text: 'O botão com o nome da TV, no pé de cada cartão, lista as TVs: é só marcar ou desmarcar. Arrastar para a TV continua funcionando.'
+      },
+      {
+        heading: 'Hoje no calendário',
+        text: 'Uma faixa no topo do Ao vivo mostra os torneios do dia, o horário e quanto falta para o check-in abrir.'
+      },
+      {
+        heading: 'Mensagens prontas na TV',
+        text: 'Cada TV tem atalhos como “Pausa de 10 minutos” e “Pareamentos no mural”: um clique coloca, outro tira.'
+      },
+      {
+        heading: 'Histórico com números da loja',
+        text: 'Total de torneios, os do mês, duração média, o jogo mais jogado e um gráfico por jogo, com filtro.'
+      },
+      {
+        heading: 'Menos cliques sem querer',
+        text: 'Editar, Reiniciar, Encerrar torneio e Remover ficam no botão “⋯” de cada cartão. Agora dá para encerrar um torneio a qualquer momento.'
+      },
+      {
+        heading: 'Avisos e atalho',
+        text: 'Uma mensagem rápida confirma cada ação (mensagem enviada, campeonato criado…). A tecla N abre um novo campeonato.'
+      }
+    ]
+  },
+  {
     version: '1.6.0',
     title: 'Mais controle sobre as telas e o calendário',
     items: [

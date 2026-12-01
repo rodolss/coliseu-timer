@@ -158,64 +158,6 @@
 
 /* ---------- Header ---------- */
 
-.panel__header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.7rem 1.1rem;
-  border-bottom: 1px solid var(--hairline);
-  background: rgba(8, 8, 8, 0.72);
-  backdrop-filter: blur(12px);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.brand__logo {
-  height: 2.6rem;
-}
-
-.brand__title {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: 1.45rem;
-  letter-spacing: -0.02em;
-}
-
-.panel__clock {
-  margin-left: auto;
-  color: var(--steel);
-  font-family: var(--font-num);
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.panel__tools {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.panel__tools-divider {
-  width: 1px;
-  height: 1.6rem;
-  margin: 0 0.6rem;
-  background: var(--hairline);
-}
-
-/* Quiet navigation buttons in the header: they only show a box on hover. */
-.btn--nav {
-  color: #d0d0d0;
-}
-
-.btn--nav svg {
-  opacity: 0.8;
-}
-
 /* A heading above each part of the panel (TVs, championships): the same shape on both. */
 .section-head {
   display: flex;
@@ -274,11 +216,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(23rem, 27rem);
   min-height: 0;
-}
-
-.panel__tvs {
-  overflow-y: auto;
-  padding: 1rem 1.1rem;
 }
 
 .tv-board {
@@ -520,60 +457,6 @@
   background: rgba(10, 10, 10, 0.7);
 }
 
-.champ-list__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1rem 0.6rem;
-}
-
-.champ-list__title {
-  margin: 0;
-  font-family: var(--font-text);
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.champ-list__items {
-  display: grid;
-  align-content: start;
-  gap: 0.75rem;
-  overflow-y: auto;
-  padding: 0.4rem 1rem 1rem;
-}
-
-.champ-card {
-  display: grid;
-  grid-template-columns: 8.4rem minmax(0, 1fr);
-  grid-template-areas:
-    'head head'
-    'meta meta'
-    'face controls'
-    'print print';
-  gap: 0.5rem 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--c, var(--red));
-  border-radius: 0.9rem;
-  background: linear-gradient(145deg, #191919, #0d0d0d);
-  cursor: grab;
-}
-
-.champ-card:active {
-  cursor: grabbing;
-}
-
-.champ-card[data-state='overtime'] {
-  border-color: var(--ot);
-  border-left-color: var(--ot);
-}
-
-.champ-card[data-state='finished'] {
-  border-color: var(--red);
-}
-
 .champ-card__head {
   grid-area: head;
   display: flex;
@@ -638,16 +521,6 @@
 .champ-card__tvs--none {
   color: #6b6b6b;
   font-style: italic;
-}
-
-.champ-card .timer-face {
-  grid-area: face;
-  height: 8.4rem;
-}
-
-.champ-card .timer-controls,
-.champ-card .confirm-finish {
-  grid-area: controls;
 }
 
 /* ---------- Dialogs ---------- */
@@ -939,38 +812,6 @@
 
 /* ---------- Presets list ---------- */
 
-.preset-list {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.preset-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid #2a2a2a;
-  border-left: 4px solid var(--c);
-  border-radius: 0.6rem;
-  background: #161616;
-}
-
-.preset-item__name {
-  flex: 1;
-  font-family: var(--font-title);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.preset-item__meta {
-  color: var(--steel);
-  font-size: 0.8rem;
-}
-
 /* ---------- Settings ---------- */
 
 .settings-section {
@@ -1236,7 +1077,6 @@
   margin-right: 0.6rem;
 }
 
-
 /* ---------- Reordering TVs: the dragged card floats like a balloon, the others glide ---------- */
 
 .tv-board {
@@ -1303,20 +1143,9 @@
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 
-.champ-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
-}
-
 .mini-slot:hover {
   border-color: #3a3a3a;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-
-.preset-item:hover {
-  transform: translateX(3px);
-  border-color: #3a3a3a;
-  background: #1a1a1a;
 }
 
 .window-pick:hover:not(:disabled) {
@@ -2237,11 +2066,6 @@
   }
 }
 
-.tv-card__hide {
-  font-size: 0.75rem;
-  padding: 0.25rem 0.6rem;
-}
-
 /* ---------- Small "i" that explains a field on hover, focus or click ---------- */
 
 .field__label-row {
@@ -2676,11 +2500,6 @@
   border-radius: var(--radius-md);
   background: linear-gradient(160deg, #1a1a1c, #0f0f10);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 24px rgba(0, 0, 0, 0.28);
-}
-
-.champ-card {
-  border-left-width: 4px;
-  border-left-color: var(--c, var(--red));
 }
 
 .tv-card__title h3,

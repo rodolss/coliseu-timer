@@ -201,6 +201,7 @@ export function PanelView() {
                   onEdit={(id) => setDialog({ kind: 'edit', id })}
                   onCalendar={() => setPage('calendar')}
                   alarms={progress}
+                  displays={displays}
                 />
               </div>
               <aside className="live__side" aria-label="TVs">

@@ -150,7 +150,8 @@ test("the store's usual check-in link, used when a tournament has none", () => {
 
 test('spoken announcements can be turned off (on by default)', () => {
   render(<SettingsDialog state={state} onClose={vi.fn()} />)
-  const box = screen.getByLabelText('Avisos falados (rodada, check-in e fim do tempo)')
+  goTo('Computador')
+  const box = screen.getByRole('switch', { name: 'Avisos falados' })
   expect(box).toBeChecked()
   fireEvent.click(box)
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { voiceAnnouncements: false } })

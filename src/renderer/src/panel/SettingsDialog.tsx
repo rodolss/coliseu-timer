@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import type { AllTvsPatch } from '@shared/commands'
 import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
+import { toast } from '../components/toast'
 import { Frame } from '../components/Frame'
 import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
 import { updateLabel } from '@shared/update'
 import { normalizeUrl } from '@shared/commands'
 import { brandLogo } from '../media'
 import { HistoryDialog } from './HistoryDialog'
-import { ROTATIONS } from './TvSettingsDialog'
+import { ROTATIONS, Switch } from './TvSettingsDialog'
 
 type SettingsTab = 'telas' | 'loja' | 'torneios' | 'computador'
 
@@ -155,7 +156,10 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
                 Mensagem em todas as TVs
                 <input className="input" value={message} placeholder="Ex.: Pausa de 10 minutos" onChange={(e) => setMessage(e.target.value)} />
               </label>
-              <button type="button" className="btn" onClick={() => updateAll({ message })}>
+              <button type="button" className="btn" onClick={() => {
+                  updateAll({ message })
+                  toast(message ? 'Mensagem enviada para todas as TVs' : 'Mensagens tiradas de todas as TVs')
+                }}>
                 Enviar para todas
               </button>
               <button
@@ -269,40 +273,32 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
             ))}
           </select>
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={state.settings.openAtLogin}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { openAtLogin: e.target.checked } })}
-          />
-          Iniciar com o Windows
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={state.settings.lockMouse}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { lockMouse: e.target.checked } })}
-          />
-          Travar o mouse na tela principal (ele não vai para as TVs)
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={state.settings.voiceAnnouncements}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { voiceAnnouncements: e.target.checked } })}
-          />
-          Avisos falados (rodada, check-in e fim do tempo)
-        </label>
+        <Switch
+          label="Iniciar com o Windows"
+          description="O programa abre sozinho quando o computador liga, e as TVs voltam a mostrar os timers."
+          checked={state.settings.openAtLogin}
+          onChange={(openAtLogin) => dispatch({ type: 'settings/update', patch: { openAtLogin } })}
+        />
+        <Switch
+          label="Travar o mouse na tela principal"
+          description="O mouse não escapa para as TVs. Também dá para ligar e desligar pelo ícone da bandeja do Windows."
+          checked={state.settings.lockMouse}
+          onChange={(lockMouse) => dispatch({ type: 'settings/update', patch: { lockMouse } })}
+        />
+        <Switch
+          label="Avisos falados"
+          description="Uma voz anuncia a rodada, o check-in e o fim do tempo, pela saída de som acima."
+          checked={state.settings.voiceAnnouncements}
+          onChange={(voiceAnnouncements) => dispatch({ type: 'settings/update', patch: { voiceAnnouncements } })}
+        />
         <details className="settings-advanced">
           <summary>Avançado</summary>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={state.settings.testMode}
-              onChange={(e) => dispatch({ type: 'settings/update', patch: { testMode: e.target.checked } })}
-            />
-            Modo de teste (TVs em janelas, para usar sem TVs ligadas)
-          </label>
+          <Switch
+            label="Modo de teste (TVs em janelas)"
+            description="Para usar sem TVs ligadas: cada TV abre numa janela comum deste computador."
+            checked={state.settings.testMode}
+            onChange={(testMode) => dispatch({ type: 'settings/update', patch: { testMode } })}
+          />
         </details>
         {/* The program updates itself from GitHub: downloads in the background, installs on close. */}
         {update && <p className="field-hint settings-version">{updateLabel(update)}</p>}
