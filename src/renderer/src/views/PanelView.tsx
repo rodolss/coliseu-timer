@@ -3,6 +3,7 @@ import { isPauseAllActive } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { notesFor } from '@shared/patch-notes'
 import type { AppState, Championship } from '@shared/model'
+import { assignDisplays } from '@shared/displays'
 import { boardEntries, localDate } from '@shared/schedule'
 import { api, dispatch } from '../api'
 import { useAlarms } from '../audio/useAlarms'
@@ -42,10 +43,9 @@ const formatLongDate = (ms: number): string => {
 }
 
 /** One line under the page title: what is going on right now. */
-function summary(state: AppState): string {
+function summary(state: AppState, tvs: number): string {
   const total = state.championships.length
   const running = state.championships.filter((c) => c.timer.status === 'running').length
-  const tvs = state.tvs.length
   const parts = [
     total === 0 ? 'Nenhum campeonato' : `${total} ${total === 1 ? 'campeonato' : 'campeonatos'}`,
     running > 0 ? `${running} em andamento` : null,
@@ -109,6 +109,9 @@ export function PanelView() {
   const today = localDate(now)
   const todayCount = boardEntries(state, now).filter((e) => localDate(e.startAt) === today && e.status !== 'running').length
   const closePage = () => setPage('live')
+  // The TVs the panel lists: the computer's own screen does not count when it is hidden.
+  const assigned = displays ? assignDisplays(state.tvs, displays) : null
+  const visibleTvs = state.tvs.filter((tv) => !(state.settings.hideMainTv && assigned?.get(tv.id)?.primary)).length
 
   const nav: { id: PanelPage; label: string; icon: ReactNode; badge?: number }[] = [
     { id: 'live', label: 'Ao vivo', icon: <LiveIcon />, badge: state.championships.length || undefined },
@@ -170,7 +173,7 @@ export function PanelView() {
         {page === 'live' && (
           <Page
             title="Ao vivo"
-            subtitle={summary(state)}
+            subtitle={summary(state, visibleTvs)}
             className="page--live"
             actions={
               <>
@@ -207,7 +210,7 @@ export function PanelView() {
               <aside className="live__side" aria-label="TVs">
                 <header className="section-head">
                   <h2 className="section-head__title">
-                    Telas <span className="section-head__count">{state.tvs.length}</span>
+                    Telas <span className="section-head__count">{visibleTvs}</span>
                   </h2>
                   <button
                     type="button"
