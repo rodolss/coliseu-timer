@@ -1523,3 +1523,125 @@ button.chip-btn:hover {
   border-radius: 0.8rem;
   background: #141416;
 }
+
+/* ================================================================ TV list with several TVs */
+
+.menu {
+  overflow-y: auto;
+}
+
+/* The add menu shows logo, name, game, round and state on one line. */
+.menu--add {
+  min-width: 21rem;
+  max-width: 26rem;
+}
+
+.menu--add .add-menu__item {
+  width: 100%;
+  border-radius: 0.5rem;
+}
+
+.tv-card__toggle svg {
+  transition: transform var(--dur) var(--ease);
+}
+
+.tv-card__toggle.is-open svg {
+  transform: rotate(180deg);
+}
+
+/* Closed card: what the TV shows, in one line of chips (the time keeps running). */
+.tv-card__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: -0.15rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: #18181b;
+  color: #e4e4e7;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tv-chip .color-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  box-shadow: none;
+}
+
+.tv-chip__name {
+  overflow: hidden;
+  max-width: 9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-chip__time {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.tv-chip[data-state='running'] .tv-chip__time {
+  color: #4ade80;
+}
+
+.tv-chip[data-state='paused'] .tv-chip__time {
+  color: #fbbf24;
+}
+
+.tv-chip[data-state='overtime'] .tv-chip__time {
+  color: #fb923c;
+}
+
+.tv-chip[data-state='finished'] {
+  border-color: rgba(255, 77, 88, 0.5);
+}
+
+.tv-chip[data-state='finished'] .tv-chip__time {
+  color: #ff8a92;
+}
+
+.tv-chip--rest {
+  color: #71717a;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tv-chip--message {
+  color: #a1a1aa;
+}
+
+.tv-chip--message svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex-shrink: 0;
+}
+
+.tv-card__summary:hover .tv-chip {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* A closed card is a row: tighter, so four or five TVs fit without scrolling. */
+.live__side .tv-card:has(.tv-card__summary) {
+  gap: 0.55rem;
+  padding: 0.7rem 0.75rem 0.75rem;
+}
+
+.live__side .tv-card:has(.tv-card__summary):hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}

@@ -167,3 +167,9 @@ export const ShareIcon = () => (
     <path d="M12 13V7M9 9.5L12 7l3 2.5M8 20h8" />
   </Svg>
 )
+
+export const ChevronIcon = () => (
+  <Svg>
+    <path d="M6 9l6 6 6-6" />
+  </Svg>
+)

@@ -11,6 +11,10 @@ interface MenuProps {
   disabled?: boolean
   /** Which side of the button the menu lines up with. */
   align?: 'start' | 'end'
+  /** The menu's name for screen readers. */
+  menuLabel?: string
+  /** An extra class on the floating menu (e.g. a wider one). */
+  menuClassName?: string
   /** The menu's items; `close` closes it (after an item is picked). */
   children: (close: () => void) => ReactNode
 }
@@ -19,21 +23,31 @@ interface MenuProps {
  * A button that opens a small menu of actions. The menu floats over the whole window (it is never
  * cut by a scrolling list), closes on a click elsewhere, on Esc, or when an item is picked.
  */
-export function Menu({ label, ariaLabel, title, className = 'btn btn--ghost', disabled = false, align = 'end', children }: MenuProps) {
+export function Menu({ label, ariaLabel, title, className = 'btn btn--ghost', disabled = false, align = 'end', menuLabel, menuClassName, children }: MenuProps) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const [style, setStyle] = useState<CSSProperties>({})
-  const close = () => setOpen(false)
+  const [style, setStyle] = useState<CSSProperties>({ position: 'fixed', top: 0, left: 0, visibility: 'hidden' })
+  const close = () => {
+    setOpen(false)
+    setStyle({ position: 'fixed', top: 0, left: 0, visibility: 'hidden' })
+  }
 
+  // Placed after it is drawn, by its real size: below the button when it fits, above when there is
+  // more room there, and scrolling inside when the window is too short for the whole list.
   useLayoutEffect(() => {
     if (!open || !button.current) return
     const r = button.current.getBoundingClientRect()
-    const below = window.innerHeight - r.bottom > 260
+    const height = list.current?.scrollHeight ?? 0
+    const width = list.current?.offsetWidth ?? 280
+    const margin = 8
+    const below = window.innerHeight - r.bottom - margin - 6
+    const above = r.top - margin - 6
+    const placeBelow = height <= below || below >= above
     setStyle({
       position: 'fixed',
-      ...(below ? { top: r.bottom + 6 } : { bottom: window.innerHeight - r.top + 6 }),
-      ...(align === 'end' ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) })
+      ...(placeBelow ? { top: r.bottom + 6, maxHeight: below } : { bottom: window.innerHeight - r.top + 6, maxHeight: above }),
+      ...(align === 'end' ? { right: Math.max(margin, Math.min(window.innerWidth - r.right, window.innerWidth - width - margin)) } : { left: Math.max(margin, Math.min(r.left, window.innerWidth - width - margin)) })
     })
   }, [open, align])
 
@@ -77,7 +91,7 @@ export function Menu({ label, ariaLabel, title, className = 'btn btn--ghost', di
       </button>
       {open &&
         createPortal(
-          <div ref={list} className="menu" role="menu" style={style}>
+          <div ref={list} className={`menu${menuClassName ? ` ${menuClassName}` : ''}`} role="menu" aria-label={menuLabel} style={style}>
             {children(close)}
           </div>,
           document.body

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { DisplayInfo } from '@shared/displays'
-import { roundLabel } from '@shared/format'
+import { formatTime, roundLabel, visualState } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
+import { remainingAt } from '@shared/timer'
 import { dispatch } from '../api'
-import { CloseIcon, EyeOffIcon, GearIcon, MessageIcon } from '../components/icons'
+import { ChevronIcon, CloseIcon, EyeOffIcon, GearIcon, MessageIcon } from '../components/icons'
+import { Menu } from '../components/Menu'
 import { TimerFace } from '../components/TimerFace'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { toast } from '../components/toast'
@@ -53,6 +55,11 @@ interface Props {
   onTitlePointerDown?: (e: ReactPointerEvent) => void
   /** Until when a championship may not start (its calendar check-in is open), if locked. */
   startLockedUntil?: (championshipId: string) => number | null
+  /** The card can close to one line (the TV list with several TVs). */
+  collapsible?: boolean
+  /** Whether a collapsible card is open. */
+  open?: boolean
+  onToggle?: () => void
 }
 
 function displayStatus(display: DisplayInfo | null | undefined, testMode: boolean): { text: string; warn: boolean } {
@@ -68,7 +75,20 @@ function displayStatus(display: DisplayInfo | null | undefined, testMode: boolea
  * One TV, compact: its name and screen, a live preview of what it shows (each championship can be
  * started or taken off right there), what to add, and its message, with ready-made ones a click away.
  */
-export function TvCard({ tv, championships, now, display, testMode = false, onSettings, onHide, onTitlePointerDown, startLockedUntil }: Props) {
+export function TvCard({
+  tv,
+  championships,
+  now,
+  display,
+  testMode = false,
+  onSettings,
+  onHide,
+  onTitlePointerDown,
+  startLockedUntil,
+  collapsible = false,
+  open = true,
+  onToggle
+}: Props) {
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
@@ -131,8 +151,43 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
         >
           <GearIcon />
         </button>
+        {collapsible && (
+          <button
+            type="button"
+            className={`btn btn--ghost btn--icon tv-card__toggle${open ? ' is-open' : ''}`}
+            aria-expanded={open}
+            aria-label={open ? `Recolher ${tv.name}` : `Abrir ${tv.name}`}
+            title={open ? 'Recolher' : 'Abrir: prévia, campeonatos e mensagem'}
+            onClick={onToggle}
+          >
+            <ChevronIcon />
+          </button>
+        )}
       </header>
 
+      {collapsible && !open ? (
+        // Closed: one line that still says everything at a glance (what is on, how much time is left).
+        <button type="button" className="tv-card__summary" onClick={onToggle} aria-label={`Abrir ${tv.name}: ${summaryText(shown.map((s) => s.championship), tv.message)}`}>
+          {shown.length === 0 ? (
+            <span className="tv-chip tv-chip--rest">Tela de descanso</span>
+          ) : (
+            shown.map(({ championship: c }) => (
+              <span key={c.id} className="tv-chip" data-state={c.ended ? 'ended' : visualState(c.timer, now)} style={{ '--c': c.color } as CSSProperties}>
+                <span className="color-dot" />
+                <span className="tv-chip__name">{c.name}</span>
+                <time className="tv-chip__time">{c.ended ? 'Fim' : formatTime(remainingAt(c.timer, now))}</time>
+              </span>
+            ))
+          )}
+          {tv.message && (
+            <span className="tv-chip tv-chip--message">
+              <MessageIcon />
+              <span className="tv-chip__name">{tv.message}</span>
+            </span>
+          )}
+        </button>
+      ) : (
+        <>
       <div
         className={`mini-screen${portrait ? ' mini-screen--portrait' : ''}`}
         style={{ '--cols': portrait ? rows : cols, '--rows': portrait ? cols : rows } as CSSProperties}
@@ -218,8 +273,16 @@ export function TvCard({ tv, championships, now, display, testMode = false, onSe
           </button>
         </div>
       )}
+        </>
+      )}
     </section>
   )
+}
+
+/** What a closed TV says to screen readers: its championships and message. */
+function summaryText(shown: Championship[], message: string): string {
+  const parts = shown.length ? shown.map((c) => c.name) : ['tela de descanso']
+  return [...parts, ...(message ? [`mensagem “${message}”`] : [])].join(', ')
 }
 
 interface SlotProps {
@@ -272,18 +335,6 @@ interface AddMenuProps {
  * name (two "Standard") are told apart at a glance.
  */
 function AddMenu({ available, emptyLabel, onPick }: AddMenuProps) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  // A click anywhere else closes it.
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    window.addEventListener('mousedown', close)
-    return () => window.removeEventListener('mousedown', close)
-  }, [open])
-
   if (available.length === 0) {
     return (
       <button type="button" className="btn btn--sm add-menu__button" disabled>
@@ -291,46 +342,35 @@ function AddMenu({ available, emptyLabel, onPick }: AddMenuProps) {
       </button>
     )
   }
+  // The shared menu floats over the window and opens upwards when there is no room below.
   return (
-    <div className="add-menu" ref={box}>
-      <button type="button" className="btn btn--sm add-menu__button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        + Adicionar campeonato nesta TV
-      </button>
-      {open && (
-        <div
-          className="add-menu__list"
-          role="menu"
-          aria-label="Campeonatos para esta TV"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false)
-          }}
-        >
-          {available.map((c, i) => (
-            <button
-              key={c.id}
-              type="button"
-              role="menuitem"
-              className="add-menu__item"
-              style={{ '--c': c.color } as CSSProperties}
-              autoFocus={i === 0}
-              onClick={() => {
-                setOpen(false)
-                onPick(c.id)
-              }}
-            >
-              <span className="add-menu__logo">{c.image ? <img src={imageSrc(c.image)} alt="" /> : <span className="color-dot" />}</span>
-              <span className="add-menu__text">
-                <strong>{c.name}</strong>
-                <small>{gameName(c)}</small>
-              </span>
-              <span className="add-menu__state">
-                <span>{roundLabel(c.round, c.totalRounds)}</span>
-                <small data-state={situation(c)}>{situation(c)}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Menu label="+ Adicionar campeonato nesta TV" className="btn btn--sm add-menu__button" align="start" menuLabel="Campeonatos para esta TV" menuClassName="menu--add">
+      {(close) =>
+        available.map((c, i) => (
+          <button
+            key={c.id}
+            type="button"
+            role="menuitem"
+            className="add-menu__item"
+            style={{ '--c': c.color } as CSSProperties}
+            autoFocus={i === 0}
+            onClick={() => {
+              close()
+              onPick(c.id)
+            }}
+          >
+            <span className="add-menu__logo">{c.image ? <img src={imageSrc(c.image)} alt="" /> : <span className="color-dot" />}</span>
+            <span className="add-menu__text">
+              <strong>{c.name}</strong>
+              <small>{gameName(c)}</small>
+            </span>
+            <span className="add-menu__state">
+              <span>{roundLabel(c.round, c.totalRounds)}</span>
+              <small data-state={situation(c)}>{situation(c)}</small>
+            </span>
+          </button>
+        ))
+      }
+    </Menu>
   )
 }

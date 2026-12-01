@@ -57,6 +57,12 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
   const shownIds = shown.map((tv) => tv.id)
 
   const [drag, setDrag] = useState<Drag | null>(null)
+  // With one or two TVs every card is open. With more, the cards close to one line each and only
+  // the one the organizer opens shows its preview and message, so the whole list fits on screen.
+  const compact = shown.length > 2
+  const [openTv, setOpenTv] = useState<string | null>(null)
+  const isOpen = (tvId: string) => !compact || openTv === tvId
+  const toggle = (tvId: string) => setOpenTv((current) => (current === tvId ? null : tvId))
   // After a drop, keep the new order on screen until the saved order arrives from the main process.
   const [dropped, setDropped] = useState<string[] | null>(null)
   if (dropped && dropped.join('|') === shownIds.join('|')) setDropped(null)
@@ -200,6 +206,9 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
                 onHide={isMain(tv.id) ? () => dispatch({ type: 'settings/update', patch: { hideMainTv: true } }) : undefined}
                 onTitlePointerDown={(e) => startDrag(tv.id, e)}
                 startLockedUntil={(id) => startLockedUntil(state, id, now)}
+                collapsible={compact}
+                open={isOpen(tv.id)}
+                onToggle={() => toggle(tv.id)}
               />
             </div>
           ))}
