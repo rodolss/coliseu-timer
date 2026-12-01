@@ -48,8 +48,8 @@ export function PresetsDialog({ state, onClose }: { state: AppState; onClose: ()
 
   return (
     <Dialog
-      title="Presets"
-      kicker="Modelos de campeonato"
+      title="Modelos"
+      kicker="Jogos, tempos e alarmes"
       onClose={onClose}
       wide
       actions={
@@ -58,15 +58,15 @@ export function PresetsDialog({ state, onClose }: { state: AppState; onClose: ()
             Fechar
           </button>
           <button type="button" className="btn btn--primary" onClick={() => setEditing({ preset: null })}>
-            + Novo preset
+            + Novo modelo
           </button>
         </>
       }
     >
       <p className="dialog__hint">
-        Um preset guarda os valores de um jogo. Ao criar um campeonato, eles vêm preenchidos e podem ser ajustados só para ele.
+        Um modelo guarda os valores de um jogo. Ao criar um campeonato, eles vêm preenchidos e podem ser ajustados só para ele.
       </p>
-      {state.presets.length === 0 && <p className="empty-hint__text">Nenhum preset. Crie o primeiro.</p>}
+      {state.presets.length === 0 && <p className="empty-hint__text">Nenhum modelo. Crie o primeiro.</p>}
       <ul className="preset-list">
         {state.presets.map((p) => (
           <li key={p.id} className="preset-item" style={{ '--c': p.color } as CSSProperties}>
@@ -88,7 +88,7 @@ export function PresetsDialog({ state, onClose }: { state: AppState; onClose: ()
       {removing && (
         <ConfirmDialog
           title={`Remover ${removing.name}?`}
-          confirmLabel="Remover preset"
+          confirmLabel="Remover modelo"
           danger
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
@@ -96,7 +96,7 @@ export function PresetsDialog({ state, onClose }: { state: AppState; onClose: ()
             setRemoving(null)
           }}
         >
-          Os campeonatos já criados com este preset continuam como estão.
+          Os campeonatos já criados com este modelo continuam como estão.
         </ConfirmDialog>
       )}
     </Dialog>
@@ -117,7 +117,7 @@ function PresetForm({ preset, state, onDone }: { preset: Preset | null; state: A
 
   const save = () => {
     const name = input.name.trim()
-    if (!name) return setError('Dê um nome ao preset.')
+    if (!name) return setError('Dê um nome ao modelo.')
     if (input.durationMs <= 0) return setError('Defina uma duração maior que zero.')
     const final = { ...input, name }
     if (preset) dispatch({ type: 'preset/update', id: preset.id, patch: final })
@@ -127,8 +127,8 @@ function PresetForm({ preset, state, onDone }: { preset: Preset | null; state: A
 
   return (
     <Dialog
-      title={preset ? `Editar ${preset.name}` : 'Novo preset'}
-      kicker="Preset"
+      title={preset ? `Editar ${preset.name}` : 'Novo modelo'}
+      kicker="Modelo"
       onClose={onDone}
       wide
       actions={
@@ -137,7 +137,7 @@ function PresetForm({ preset, state, onDone }: { preset: Preset | null; state: A
             Cancelar
           </button>
           <button type="button" className="btn btn--primary" onClick={save}>
-            Salvar preset
+            Salvar modelo
           </button>
         </>
       }

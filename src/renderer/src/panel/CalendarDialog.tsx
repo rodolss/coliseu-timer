@@ -7,6 +7,7 @@ import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { imageSrc } from '../media'
 import { FormatPicker } from './FormatPicker'
+import { FormBlock, GameTiles, SummaryCard } from './TournamentParts'
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 const WEEKDAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
@@ -214,6 +215,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
       kicker={input.date ? `Calendário · ${dayName(input.date)}` : 'Calendário'}
       onClose={onDone}
       wide
+      className="dialog--form"
       actions={
         <>
           {editing.kind === 'edit' && (
@@ -230,162 +232,158 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
         </>
       }
     >
-      <div className="cal-form">
-        {editing.kind === 'edit' && editing.event.weekly && (
-          <p className="banner banner--inline">Repete {repeatLabel(editing.event)}: as alterações valem para todas as {editing.event.repeat ? 'datas' : 'semanas'}.</p>
-        )}
+      <form className="tform" onSubmit={(e) => { e.preventDefault(); save() }}>
+        <div className="tform__main">
+          {editing.kind === 'edit' && editing.event.weekly && (
+            <p className="banner banner--inline">Repete {repeatLabel(editing.event)}: as alterações valem para todas as {editing.event.repeat ? 'datas' : 'semanas'}.</p>
+          )}
 
-        <div className="field">
-          <span>Jogo</span>
-          <div className="game-tiles" role="radiogroup" aria-label="Jogo">
-            {state.presets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={p.id === input.presetId}
-                aria-label={p.name}
-                title={p.name}
-                className="game-tile"
-                style={{ '--c': p.color } as CSSProperties}
-                onClick={() => set({ presetId: p.id, name: '' })}
-              >
-                {p.image ? <img src={imageSrc(p.image)} alt="" /> : <span>{p.name}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
+          <FormBlock step={1} title="Jogo e formato">
+            <GameTiles presets={state.presets} value={input.presetId} onPick={(presetId) => set({ presetId, name: '' })} />
+            <FormatPicker state={state} game={game} value={input.name} onChange={(name) => set({ name })} />
+          </FormBlock>
 
-        <FormatPicker state={state} game={game} value={input.name} onChange={(name) => set({ name })} />
-
-        <div className="form-row">
-          <label className="field">
-            Data
-            <input className="input" type="date" value={input.date} onChange={(e) => set({ date: e.target.value })} />
-          </label>
-          <label className="field">
-            Início
-            <input className="input" type="time" value={input.startTime} onChange={(e) => set({ startTime: e.target.value })} />
-          </label>
-        </div>
-
-        <div className="field">
-          <span>Check-in abre antes do início</span>
-          <div className="cal-form__checkin">
-            <div className="segmented" role="radiogroup" aria-label="Check-in">
-              {CHECKIN_CHOICES.map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={input.checkinMinutes === m} onClick={() => set({ checkinMinutes: m })}>
-                  {m} min
-                </button>
-              ))}
+          <FormBlock step={2} title="Quando">
+            <div className="form-row">
+              <label className="field">
+                Data
+                <input className="input" type="date" value={input.date} onChange={(e) => set({ date: e.target.value })} />
+              </label>
+              <label className="field">
+                Início
+                <input className="input" type="time" value={input.startTime} onChange={(e) => set({ startTime: e.target.value })} />
+              </label>
             </div>
-            <input
-              className="input cal-form__minutes"
-              type="number"
-              min={0}
-              max={600}
-              aria-label="Check-in abre (min antes)"
-              value={input.checkinMinutes}
-              onChange={(e) => set({ checkinMinutes: Number(e.target.value) })}
-            />
-          </div>
-        </div>
-
-        <div className="form-row">
-          <label className="field calendar-form__price">
-            Inscrição (R$)
-            <span className="money-input">
-              <span className="money-input__prefix" aria-hidden="true">
-                R$
+            <div className="field">
+              <span className="field__label-row">
+                Repetição
+                <span className="info-tip">
+                  <button type="button" className="info-tip__btn" aria-label="Sobre as opções de repetição">
+                    i
+                  </button>
+                  <span className="info-tip__box" role="tooltip">
+                    <strong>Uma vez</strong> acontece só na data escolhida.
+                    <strong>Toda semana</strong> repete no mesmo dia da semana, toda semana.
+                    <strong>Quinzenal</strong> semana sim, semana não: repete a cada 14 dias, a partir da data escolhida.
+                    <strong>Mensal</strong> repete no mesmo dia da semana e na mesma posição do mês: se a data for o 1º sábado, será sempre o 1º sábado de cada mês (o 5º vira o último do mês).
+                  </span>
+                </span>
               </span>
+              <div className="cal-form__repeat">
+                <div className="segmented" role="radiogroup" aria-label="Repetição">
+                  <button type="button" role="radio" aria-checked={!input.weekly} onClick={() => set({ weekly: false, repeat: undefined })}>
+                    Uma vez
+                  </button>
+                  {/* A repeating tournament is never featured. */}
+                  <button type="button" role="radio" aria-checked={input.weekly && !input.repeat} onClick={() => set({ weekly: true, repeat: undefined, featured: false, checkinUrl: '' })}>
+                    Toda semana
+                  </button>
+                  <button type="button" role="radio" aria-checked={input.repeat === 'biweekly'} onClick={() => set({ weekly: true, repeat: 'biweekly', featured: false, checkinUrl: '' })}>
+                    Quinzenal
+                  </button>
+                  <button type="button" role="radio" aria-checked={input.repeat === 'monthly'} onClick={() => set({ weekly: true, repeat: 'monthly', featured: false, checkinUrl: '' })}>
+                    Mensal
+                  </button>
+                </div>
+                {input.weekly ? (
+                  <label className="field cal-form__until">
+                    Até (opcional)
+                    <input className="input" type="date" value={input.until ?? ''} onChange={(e) => set({ until: e.target.value || null })} />
+                  </label>
+                ) : (
+                  // A big one-off tournament can stand out on the TVs.
+                  <button
+                    type="button"
+                    className={`feature-toggle${input.featured ? ' feature-toggle--on' : ''}`}
+                    aria-pressed={!!input.featured}
+                    title="Fica destacado no telão (Hoje e Próximos dias)"
+                    onClick={() => set({ featured: !input.featured })}
+                  >
+                    ★ Torneio em destaque
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="field">
+              <span>Check-in abre antes do início</span>
+              <div className="cal-form__checkin">
+                <div className="segmented" role="radiogroup" aria-label="Check-in">
+                  {CHECKIN_CHOICES.map((m) => (
+                    <button key={m} type="button" role="radio" aria-checked={input.checkinMinutes === m} onClick={() => set({ checkinMinutes: m })}>
+                      {m} min
+                    </button>
+                  ))}
+                </div>
+                <input
+                  className="input cal-form__minutes"
+                  type="number"
+                  min={0}
+                  max={600}
+                  aria-label="Check-in abre (min antes)"
+                  value={input.checkinMinutes}
+                  onChange={(e) => set({ checkinMinutes: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+          </FormBlock>
+
+          <FormBlock step={3} title="Inscrição e avisos">
+            <div className="form-row">
+              <label className="field calendar-form__price">
+                Inscrição (R$)
+                <span className="money-input">
+                  <span className="money-input__prefix" aria-hidden="true">
+                    R$
+                  </span>
+                  <input
+                    className="input"
+                    aria-label="Inscrição (R$)"
+                    inputMode="numeric"
+                    value={input.priceCents === null ? '' : centsText(input.priceCents)}
+                    placeholder="vazio = gratuita"
+                    onChange={(e) => typePrice(e.target.value)}
+                  />
+                </span>
+              </label>
+              <label className="field form-row__grow">
+                Observação na TV
+                <input className="input" value={input.note} placeholder="Ex.: Premiação em booster" onChange={(e) => set({ note: e.target.value })} />
+              </label>
+            </div>
+            {/* Players scan it on the TVs while check-in is open. A weekly tournament has none here:
+                each week gets its own link on its championship, in the list. */}
+            {!input.weekly && (
+            <label className="field">
+              Link do check-in (QR code na TV)
               <input
                 className="input"
-                aria-label="Inscrição (R$)"
-                inputMode="numeric"
-                value={input.priceCents === null ? '' : centsText(input.priceCents)}
-                placeholder="vazio = gratuita"
-                onChange={(e) => typePrice(e.target.value)}
+                inputMode="url"
+                value={input.checkinUrl ?? ''}
+                placeholder={state.settings.checkinUrl ? `vazio = link padrão da loja (${state.settings.checkinUrl})` : 'Ex.: forms.gle/… ou o link de inscrição do torneio'}
+                onChange={(e) => set({ checkinUrl: e.target.value })}
               />
-            </span>
-          </label>
-          <label className="field form-row__grow">
-            Observação na TV
-            <input className="input" value={input.note} placeholder="Ex.: Premiação em booster" onChange={(e) => set({ note: e.target.value })} />
-          </label>
-        </div>
-
-        {/* Players scan it on the TVs while check-in is open. A weekly tournament has none here:
-            each week gets its own link on its championship, in the list. */}
-        {!input.weekly && (
-        <label className="field">
-          Link do check-in (QR code na TV)
-          <input
-            className="input"
-            inputMode="url"
-            value={input.checkinUrl ?? ''}
-            placeholder={state.settings.checkinUrl ? `vazio = link padrão da loja (${state.settings.checkinUrl})` : 'Ex.: forms.gle/… ou o link de inscrição do torneio'}
-            onChange={(e) => set({ checkinUrl: e.target.value })}
-          />
-        </label>
-        )}
-
-        <div className="field">
-          <span className="field__label-row">
-            Repetição
-            <span className="info-tip">
-              <button type="button" className="info-tip__btn" aria-label="Sobre as opções de repetição">
-                i
-              </button>
-              <span className="info-tip__box" role="tooltip">
-                <strong>Uma vez</strong> acontece só na data escolhida.
-                <strong>Toda semana</strong> repete no mesmo dia da semana, toda semana.
-                <strong>Quinzenal</strong> semana sim, semana não: repete a cada 14 dias, a partir da data escolhida.
-                <strong>Mensal</strong> repete no mesmo dia da semana e na mesma posição do mês: se a data for o 1º sábado, será sempre o 1º sábado de cada mês (o 5º vira o último do mês).
-              </span>
-            </span>
-          </span>
-          <div className="cal-form__repeat">
-            <div className="segmented" role="radiogroup" aria-label="Repetição">
-              <button type="button" role="radio" aria-checked={!input.weekly} onClick={() => set({ weekly: false, repeat: undefined })}>
-                Uma vez
-              </button>
-              {/* A repeating tournament is never featured. */}
-              <button type="button" role="radio" aria-checked={input.weekly && !input.repeat} onClick={() => set({ weekly: true, repeat: undefined, featured: false, checkinUrl: '' })}>
-                Toda semana
-              </button>
-              <button type="button" role="radio" aria-checked={input.repeat === 'biweekly'} onClick={() => set({ weekly: true, repeat: 'biweekly', featured: false, checkinUrl: '' })}>
-                Quinzenal
-              </button>
-              <button type="button" role="radio" aria-checked={input.repeat === 'monthly'} onClick={() => set({ weekly: true, repeat: 'monthly', featured: false, checkinUrl: '' })}>
-                Mensal
-              </button>
-            </div>
-            {input.weekly ? (
-              <label className="field cal-form__until">
-                Até (opcional)
-                <input className="input" type="date" value={input.until ?? ''} onChange={(e) => set({ until: e.target.value || null })} />
-              </label>
-            ) : (
-              // A big one-off tournament can stand out on the TVs.
-              <button
-                type="button"
-                className={`feature-toggle${input.featured ? ' feature-toggle--on' : ''}`}
-                aria-pressed={!!input.featured}
-                title="Fica destacado no telão (Hoje e Próximos dias)"
-                onClick={() => set({ featured: !input.featured })}
-              >
-                ★ Torneio em destaque
-              </button>
+            </label>
             )}
-          </div>
-        </div>
+          </FormBlock>
 
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <SummaryCard
+          preset={preset}
+          title={input.name}
+          rows={[
+            { label: 'Quando', value: input.date ? `${dayName(input.date)} às ${input.startTime}` : 'Escolha a data' },
+            { label: 'Repete', value: input.weekly ? repeatLabel(input) : 'Uma vez' },
+            { label: 'Check-in', value: input.checkinMinutes > 0 ? `abre ${input.checkinMinutes} min antes` : 'abre na hora' },
+            { label: 'Inscrição', value: priceLabel(input.priceCents) }
+          ]}
+        />
+        <button type="submit" hidden />
+      </form>
 
       {confirmDelete && editing.kind === 'edit' && (
         <ConfirmDialog

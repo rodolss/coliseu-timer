@@ -32,6 +32,25 @@ export type PanelDialog =
 
 const NONE: Championship[] = []
 
+const LONG_DATE = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+const formatLongDate = (ms: number): string => {
+  const text = LONG_DATE.format(ms)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** One line under the page title: what is going on right now. */
+function summary(state: AppState): string {
+  const total = state.championships.length
+  const running = state.championships.filter((c) => c.timer.status === 'running').length
+  const tvs = state.tvs.length
+  const parts = [
+    total === 0 ? 'Nenhum campeonato' : `${total} ${total === 1 ? 'campeonato' : 'campeonatos'}`,
+    running > 0 ? `${running} em andamento` : null,
+    `${tvs} ${tvs === 1 ? 'tela' : 'telas'}`
+  ]
+  return parts.filter(Boolean).join(' · ')
+}
+
 export function PanelView() {
   const state = useAppState()
   const now = useNow()
@@ -63,40 +82,56 @@ export function PanelView() {
   const patchNotes = update && state.settings.lastSeenVersion !== update.current ? notesFor(update.current) : null
 
   return (
-    <main className="panel">
-      <header className="panel__header">
-        <div className="brand">
-          <img className="brand__logo" src={brandLogo(state.settings)} alt={brandName(state.settings)} />
+    <div className="panel">
+      <aside className="rail" aria-label="Menu principal">
+        <div className="rail__brand">
+          <img className="rail__logo" src={brandLogo(state.settings)} alt={brandName(state.settings)} />
           <div>
-            <p className="kicker">Painel de campeonato</p>
-            <h1 className="brand__title">{brandName(state.settings)} Timer</h1>
+            <strong className="rail__name">{brandName(state.settings)}</strong>
+            <span className="rail__product">Timer</span>
           </div>
         </div>
-        <time className="panel__clock">{formatClock(now)}</time>
-        <nav className="panel__tools">
-          <button type="button" className="btn btn--ghost btn--nav" onClick={() => setDialog({ kind: 'calendar' })}>
+        <nav className="rail__nav">
+          <button type="button" className="rail__item rail__item--current" aria-current="page">
+            <MonitorIcon />
+            Painel
+          </button>
+          <button type="button" className="rail__item" onClick={() => setDialog({ kind: 'calendar' })}>
             <CalendarIcon />
             Calendário
           </button>
-          <button type="button" className="btn btn--ghost btn--nav" onClick={() => setDialog({ kind: 'presets' })}>
+          <button type="button" className="rail__item" onClick={() => setDialog({ kind: 'presets' })}>
             <StackIcon />
-            Presets
+            Modelos
           </button>
-          <button type="button" className="btn btn--ghost btn--nav" onClick={() => setDialog({ kind: 'settings' })}>
+          <button type="button" className="rail__item" onClick={() => setDialog({ kind: 'settings' })}>
             <GearIcon />
             Configurações
           </button>
-          <span className="panel__tools-divider" aria-hidden="true" />
-          <button
-            type="button"
-            className={`btn pause-all${resumeMode ? ' pause-all--resume' : ''}`}
-            disabled={!resumeMode && !anyRunning}
-            onClick={() => dispatch({ type: resumeMode ? 'all/resume' : 'all/pause' })}
-          >
-            {resumeMode ? <PlayIcon /> : <PauseIcon />}
-            {resumeMode ? 'RETOMAR TUDO' : 'PAUSAR TUDO'}
-          </button>
         </nav>
+        <div className="rail__foot">
+          <time className="rail__clock">{formatClock(now)}</time>
+          <span className="rail__date">{formatLongDate(now)}</span>
+        </div>
+      </aside>
+
+      <main className="stage">
+      <header className="page-head">
+        <div>
+          <h1 className="page-head__title">Painel</h1>
+          <p className="page-head__summary">
+            {summary(state)}
+          </p>
+        </div>
+        <button
+          type="button"
+          className={`btn pause-all${resumeMode ? ' pause-all--resume' : ''}`}
+          disabled={!resumeMode && !anyRunning}
+          onClick={() => dispatch({ type: resumeMode ? 'all/resume' : 'all/pause' })}
+        >
+          {resumeMode ? <PlayIcon /> : <PauseIcon />}
+          {resumeMode ? 'RETOMAR TUDO' : 'PAUSAR TUDO'}
+        </button>
       </header>
 
       {/* A new version was downloaded: it installs when the program closes, or now if asked. */}
@@ -150,7 +185,8 @@ export function PanelView() {
           onClose={() => dispatch({ type: 'settings/update', patch: { lastSeenVersion: patchNotes.version } })}
         />
       )}
-    </main>
+      </main>
+    </div>
   )
 }
 

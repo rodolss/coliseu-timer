@@ -22,6 +22,8 @@
   --surface: #111;
   --surface-2: #181818;
   --hairline: rgba(255, 255, 255, 0.08);
+  /* Panel headings (the TVs keep --font-title): a clean DIN-like face that ships with Windows. */
+  --font-display: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif;
   --font-num: Bahnschrift, 'Arial Narrow', sans-serif;
   --font-title: 'Arial Narrow', 'Bahnschrift Condensed', Bahnschrift, sans-serif;
   --font-text: 'Segoe UI', Arial, sans-serif;

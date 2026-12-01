@@ -25,19 +25,19 @@ test('editing a preset saves an update', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Editar ONE PIECE' }))
   fireEvent.change(screen.getByLabelText('Minutos'), { target: { value: '40' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar preset' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo' }))
   const magicId = state.presets[2]!.id
   expect(dispatch).toHaveBeenCalledWith(
     expect.objectContaining({ type: 'preset/update', id: magicId, patch: expect.objectContaining({ durationMs: 2400000 }) })
   )
-  expect(screen.getByRole('button', { name: '+ Novo preset' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '+ Novo modelo' })).toBeInTheDocument()
 })
 
 test('a new preset is created', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: '+ Novo preset' }))
+  fireEvent.click(screen.getByRole('button', { name: '+ Novo modelo' }))
   fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'LORCANA' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar preset' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo' }))
   expect(dispatch).toHaveBeenCalledWith(
     expect.objectContaining({ type: 'preset/create', input: expect.objectContaining({ name: 'LORCANA' }) })
   )
@@ -45,22 +45,22 @@ test('a new preset is created', () => {
 
 test('a preset without a name is refused', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: '+ Novo preset' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar preset' }))
-  expect(screen.getByText('Dê um nome ao preset.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '+ Novo modelo' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo' }))
+  expect(screen.getByText('Dê um nome ao modelo.')).toBeInTheDocument()
   expect(dispatch).not.toHaveBeenCalled()
 })
 
 test('removing a preset asks first', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Remover MAGIC' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Remover preset' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remover modelo' }))
   expect(dispatch).toHaveBeenCalledWith({ type: 'preset/remove', id: state.presets[0]!.id })
 })
 
 test('a preset sets the messages and how many times the alarm plays', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: '+ Novo preset' }))
+  fireEvent.click(screen.getByRole('button', { name: '+ Novo modelo' }))
   fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'DIGIMON' } })
   expect(screen.getByLabelText('Mensagem ao fim do tempo extra')).toHaveValue('REPORTEM OS RESULTADOS')
   expect(screen.getByLabelText('Toques ao fim do tempo')).toHaveValue(1)
@@ -68,7 +68,7 @@ test('a preset sets the messages and how many times the alarm plays', () => {
   fireEvent.change(screen.getByLabelText('Toques ao fim do tempo'), { target: { value: '3' } })
   fireEvent.change(screen.getByLabelText('Toques ao fim do tempo extra'), { target: { value: '5' } })
   fireEvent.change(screen.getByLabelText('Mensagem ao fim do tempo extra'), { target: { value: 'Entreguem as súmulas' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar preset' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo' }))
   expect(dispatch).toHaveBeenCalledWith(
     expect.objectContaining({
       type: 'preset/create',
@@ -79,7 +79,7 @@ test('a preset sets the messages and how many times the alarm plays', () => {
 
 test('without overtime the preset edits the message shown when time is up, and has no end-of-overtime settings', () => {
   render(<PresetsDialog state={state} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: '+ Novo preset' }))
+  fireEvent.click(screen.getByRole('button', { name: '+ Novo modelo' }))
   fireEvent.click(screen.getByLabelText('Limitar tempo extra'))
   expect(screen.getByLabelText('Mensagem ao zerar o tempo')).toHaveValue('REPORTEM OS RESULTADOS')
   expect(screen.queryByLabelText('Mensagem ao fim do tempo')).not.toBeInTheDocument()

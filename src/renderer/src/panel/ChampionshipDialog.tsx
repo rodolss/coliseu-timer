@@ -16,6 +16,7 @@ import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { FormatPicker } from './FormatPicker'
 import { TimerConfigFields } from './TimerConfigFields'
+import { FormBlock, GameTiles, minutesLabel, SummaryCard } from './TournamentParts'
 
 export type ChampionshipDialogMode = { kind: 'create' } | { kind: 'edit'; championship: Championship }
 
@@ -74,10 +75,18 @@ function toPresetInput(input: ChampionshipInput): PresetInput {
   return preset
 }
 
+/** "50 min por rodada · tempo extra até 10 min · 4 rodadas": the timings in one line. */
+function timingLine(input: ChampionshipInput): string {
+  const extra = input.overtimeEnabled ? `tempo extra até ${minutesLabel(input.overtimeDurationMs)}` : 'sem limite de tempo extra'
+  return `${minutesLabel(input.durationMs)} por rodada · ${extra} · ${input.totalRounds} ${input.totalRounds === 1 ? 'rodada' : 'rodadas'}`
+}
+
 export function ChampionshipDialog({ mode, state, onClose }: Props) {
   const [input, setInput] = useState<ChampionshipInput>(() => initialInput(mode, state))
   const [saveAsPreset, setSaveAsPreset] = useState(false)
   const [error, setError] = useState('')
+  // The timings are summarised and only open when the operator asks (or something is wrong with them).
+  const [adjusting, setAdjusting] = useState(false)
   const creating = mode.kind === 'create'
   const set = (patch: Partial<ChampionshipInput>) => setInput((current) => ({ ...current, ...patch }))
 
@@ -98,6 +107,7 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
   const submit = () => {
     if (input.durationMs <= 0) {
       setError('Defina uma duração maior que zero.')
+      setAdjusting(true)
       return
     }
     const presetName = state.presets.find((p) => p.id === input.presetId)?.name
@@ -119,11 +129,12 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
       kicker={creating ? 'Campeonato' : 'Editar'}
       onClose={onClose}
       wide
+      className="dialog--form"
       actions={
         <>
           <label className="check dialog__actions-left">
             <input type="checkbox" checked={saveAsPreset} onChange={(e) => setSaveAsPreset(e.target.checked)} />
-            Salvar também como novo preset
+            Salvar também como novo modelo
           </label>
           <button type="button" className="btn" onClick={onClose}>
             Cancelar
@@ -135,55 +146,70 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
       }
     >
       <form
-        className="form"
+        className="tform"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
-        <div className="form-row">
-          {creating && (
-            <label className="field">
-              Preset
-              <select className="select" value={input.presetId ?? ''} onChange={(e) => choosePreset(e.target.value)}>
-                {state.presets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-                <option value="">Sem preset (do zero)</option>
-              </select>
-            </label>
+        <div className="tform__main">
+          <FormBlock step={1} title={creating ? 'Jogo e formato' : 'Formato'}>
+            {creating && <GameTiles presets={state.presets} value={input.presetId} onPick={choosePreset} blank />}
+            <FormatPicker state={state} game={game} value={input.name} onChange={chooseFormat} />
+          </FormBlock>
+
+          <FormBlock
+            step={2}
+            title="Tempo"
+            action={
+              <button type="button" className="btn btn--sm btn--ghost" aria-expanded={adjusting} onClick={() => setAdjusting((open) => !open)}>
+                {adjusting ? 'Recolher' : 'Ajustar tempos'}
+              </button>
+            }
+          >
+            <p className="tform__timing">{timingLine(input)}</p>
+            {adjusting && (
+              <div className="tform__adjust">
+                <label className="field form-row__narrow">
+                  Rodada atual
+                  <input
+                    className="input"
+                    type="number"
+                    min={1}
+                    value={input.round}
+                    onChange={(e) => set({ round: Math.max(1, Math.floor(Number(e.target.value)) || 1) })}
+                  />
+                </label>
+                <TimerConfigFields
+                  value={input}
+                  onChange={(config: TimerConfig) => {
+                    setError('')
+                    set(config)
+                  }}
+                  previewDeviceId={state.settings.panelAudioDeviceId}
+                  gameSettings={false}
+                />
+              </div>
+            )}
+            <p className="field-hint">Cor, logo, mensagens da TV e alarme vêm do modelo do jogo. Para mudá-los, use Modelos.</p>
+          </FormBlock>
+
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
           )}
-          <FormatPicker state={state} game={game} value={input.name} onChange={chooseFormat} />
-          <label className="field form-row__narrow">
-            Rodada atual
-            <input
-              className="input"
-              type="number"
-              min={1}
-              value={input.round}
-              onChange={(e) => set({ round: Math.max(1, Math.floor(Number(e.target.value)) || 1) })}
-            />
-          </label>
         </div>
-        <TimerConfigFields
-          value={input}
-          onChange={(config: TimerConfig) => {
-            setError('')
-            set(config)
-          }}
-          previewDeviceId={state.settings.panelAudioDeviceId}
-          gameSettings={false}
+        <SummaryCard
+          preset={state.presets.find((p) => p.id === input.presetId)}
+          title={input.name}
+          rows={[
+            { label: 'Rodada', value: minutesLabel(input.durationMs) },
+            { label: 'Tempo extra', value: input.overtimeEnabled ? `até ${minutesLabel(input.overtimeDurationMs)}` : 'sem limite' },
+            { label: 'Rodadas', value: String(input.totalRounds) },
+            ...(input.round > 1 ? [{ label: 'Começa na rodada', value: String(input.round) }] : [])
+          ]}
         />
-        <p className="field-hint">
-          Cor, logo, mensagens da TV e alarme vêm do preset do jogo. Para mudá-los, use Presets.
-        </p>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
         <button type="submit" hidden />
       </form>
     </Dialog>
