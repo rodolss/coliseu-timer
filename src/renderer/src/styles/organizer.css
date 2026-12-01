@@ -1645,3 +1645,20 @@ button.chip-btn:hover {
 .live__side .tv-card:has(.tv-card__summary):hover {
   border-color: rgba(255, 255, 255, 0.14);
 }
+
+/* Opening or closing a TV: the card itself follows the height that animates, like a drawer, so
+   the box grows and shrinks with its border (and nothing below ever runs over it). */
+.live__side .tv-slot-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.live__side .tv-slot-wrap > .tv-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.live__side .tv-card {
+  align-content: start;
+}
