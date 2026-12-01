@@ -16,8 +16,9 @@
   align-items: center;
   gap: 1rem;
   padding: 0.7rem 1.1rem;
-  border-bottom: 1px solid #1f1f1f;
-  background: rgba(5, 5, 5, 0.65);
+  border-bottom: 1px solid var(--hairline);
+  background: rgba(8, 8, 8, 0.72);
+  backdrop-filter: blur(12px);
 }
 
 .brand {
@@ -49,17 +50,52 @@
 .panel__tools {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
+}
+
+.panel__tools-divider {
+  width: 1px;
+  height: 1.6rem;
+  margin: 0 0.6rem;
+  background: var(--hairline);
+}
+
+/* Quiet navigation buttons in the header: they only show a box on hover. */
+.btn--nav {
+  color: #d0d0d0;
+}
+
+.btn--nav svg {
+  opacity: 0.8;
+}
+
+/* A heading above each part of the panel (TVs, championships): the same shape on both. */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+
+.section-head__title {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .pause-all {
-  min-height: 2.7rem;
+  min-height: 2.6rem;
   padding: 0.5rem 1.1rem;
-  border-color: var(--red);
+  border-color: transparent;
   background: var(--red);
   color: #fff;
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 16px rgba(225, 6, 19, 0.3);
 }
 
 .pause-all:hover:not(:disabled) {
@@ -347,8 +383,10 @@
 
 .champ-list__title {
   margin: 0;
-  font-family: var(--font-title);
-  font-size: 1.1rem;
+  font-family: var(--font-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .champ-list__items {
@@ -474,9 +512,10 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px) saturate(0.8);
   cursor: default;
+  animation: fade-in var(--dur) ease;
 }
 
 .dialog {
@@ -486,12 +525,44 @@
   width: min(100%, 31rem);
   max-height: calc(100vh - 2rem);
   overflow: hidden;
-  padding: 1.4rem 1.6rem;
-  border: 1px solid #3b3b3b;
-  border-top: 4px solid var(--red);
-  border-radius: 1rem;
-  background: #111;
-  box-shadow: 0 24px 70px #000;
+  padding: 1.25rem 1.5rem 1.1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #161616, var(--surface) 7rem);
+  box-shadow: var(--shadow-pop), 0 -1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.dialog__head .kicker {
+  margin-bottom: 0.2rem;
+}
+
+.dialog__close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.2rem -0.4rem 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--steel);
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.dialog__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
 }
 
 .dialog--wide {
@@ -499,9 +570,11 @@
 }
 
 .dialog__title {
-  margin: 0 0 0.4rem;
-  font-family: var(--font-title);
-  font-size: 1.35rem;
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .dialog__body {
@@ -767,10 +840,10 @@
 
 .settings-section__head h3 {
   margin: 0 auto 0 0;
-  font-family: var(--font-title);
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .settings-tv {
@@ -1160,7 +1233,7 @@
 }
 
 .dialog {
-  animation: dialog-in 260ms cubic-bezier(0.22, 0.9, 0.24, 1);
+  animation: dialog-in 280ms var(--ease);
 }
 
 @keyframes fade-in {
@@ -2151,4 +2224,129 @@
   color: var(--steel);
   font-size: 0.84rem;
   line-height: 1.45;
+}
+
+/* ---------- Settings: a side menu and one section at a time ---------- */
+
+.dialog--settings {
+  width: min(100%, 62rem);
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 1.4rem;
+  min-height: 27rem;
+}
+
+.settings-nav {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding-right: 1.2rem;
+  border-right: 1px solid var(--hairline);
+}
+
+.settings-nav__item {
+  display: grid;
+  gap: 0.05rem;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--steel);
+  text-align: left;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.settings-nav__item strong {
+  color: #d6d6d6;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.settings-nav__item span {
+  font-size: 0.72rem;
+}
+
+.settings-nav__item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.settings-nav__item[aria-selected='true'] {
+  border-left-color: var(--red);
+  background: rgba(225, 6, 19, 0.1);
+}
+
+.settings-nav__item[aria-selected='true'] strong {
+  color: #fff;
+}
+
+.settings-pane {
+  min-width: 0;
+}
+
+.settings-pane > .settings-section {
+  animation: pane-in var(--dur) var(--ease);
+}
+
+.settings-section[hidden] {
+  display: none;
+}
+
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.settings-advanced {
+  margin-top: 0.3rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.settings-advanced summary {
+  margin-bottom: 0.6rem;
+  color: var(--steel);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-advanced summary:hover {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-nav {
+    grid-auto-flow: column;
+    padding: 0 0 0.6rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+    overflow-x: auto;
+  }
+}
+
+/* ---------- Entrance: cards fade up when they appear (opacity and a small lift only) ---------- */
+
+.champ-card,
+.tv-card {
+  animation: card-in 380ms var(--ease) both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }

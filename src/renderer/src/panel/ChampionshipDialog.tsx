@@ -116,7 +116,7 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
   return (
     <Dialog
       title={creating ? 'Novo campeonato' : `Editar ${mode.championship.name}`}
-      kicker={creating ? 'Nova arena' : 'Campeonato'}
+      kicker={creating ? 'Campeonato' : 'Editar'}
       onClose={onClose}
       wide
       actions={

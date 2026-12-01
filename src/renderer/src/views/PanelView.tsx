@@ -74,22 +74,19 @@ export function PanelView() {
         </div>
         <time className="panel__clock">{formatClock(now)}</time>
         <nav className="panel__tools">
-          <button type="button" className="btn" onClick={() => api().identifyDisplays()}>
-            <MonitorIcon />
-            Identificar telas
-          </button>
-          <button type="button" className="btn" onClick={() => setDialog({ kind: 'calendar' })}>
+          <button type="button" className="btn btn--ghost btn--nav" onClick={() => setDialog({ kind: 'calendar' })}>
             <CalendarIcon />
             Calendário
           </button>
-          <button type="button" className="btn" onClick={() => setDialog({ kind: 'presets' })}>
+          <button type="button" className="btn btn--ghost btn--nav" onClick={() => setDialog({ kind: 'presets' })}>
             <StackIcon />
             Presets
           </button>
-          <button type="button" className="btn" onClick={() => setDialog({ kind: 'settings' })}>
+          <button type="button" className="btn btn--ghost btn--nav" onClick={() => setDialog({ kind: 'settings' })}>
             <GearIcon />
             Configurações
           </button>
+          <span className="panel__tools-divider" aria-hidden="true" />
           <button
             type="button"
             className={`btn pause-all${resumeMode ? ' pause-all--resume' : ''}`}
@@ -120,6 +117,16 @@ export function PanelView() {
 
       <div className="panel__body">
         <section className="panel__tvs" aria-label="TVs">
+          <header className="section-head">
+            <div>
+              <p className="kicker">Telas</p>
+              <h2 className="section-head__title">TVs conectadas</h2>
+            </div>
+            <button type="button" className="btn btn--sm" onClick={() => api().identifyDisplays()} title="Mostra um número em cada tela, para saber qual é qual">
+              <MonitorIcon />
+              Identificar telas
+            </button>
+          </header>
           <TvBoard
             state={state}
             now={now}

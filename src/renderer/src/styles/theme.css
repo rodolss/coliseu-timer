@@ -11,6 +11,17 @@
   --steel: #9c9c9c;
   --ot: #ff9800;
   --ot-soft: #ffb74d;
+  /* Design tokens: one scale for radius, depth and motion, so every control moves and looks the same. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.7rem;
+  --radius-lg: 1rem;
+  --shadow-pop: 0 18px 50px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --ease: cubic-bezier(0.22, 0.9, 0.24, 1);
+  --dur-fast: 140ms;
+  --dur: 240ms;
+  --surface: #111;
+  --surface-2: #181818;
+  --hairline: rgba(255, 255, 255, 0.08);
   --font-num: Bahnschrift, 'Arial Narrow', sans-serif;
   --font-title: 'Arial Narrow', 'Bahnschrift Condensed', Bahnschrift, sans-serif;
   --font-text: 'Segoe UI', Arial, sans-serif;
@@ -54,6 +65,31 @@ button {
   outline-offset: 2px;
 }
 
+/* Thin dark scroll bars (the browser's grey ones look out of place on the dark panel). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #3a3a3a content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #565656 content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .placeholder {
   display: grid;
   place-items: center;
@@ -73,33 +109,42 @@ button {
   justify-content: center;
   gap: 0.4rem;
   min-height: 2.4rem;
-  padding: 0.45rem 0.8rem;
-  border: 1px solid #363636;
-  border-radius: 0.6rem;
-  background: #242424;
-  color: #ddd;
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: #232323;
+  color: #e6e6e6;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   transition:
-    background 0.12s,
-    border-color 0.12s;
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease),
+    filter var(--dur-fast) ease;
 }
 
 .btn:hover:not(:disabled) {
-  background: #303030;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: #2e2e2e;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
 }
 
 .btn:disabled {
-  opacity: 0.45;
-  cursor: default;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .btn--primary {
-  border-color: var(--c, var(--red));
+  border-color: transparent;
   background: var(--c, var(--red));
   color: #fff;
+  font-weight: 700;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 4px 14px color-mix(in srgb, var(--c, var(--red)) 32%, transparent);
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -145,8 +190,8 @@ button {
   display: grid;
   gap: 0.35rem;
   font-size: 0.78rem;
-  font-weight: 700;
-  color: #cfcfcf;
+  font-weight: 600;
+  color: #bdbdbd;
 }
 
 .input,
@@ -155,25 +200,36 @@ button {
   min-width: 0;
   height: 2.6rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #3b3b3b;
-  border-radius: 0.6rem;
-  background: #1c1c1c;
+  border: 1px solid #353535;
+  border-radius: var(--radius-sm);
+  background: #181818;
   color: #fff;
   font-size: 0.9rem;
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+
+.input:hover:not(:focus),
+.select:hover:not(:focus) {
+  border-color: #4a4a4a;
 }
 
 .input:focus,
 .select:focus {
   border-color: var(--red-soft);
+  background: #1c1c1c;
+  box-shadow: 0 0 0 3px rgba(255, 77, 88, 0.2);
   outline: none;
 }
 
 .kicker {
   margin: 0;
-  color: var(--red);
+  color: var(--red-soft);
   font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.18em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
