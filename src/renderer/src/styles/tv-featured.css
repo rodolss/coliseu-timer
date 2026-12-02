@@ -371,3 +371,9 @@
     letter-spacing: 0.22em;
   }
 }
+
+/* The gold is painted only inside the title's box: room above for accented capitals (PRÉ-RELEASE). */
+.fs__title {
+  margin-top: -0.22em;
+  padding-top: 0.22em;
+}
