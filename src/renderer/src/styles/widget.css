@@ -12,7 +12,7 @@ html.widget-root #root {
   gap: 6px;
   width: 100%;
   height: 100%;
-  padding: 8px;
+  padding: 16px;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -24,12 +24,14 @@ html.widget-root #root {
   align-items: center;
   gap: 10px;
   height: 56px;
-  padding: 0 14px 0 10px;
+  padding: 0 20px 0 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-left: 4px solid var(--c);
-  border-radius: 12px;
+  border-radius: 28px;
   background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, #16161a), #0e0e11 70%);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  /* The game's colour as a soft inner edge that follows the rounded corner. */
+  box-shadow:
+    inset 4px 0 0 var(--c),
+    0 4px 12px rgba(0, 0, 0, 0.5);
   color: #f5f3ef;
 }
 
@@ -39,7 +41,8 @@ html.widget-root #root {
   place-items: center;
   width: 64px;
   height: 36px;
-  border-radius: 8px;
+  margin-left: 6px;
+  border-radius: 18px;
   background: rgba(0, 0, 0, 0.45);
 }
 
@@ -91,6 +94,8 @@ html.widget-root #root {
 
 @keyframes widget-pulse {
   to {
-    box-shadow: 0 0 18px rgba(225, 6, 19, 0.7);
+    box-shadow:
+      inset 4px 0 0 var(--c),
+      0 0 14px rgba(225, 6, 19, 0.7);
   }
 }

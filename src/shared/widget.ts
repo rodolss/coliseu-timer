@@ -15,5 +15,7 @@ export function widgetChampionships(state: AppState): Championship[] {
 /** Pixel size of the widget for this many rows. */
 export function widgetSize(rows: number): { width: number; height: number } {
   const n = Math.max(1, Math.min(rows, WIDGET_MAX_ROWS))
-  return { width: 300, height: 16 + n * 56 + (n - 1) * 6 }
+  // Rows of 56 px with a 6 px gap, inside 16 px of margin all round: the shadow and the rounded
+  // corners need that room, or the window's edge would cut them straight.
+  return { width: 332, height: 32 + n * 56 + (n - 1) * 6 }
 }
