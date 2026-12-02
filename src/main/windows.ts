@@ -100,11 +100,9 @@ export function createWindowManager(store: Store): WindowManager {
     if (quitting) return
     const state = store.getState()
     const rows = state.settings.showWidget ? widgetChampionships(state).length : 0
-    if (rows === 0 || panelInFront()) {
-      widget?.hide()
-      return
-    }
-    const { width, height } = widgetSize(rows)
+    const wanted = rows > 0 && !panelInFront()
+    if (!wanted && (!widget || widget.isDestroyed())) return
+    const { width, height } = widgetSize(Math.max(1, rows))
     const work = screen.getPrimaryDisplay().workArea
     const bounds = { width, height, x: work.x + work.width - width - 12, y: work.y + work.height - height - 12 }
     if (!widget || widget.isDestroyed()) {
@@ -123,13 +121,22 @@ export function createWindowManager(store: Store): WindowManager {
       })
       widget.setAlwaysOnTop(true, 'screen-saver')
       load(widget, { view: 'widget' })
-      widget.once('ready-to-show', updateWidget)
+      widget.once('ready-to-show', () => {
+        widget?.showInactive()
+        updateWidget()
+      })
       widget.on('closed', () => {
         widget = null
       })
+      return
     }
     widget.setBounds(bounds)
-    if (!widget.isVisible() && !widget.webContents.isLoading()) widget.showInactive()
+    // Never hidden and shown again: a transparent window that was hidden stops receiving the
+    // mouse on Windows (the click on it would do nothing the second time). It stays open, and is
+    // either seen and clickable, or invisible and click-through.
+    widget.setOpacity(wanted ? 1 : 0)
+    widget.setIgnoreMouseEvents(!wanted)
+    if (wanted && !widget.isVisible() && !widget.webContents.isLoading()) widget.showInactive()
   }
 
   function createTray(): void {
@@ -160,7 +167,13 @@ export function createWindowManager(store: Store): WindowManager {
     if (!panel) return
     if (!panel.isVisible()) panel.show()
     if (panel.isMinimized()) panel.restore()
+    // Windows only gives the front to a window the user just acted on: a click on the (non-activating)
+    // widget is not that, so the panel would open behind. Passing through "always on top" brings it
+    // to the front for real.
+    panel.setAlwaysOnTop(true)
+    panel.moveTop()
     panel.focus()
+    panel.setAlwaysOnTop(false)
   }
 
   function createTvWindow(tvId: string, framed: boolean): TvWindow {
