@@ -215,7 +215,8 @@ function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
     audioDeviceId: strOr(raw.audioDeviceId, ''),
     slideshow: boolOr(raw.slideshow, false),
     showToday: boolOr(raw.showToday, true),
-    showUpcoming: boolOr(raw.showUpcoming, true)
+    showUpcoming: boolOr(raw.showUpcoming, true),
+    showFeatured: boolOr(raw.showFeatured, true)
   }
 }
 

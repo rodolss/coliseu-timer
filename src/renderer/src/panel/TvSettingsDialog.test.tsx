@@ -133,3 +133,9 @@ test("the TV's calendar screens can be turned off one by one", () => {
   fireEvent.click(screen.getByRole('switch', { name: 'Tela de hoje' }))
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId(), patch: { showToday: false } })
 })
+
+test('the featured tournament screen can be turned off on a TV', () => {
+  render(<TvSettingsDialog tvId={tvId()} state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByRole('switch', { name: 'Tela de torneio em destaque' }))
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId(), patch: { showFeatured: false } })
+})

@@ -223,7 +223,8 @@ describe('tvs', () => {
       rotation: 0,
       slideshow: false,
       showToday: true,
-      showUpcoming: true
+      showUpcoming: true,
+      showFeatured: true
     })
   })
 

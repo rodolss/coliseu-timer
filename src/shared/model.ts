@@ -131,6 +131,8 @@ export interface Tv {
   showToday: boolean
   /** On a TV without timers (and in its slideshow): the tournaments of the next days. */
   showUpcoming: boolean
+  /** In the slideshow: a screen of its own for each featured tournament coming up (big, animated). */
+  showFeatured: boolean
 }
 
 export interface Settings {

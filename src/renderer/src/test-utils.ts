@@ -53,6 +53,7 @@ export function makeTv(partial: Partial<Tv> = {}): Tv {
     slideshow: false,
     showToday: true,
     showUpcoming: true,
+    showFeatured: true,
     ...partial
   }
 }

@@ -357,7 +357,7 @@ describe('featured tournaments on the board', () => {
   test('a featured tournament today stands out', () => {
     const state = { ...s, schedule: [{ ...base, id: 'big', name: 'Regional', date: '2026-11-28', startTime: '19:00', featured: true }, { ...base, id: 'n', name: 'Draft', date: '2026-11-28', startTime: '20:00' }] }
     const t = new Date(2026, 10, 28, 16, 0).getTime()
-    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 30_000)} state={state} />)
+    render(<TvScreen tv={makeTv({ slots: [null], showFeatured: false })} championships={[]} now={t - (t % 30_000)} state={state} />)
     const [big, normal] = screen.getAllByTestId('board-row')
     expect(big).toHaveAttribute('data-featured', 'true')
     expect(big.querySelector('.board__featured')).toHaveTextContent(/^★$/) // just the star, no word
@@ -374,7 +374,7 @@ describe('featured tournaments on the board', () => {
       ]
     }
     const t = new Date(2026, 10, 28, 16, 0).getTime()
-    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 50_000)} state={state} />)
+    render(<TvScreen tv={makeTv({ slots: [null], showFeatured: false })} championships={[]} now={t - (t % 50_000)} state={state} />)
     const names = screen.getAllByTestId('board-row').map((r) => r.querySelector('strong')!.textContent)
     expect(names).toEqual(['Regional']) // 22 days ahead: only the featured one
   })
@@ -573,4 +573,43 @@ test('the TV names each game the way players say it: One Piece, not "One Piece C
     expect(container.querySelector('.tv-slot__game')).toHaveTextContent(new RegExp(`^${popular}$`))
     unmount()
   }
+})
+
+describe('featured tournament screen', () => {
+  const s0 = makeState()
+  const pokemon = s0.presets.find((p) => p.name === 'POKEMON')!
+  const featured = { id: 'cup', presetId: pokemon.id, name: 'Copa Coliseu', date: '2026-12-04', startTime: '14:00', checkinMinutes: 30, note: 'Booster Box para o campeão', priceCents: 6000, weekly: false, until: null, featured: true, checkinUrl: 'https://forms.gle/copa' }
+  // Only the featured screen and the logo screen (20 s + 15 s).
+  const onlyFeatured = makeTv({ slots: [null], showToday: false, showUpcoming: false })
+  const t = new Date(2026, 11, 2, 11, 0).getTime()
+  const at = t - (t % 35_000)
+
+  test('a featured tournament gets a screen of its own: name, game, countdown, fee, prizes and a QR code', () => {
+    render(<TvScreen tv={onlyFeatured} championships={[]} now={at} state={{ ...s0, schedule: [featured] }} />)
+    const slide = screen.getByTestId('tv-featured')
+    expect(within(slide).getByRole('heading', { name: 'Copa Coliseu' })).toBeInTheDocument()
+    expect(slide).toHaveTextContent('Pokémon')
+    expect(slide).toHaveTextContent('Torneio em destaque')
+    expect(slide).toHaveTextContent('R$ 60,00')
+    expect(slide).toHaveTextContent('Booster Box para o campeão')
+    expect(slide).toHaveTextContent('Sexta-feira, 04 de dezembro · 14:00')
+    expect(within(slide).getByTestId('tv-featured-countdown')).toHaveTextContent('02dias')
+    expect(within(slide).getByRole('img', { name: 'QR code do check-in: https://forms.gle/copa' })).toBeInTheDocument()
+  })
+
+  test('the logo screen follows it in the cycle', () => {
+    render(<TvScreen tv={onlyFeatured} championships={[]} now={at + 25_000} state={{ ...s0, schedule: [featured] }} />)
+    expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
+  })
+
+  test('turned off on the TV: no featured screen', () => {
+    const off = makeTv({ slots: [null], showToday: false, showUpcoming: false, showFeatured: false })
+    render(<TvScreen tv={off} championships={[]} now={at} state={{ ...s0, schedule: [featured] }} />)
+    expect(screen.queryByTestId('tv-featured')).not.toBeInTheDocument()
+  })
+
+  test('a tournament that is not featured gets no screen of its own', () => {
+    render(<TvScreen tv={onlyFeatured} championships={[]} now={at} state={{ ...s0, schedule: [{ ...featured, featured: false }] }} />)
+    expect(screen.queryByTestId('tv-featured')).not.toBeInTheDocument()
+  })
 })

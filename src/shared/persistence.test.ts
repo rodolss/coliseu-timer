@@ -46,7 +46,8 @@ function sampleState(): AppState {
         rotation: 0,
         slideshow: false,
         showToday: true,
-        showUpcoming: true
+        showUpcoming: true,
+        showFeatured: true
       }
     ]
   }
@@ -267,7 +268,7 @@ test("a TV shows today's and the next days' tournaments unless turned off (older
   const base = defaultState(idGen())
   const tvRaw = { id: 'tv1', name: 'TV', display: null, layout: 1, slots: [null], message: '', alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 }
   const id = idGen()
-  expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true })
+  expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true, showFeatured: true })
   expect(parseState({ ...base, tvs: [{ ...tvRaw, showToday: false, showUpcoming: false }] }, 0, id).tvs[0]).toMatchObject({ showToday: false, showUpcoming: false })
 })
 
