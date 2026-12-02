@@ -140,3 +140,27 @@ describe('formats and their times, in the model', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'format/add', game: 'magic', name: 'Cube' })
   })
 })
+
+describe("the model's logo is changed by clicking it", () => {
+  test('a click on the logo offers the game logos; picking one changes it', () => {
+    render(<PresetsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar MAGIC' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar logo do jogo' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Disney Lorcana' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo' }))
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'preset/update', patch: expect.objectContaining({ image: 'logo:lorcana' }) }))
+  })
+
+  test('an image from the computer, or no logo at all', async () => {
+    const fake = installFakeApi(state)
+    fake.api.pickMedia = vi.fn(() => Promise.resolve({ file: 'minha-logo.png', label: 'minha-logo.png' }))
+    render(<PresetsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: '+ Novo modelo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir logo do jogo' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Escolher imagem do computador/ }))
+    expect(await screen.findByRole('button', { name: 'Alterar logo do jogo' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar logo do jogo' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remover logo' }))
+    expect(screen.getByRole('button', { name: 'Incluir logo do jogo' })).toBeInTheDocument()
+  })
+})

@@ -8,10 +8,9 @@ import { AlarmPlayer } from '../audio/AlarmPlayer'
 import { BUILTIN_SOUNDS } from '../audio/synth'
 import { Dialog } from '../components/Dialog'
 import { toast } from '../components/toast'
-import { imageSrc } from '../media'
 import { ColorPicker } from './ColorPicker'
 import { FormatRulesEditor } from './FormatRulesEditor'
-import { MediaPicker } from './MediaPicker'
+import { LogoPicker } from './LogoPicker'
 import '../styles/format-rules.css'
 
 const soundKey = (sound: SoundRef) => (sound.kind === 'builtin' ? `builtin:${sound.id}` : 'file')
@@ -92,7 +91,7 @@ export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | 
       <div className="model-form">
         {/* Who the model is: one band with its logo, name, colour and rounds. */}
         <section className="model-id" style={{ '--c': input.color } as CSSProperties}>
-          <div className="model-id__art">{input.image ? <img src={imageSrc(input.image)} alt="" /> : <span>{input.name.charAt(0) || '?'}</span>}</div>
+          <LogoPicker value={input.image} onChange={(image) => set({ image })} initial={input.name.charAt(0)} color={input.color} />
           <div className="model-id__fields">
             <div className="model-id__row">
               <label className="field model-id__name">
@@ -111,7 +110,6 @@ export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | 
                   onChange={(e) => set({ totalRounds: Math.max(1, Math.min(99, Math.floor(Number(e.target.value)) || 1)) })}
                 />
               </label>
-              <MediaPicker value={input.image} onChange={(image) => set({ image })} />
             </div>
             <ColorPicker value={input.color} onChange={(color) => set({ color })} />
           </div>
