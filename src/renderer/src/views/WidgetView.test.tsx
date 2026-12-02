@@ -29,3 +29,12 @@ test('a paused timer says so in the widget', async () => {
   expect(await screen.findByTestId('widget-paused')).toHaveTextContent('Pausado')
   expect(screen.getAllByTestId('widget-paused')).toHaveLength(1) // only the paused one
 })
+
+test('paused during the extra time it still says paused', async () => {
+  const base = makeChampionship({ name: 'ONE PIECE', durationMs: 30 * 60_000 })
+  const t0 = Date.now() - 31 * 60_000 // 1 min into the extra time
+  const pausedInExtra = { ...base, startedAt: t0, timer: pauseTimer(startTimer(base.timer, t0), Date.now() - 1000) }
+  installFakeApi(makeState({ championships: [pausedInExtra] }))
+  render(<WidgetView />)
+  expect(await screen.findByTestId('widget-paused')).toHaveTextContent('Pausado · extra')
+})

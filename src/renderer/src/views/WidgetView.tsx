@@ -32,17 +32,19 @@ export function WidgetView() {
 
 function Row({ championship: c, now }: { championship: Championship; now: number }) {
   const state = visualState(c.timer, now)
+  // Paused in any phase, extra time included (there the colour says "extra time", not "paused").
+  const paused = c.timer.status === 'paused'
   return (
-    <span className="widget__row" data-state={state} style={{ '--c': c.color } as CSSProperties}>
+    <span className="widget__row" data-state={state} data-paused={paused || undefined} style={{ '--c': c.color } as CSSProperties}>
       <span className="widget__logo">{c.image ? <img src={imageSrc(c.image)} alt="" /> : <span className="color-dot" />}</span>
       <span className="widget__text">
         <span className="widget__name">{c.name}</span>
-        {state === 'paused' && (
+        {paused && (
           <span className="widget__status" data-testid="widget-paused">
             <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">
               <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
             </svg>
-            Pausado
+            {state === 'overtime' ? 'Pausado · extra' : 'Pausado'}
           </span>
         )}
       </span>

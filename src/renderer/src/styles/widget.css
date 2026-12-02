@@ -127,3 +127,12 @@ html.widget-root #root {
 .widget__row[data-state='paused'] {
   border-color: rgba(251, 191, 36, 0.45);
 }
+
+/* Paused in extra time: the time keeps the extra-time colour, a little dimmed. */
+.widget__row[data-paused] .widget__time {
+  opacity: 0.75;
+}
+
+.widget__status {
+  white-space: nowrap;
+}
