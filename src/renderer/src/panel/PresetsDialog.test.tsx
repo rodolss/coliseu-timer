@@ -121,11 +121,11 @@ describe('formats and their times, in the model', () => {
     const field = screen.getByLabelText('Rodada de Commander (min)')
     fireEvent.change(field, { target: { value: '120' } })
     fireEvent.blur(field)
-    expect(dispatch).toHaveBeenCalledWith({ type: 'format/setRule', game: 'magic', name: 'Commander', rule: { minutes: 120, overtimeMinutes: null, endMessage: '' } })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'format/setRule', game: 'magic', name: 'Commander', rule: { minutes: 120, overtimeMinutes: null, endMessage: '', extraTurns: null } })
   })
 
   test('a changed format says so and can go back to the official times', () => {
-    state = { ...state, formatRules: { magic: { Commander: { minutes: 120, overtimeMinutes: null, endMessage: '' } } } }
+    state = { ...state, formatRules: { magic: { Commander: { minutes: 120, overtimeMinutes: null, endMessage: '', extraTurns: null } } } }
     openMagic()
     expect(screen.getByLabelText('Rodada de Commander (min)')).toHaveValue(120)
     fireEvent.click(screen.getByRole('button', { name: 'Voltar ao oficial: Commander' }))
@@ -162,5 +162,21 @@ describe("the model's logo is changed by clicking it", () => {
     fireEvent.click(screen.getByRole('button', { name: 'Alterar logo do jogo' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Remover logo' }))
     expect(screen.getByRole('button', { name: 'Incluir logo do jogo' })).toBeInTheDocument()
+  })
+})
+
+test('each format says how many extra turns players get; changing it updates the TV message', () => {
+  render(<PresetsDialog state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Editar MAGIC' }))
+  expect(screen.getByLabelText('Turnos extras de Modern')).toHaveValue(5)
+  expect(screen.getByLabelText('Turnos extras de Commander')).toHaveValue(null)
+  const field = screen.getByLabelText('Turnos extras de Modern')
+  fireEvent.change(field, { target: { value: '3' } })
+  fireEvent.blur(field)
+  expect(dispatch).toHaveBeenCalledWith({
+    type: 'format/setRule',
+    game: 'magic',
+    name: 'Modern',
+    rule: { minutes: 50, overtimeMinutes: 10, endMessage: 'TEMPO! 3 TURNOS EXTRAS', extraTurns: 3 }
   })
 })

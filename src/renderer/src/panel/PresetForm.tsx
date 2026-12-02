@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { PresetInput } from '@shared/commands'
-import type { FormatRule } from '@shared/format-rules'
+import { turnsInMessage, type FormatRule } from '@shared/format-rules'
 import { gameOf } from '@shared/game-formats'
 import type { AppState, Preset, SoundRef } from '@shared/model'
 import { api, dispatch } from '../api'
@@ -51,7 +51,9 @@ export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | 
   const fallback: FormatRule = {
     minutes: Math.max(1, Math.round(input.durationMs / 60000)),
     overtimeMinutes: input.overtimeEnabled ? Math.round(input.overtimeDurationMs / 60000) : null,
-    endMessage: input.endMessage
+    endMessage: input.endMessage,
+    // A model keeps no count of its own: it is the one its TV message speaks of.
+    extraTurns: turnsInMessage(input.endMessage)
   }
   const setFallback = (rule: FormatRule) =>
     set({

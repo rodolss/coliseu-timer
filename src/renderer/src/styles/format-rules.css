@@ -402,3 +402,9 @@
   border-color: var(--red);
   box-shadow: 0 0 0 1px var(--red);
 }
+
+/* With the extra turns column. */
+.format-rules__head,
+.format-rules__row {
+  grid-template-columns: minmax(8rem, 1fr) 6.5rem 13rem 7rem minmax(10rem, 1.5fr) 7.5rem;
+}

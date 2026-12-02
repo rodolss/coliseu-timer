@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ruleFor, type FormatRule } from '@shared/format-rules'
+import { ruleFor, withTurns, type FormatRule } from '@shared/format-rules'
 import { effectiveRule, formatsFor, gameKey } from '@shared/game-formats'
 import type { GameLogoId } from '@shared/game-logos'
 import type { AppState } from '@shared/model'
@@ -39,6 +39,7 @@ export function FormatRulesEditor({ state, game, fallback, onFallbackChange }: P
         <span>Formato</span>
         <span>Rodada</span>
         <span>Tempo extra</span>
+        <span>Turnos extras</span>
         <span>Mensagem quando o tempo acaba</span>
         <span />
       </div>
@@ -132,16 +133,24 @@ function FormatRow({ name, label, tone, rule, defaultExtra, onSave, action }: Ro
   const [minutes, setMinutes] = useState(String(rule.minutes))
   const [extra, setExtra] = useState(String(rule.overtimeMinutes ?? ''))
   const [message, setMessage] = useState(rule.endMessage)
+  const [turns, setTurns] = useState(rule.extraTurns === null ? '' : String(rule.extraTurns))
   // When the saved values change (saved, or back to the official ones), the fields follow.
   useEffect(() => {
     setMinutes(String(rule.minutes))
     setExtra(String(rule.overtimeMinutes ?? ''))
     setMessage(rule.endMessage)
-  }, [rule.minutes, rule.overtimeMinutes, rule.endMessage])
+    setTurns(rule.extraTurns === null ? '' : String(rule.extraTurns))
+  }, [rule.minutes, rule.overtimeMinutes, rule.endMessage, rule.extraTurns])
 
   const save = (patch: Partial<FormatRule>) => {
     const next: FormatRule = { ...rule, ...patch }
-    if (next.minutes === rule.minutes && next.overtimeMinutes === rule.overtimeMinutes && next.endMessage === rule.endMessage) return
+    if (
+      next.minutes === rule.minutes &&
+      next.overtimeMinutes === rule.overtimeMinutes &&
+      next.endMessage === rule.endMessage &&
+      next.extraTurns === rule.extraTurns
+    )
+      return
     onSave(next)
   }
   const saveMinutes = () => {
@@ -153,6 +162,13 @@ function FormatRow({ name, label, tone, rule, defaultExtra, onSave, action }: Ro
     const n = Math.round(Number(extra))
     if (extra.trim() !== '' && n >= 0 && n <= 120) save({ overtimeMinutes: n })
     else setExtra(String(rule.overtimeMinutes ?? ''))
+  }
+  // The number of extra turns; the TV message that speaks of them follows ("TEMPO! 3 TURNOS EXTRAS").
+  const saveTurns = () => {
+    if (turns.trim() === '') return save({ extraTurns: null })
+    const n = Math.round(Number(turns))
+    if (n >= 0 && n <= 20) save({ extraTurns: n, endMessage: withTurns(rule.endMessage, n) })
+    else setTurns(rule.extraTurns === null ? '' : String(rule.extraTurns))
   }
   const unlimited = rule.overtimeMinutes === null
 
@@ -206,6 +222,22 @@ function FormatRow({ name, label, tone, rule, defaultExtra, onSave, action }: Ro
           sem limite
         </label>
       </span>
+      <label className="format-rules__num">
+        <input
+          className="input"
+          type="number"
+          min={0}
+          max={20}
+          aria-label={`Turnos extras de ${name}`}
+          placeholder="—"
+          title="Quantos turnos os jogadores ainda jogam depois que o tempo acaba (vazio = nenhum)"
+          value={turns}
+          onChange={(e) => setTurns(e.target.value)}
+          onBlur={saveTurns}
+          onKeyDown={(e) => e.key === 'Enter' && saveTurns()}
+        />
+        <span>turnos</span>
+      </label>
       <input
         className="input format-rules__message"
         aria-label={`Mensagem de ${name}`}

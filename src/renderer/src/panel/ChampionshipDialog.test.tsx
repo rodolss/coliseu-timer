@@ -229,7 +229,7 @@ describe('the format sets the round time and overtime', () => {
 })
 
 test("the format brings the store's own times when it changed them", () => {
-  const changed = { ...state, formatRules: { magic: { Commander: { minutes: 120, overtimeMinutes: null, endMessage: '' } } } }
+  const changed = { ...state, formatRules: { magic: { Commander: { minutes: 120, overtimeMinutes: null, endMessage: '', extraTurns: null } } } }
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={changed} onClose={vi.fn()} />)
   pickGame('MAGIC')
   fill('Formato / tipo de torneio', 'Commander')
