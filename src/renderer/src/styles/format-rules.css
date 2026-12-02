@@ -127,3 +127,161 @@
 .dialog:has(.format-rules) {
   width: min(100%, 64rem);
 }
+
+/* ================================================================ The model's editor */
+
+.dialog--model {
+  width: min(100%, 66rem);
+}
+
+.model-form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+/* Identity band: the logo on the game's colour, then name, rounds, logo choice and colour. */
+.model-id {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 1.1rem;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.9rem;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--c) 16%, #141416), #111113 55%);
+}
+
+.model-id__art {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 6rem;
+  padding: 0.8rem;
+  border-radius: 0.8rem;
+  background: radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--c) 45%, transparent), #0b0b0c 70%);
+}
+
+.model-id__art img {
+  max-width: 100%;
+  max-height: 5rem;
+  object-fit: contain;
+}
+
+.model-id__art span {
+  color: var(--c);
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+
+.model-id__fields {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.model-id__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: end;
+}
+
+.model-id .media-picker {
+  display: block;
+}
+
+.model-id .media-picker__thumb {
+  display: none;
+}
+
+.model-id .fieldset {
+  padding: 0;
+  border: 0;
+}
+
+.model-id .fieldset legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  color: #bdbdbd;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* A section of the editor: a title, a line saying what it is for, its content. */
+.model-section {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.model-section__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.model-section__head p {
+  margin: 0.15rem 0 0;
+  color: #a1a1aa;
+  font-size: 0.8rem;
+}
+
+/* The model's own times (first line of the table) stand apart from the formats. */
+.format-rules__row:first-of-type,
+.format-rules__head + .format-rules__row {
+  border-style: dashed;
+  background: transparent;
+}
+
+.format-rules__row.is-custom {
+  border-color: rgba(96, 165, 250, 0.3);
+}
+
+/* What the TV says and plays at the end. */
+.model-tv {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.9rem 1.2rem;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.model-tv__sound {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.model-tv__sound .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.model-tv__plays {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .model-id,
+  .model-tv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .model-id__row {
+    grid-template-columns: minmax(0, 1fr) 6rem;
+  }
+}
+
+/* Room for "sem limite" next to the extra time; the colour row sits on the band, without a box. */
+.format-rules__head,
+.format-rules__row {
+  grid-template-columns: minmax(8rem, 1fr) 6.5rem 13rem minmax(10rem, 1.6fr) 7.5rem;
+}
+
+.model-id .fieldset {
+  background: transparent;
+  box-shadow: none;
+}
