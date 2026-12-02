@@ -23,6 +23,13 @@ const plays = (raw: string) => Math.max(0, Math.min(10, Math.floor(Number(raw)) 
  * the TV says and plays at the end.
  */
 export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | null; state: AppState; onDone: () => void; blank: PresetInput }) {
+  // What the model was when the editor opened: leaving with changes asks first.
+  const [initial] = useState<PresetInput>(() => {
+    if (!preset) return blank
+    const { id: _id, ...rest } = preset
+    return rest
+  })
+  const [leaving, setLeaving] = useState(false)
   const [input, setInput] = useState<PresetInput>(() => {
     if (!preset) return blank
     const { id: _id, ...rest } = preset
@@ -35,6 +42,10 @@ export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | 
   }
   const player = useRef<AlarmPlayer | null>(null)
   useEffect(() => () => player.current?.dispose(), [])
+
+  const changed = JSON.stringify(input) !== JSON.stringify(initial)
+  /** X, Esc, a click outside or Cancelar: with unsaved changes, ask to save or discard them. */
+  const requestClose = () => (changed ? setLeaving(true) : onDone())
 
   const save = () => {
     const name = input.name.trim()
@@ -76,12 +87,12 @@ export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | 
     <Dialog
       title={preset ? `Editar ${preset.name}` : 'Novo modelo'}
       kicker="Modelo"
-      onClose={onDone}
+      onClose={requestClose}
       wide
       className="dialog--model"
       actions={
         <>
-          <button type="button" className="btn" onClick={onDone}>
+          <button type="button" className="btn" onClick={requestClose}>
             Cancelar
           </button>
           <button type="button" className="btn btn--primary" onClick={save}>
@@ -189,6 +200,36 @@ export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | 
           </p>
         )}
       </div>
+      {leaving && (
+        <Dialog
+          title="Salvar as alterações?"
+          kicker={input.name.trim() || 'Modelo'}
+          onClose={() => setLeaving(false)}
+          actions={
+            <>
+              <button type="button" className="btn dialog__actions-left" onClick={() => setLeaving(false)}>
+                Continuar editando
+              </button>
+              <button type="button" className="btn btn--danger-quiet" onClick={onDone}>
+                Descartar
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                autoFocus
+                onClick={() => {
+                  setLeaving(false)
+                  save()
+                }}
+              >
+                Salvar
+              </button>
+            </>
+          }
+        >
+          Este modelo tem alterações que ainda não foram salvas. Os tempos dos formatos já ficam salvos sozinhos e não se perdem.
+        </Dialog>
+      )}
     </Dialog>
   )
 }

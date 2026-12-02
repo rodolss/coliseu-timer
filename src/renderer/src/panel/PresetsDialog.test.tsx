@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppState } from '@shared/model'
 import { installFakeApi, makeState } from '../test-utils'
@@ -178,5 +178,40 @@ test('each format says how many extra turns players get; changing it updates the
     game: 'magic',
     name: 'Modern',
     rule: { minutes: 50, overtimeMinutes: 10, endMessage: 'TEMPO! 3 TURNOS EXTRAS', extraTurns: 3 }
+  })
+})
+
+describe('leaving the model editor with unsaved changes', () => {
+  const editMagicName = () => {
+    render(<PresetsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar MAGIC' }))
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'MAGIC THE GATHERING' } })
+  }
+
+  test('without changes it closes at once', () => {
+    render(<PresetsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar MAGIC' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog', { name: 'Salvar as alterações?' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ Novo modelo' })).toBeInTheDocument()
+  })
+
+  test('with changes it asks; Salvar saves them', () => {
+    editMagicName()
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar janela' }))
+    const ask = screen.getByRole('dialog', { name: 'Salvar as alterações?' })
+    fireEvent.click(within(ask).getByRole('button', { name: 'Salvar' }))
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'preset/update', patch: expect.objectContaining({ name: 'MAGIC THE GATHERING' }) }))
+  })
+
+  test('Descartar leaves without saving; Continuar editando stays', () => {
+    editMagicName()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar editando' }))
+    expect(screen.getByLabelText('Nome')).toHaveValue('MAGIC THE GATHERING')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'preset/update' }))
+    expect(screen.getByRole('button', { name: '+ Novo modelo' })).toBeInTheDocument()
   })
 })
