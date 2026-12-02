@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { startTimer } from '@shared/timer'
+import { pauseTimer, startTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
 import { WidgetView } from './WidgetView'
 
@@ -17,4 +17,15 @@ test('the widget shows each running championship with its logo, format and time;
   expect(widget.querySelector('img')).toBeInTheDocument()
   fireEvent.click(widget)
   expect(api.focusPanel).toHaveBeenCalled()
+})
+
+test('a paused timer says so in the widget', async () => {
+  const base = makeChampionship({ name: 'Pauper', durationMs: 50 * 60_000 })
+  const paused = { ...base, startedAt: Date.now() - 60_000, timer: pauseTimer(startTimer(base.timer, Date.now() - 60_000), Date.now() - 1000) }
+  const running = makeChampionship({ name: 'Commander' })
+  const on = { ...running, startedAt: Date.now(), timer: startTimer(running.timer, Date.now()) }
+  installFakeApi(makeState({ championships: [paused, on] }))
+  render(<WidgetView />)
+  expect(await screen.findByTestId('widget-paused')).toHaveTextContent('Pausado')
+  expect(screen.getAllByTestId('widget-paused')).toHaveLength(1) // only the paused one
 })
