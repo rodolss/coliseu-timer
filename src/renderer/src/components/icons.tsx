@@ -82,3 +82,94 @@ export const CalendarIcon = () => (
     <path d="M3.5 10h17M8 3v4M16 3v4" />
   </Svg>
 )
+
+export const PlusIcon = () => (
+  <Svg>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+)
+
+/** Three dots: "more actions". */
+export const MoreIcon = () => (
+  <Svg>
+    <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
+    <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
+  </Svg>
+)
+
+export const TvIcon = () => (
+  <Svg>
+    <rect x="2.5" y="5" width="19" height="13" rx="2" />
+    <path d="M8 21h8M9 2l3 3 3-3" />
+  </Svg>
+)
+
+export const LiveIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+    <path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" />
+  </Svg>
+)
+
+export const ChartIcon = () => (
+  <Svg>
+    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </Svg>
+)
+
+export const ClockIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Svg>
+)
+
+export const CheckIcon = () => (
+  <Svg>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Svg>
+)
+
+export const MessageIcon = () => (
+  <Svg>
+    <path d="M4 5h16v11H9l-5 4z" />
+  </Svg>
+)
+
+export const ResetIcon = () => (
+  <Svg>
+    <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />
+  </Svg>
+)
+
+export const LinkIcon = () => (
+  <Svg>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </Svg>
+)
+
+export const FlagIcon = () => (
+  <Svg>
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </Svg>
+)
+
+export const EyeOffIcon = () => (
+  <Svg>
+    <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.5 7.6C4.3 9.2 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 3.6-.8" />
+  </Svg>
+)
+
+export const ShareIcon = () => (
+  <Svg>
+    <rect x="3" y="4" width="18" height="12" rx="1.5" />
+    <path d="M12 13V7M9 9.5L12 7l3 2.5M8 20h8" />
+  </Svg>
+)
+
+export const ChevronIcon = () => (
+  <Svg>
+    <path d="M6 9l6 6 6-6" />
+  </Svg>
+)

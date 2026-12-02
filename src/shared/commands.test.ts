@@ -120,6 +120,21 @@ describe('championships', () => {
     expect(next.tvs.map((t) => t.slots)).toEqual([[null], [null]])
   })
 
+  test('a championship can be taken off one TV only, and the others close the gap', () => {
+    let s = withTwoTvs(withChampionship())
+    s = run(s, [{ type: 'championship/create', input: championshipInputFromPreset(s.presets[1]!) }])
+    const [a, b] = s.championships.map((c) => c.id)
+    s = run(s, [
+      { type: 'tv/addChampionship', tvId: s.tvs[0]!.id, championshipId: a! },
+      { type: 'tv/addChampionship', tvId: s.tvs[0]!.id, championshipId: b! },
+      { type: 'tv/addChampionship', tvId: s.tvs[1]!.id, championshipId: a! }
+    ])
+    const next = run(s, [{ type: 'tv/removeChampionship', tvId: s.tvs[0]!.id, championshipId: a! }])
+    expect(next.tvs[0]!.slots).toEqual([b])
+    expect(next.tvs[1]!.slots).toEqual([a])
+    expect(run(next, [{ type: 'tv/removeChampionship', tvId: s.tvs[0]!.id, championshipId: a! }])).toBe(next)
+  })
+
   test('unknown ids leave the state untouched', () => {
     const s = withChampionship()
     for (const cmd of [
@@ -206,7 +221,9 @@ describe('tvs', () => {
       audioDeviceId: '',
       released: false,
       rotation: 0,
-      slideshow: false
+      slideshow: false,
+      showToday: true,
+      showUpcoming: true
     })
   })
 
@@ -275,7 +292,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, lastSeenVersion: '' })
   })
 })
 

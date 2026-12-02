@@ -1,7 +1,154 @@
 .panel {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: 15.5rem minmax(0, 1fr);
   height: 100vh;
+}
+
+.panel--loading {
+  display: grid;
+}
+
+/* The page: header with what is going on, then the working area. */
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage > .panel__body {
+  flex: 1;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.5rem 0.9rem;
+}
+
+.page-head__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-head__summary {
+  margin: 0.15rem 0 0;
+  color: var(--steel);
+  font-size: 0.86rem;
+}
+
+/* ---------- Side menu ---------- */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding: 1.2rem 0.9rem;
+  border-right: 1px solid var(--hairline);
+  background: linear-gradient(180deg, rgba(20, 20, 22, 0.92), rgba(9, 9, 10, 0.92));
+}
+
+.rail__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 0.4rem;
+}
+
+.rail__logo {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex-shrink: 0;
+  border-radius: 0.6rem;
+  object-fit: contain;
+}
+
+.rail__brand div {
+  display: grid;
+  min-width: 0;
+}
+
+.rail__name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail__product {
+  color: var(--red-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.rail__nav {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.rail__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #b9b9b9;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.rail__item svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  opacity: 0.85;
+}
+
+.rail__item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.rail__item--current {
+  border-left-color: var(--red);
+  background: rgba(225, 6, 19, 0.12);
+  color: #fff;
+}
+
+.rail__foot {
+  display: grid;
+  gap: 0.1rem;
+  margin-top: auto;
+  padding: 0.9rem 0.6rem 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.rail__clock {
+  font-family: var(--font-num);
+  font-size: 1.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rail__date {
+  color: var(--steel);
+  font-size: 0.78rem;
 }
 
 .panel--loading {
@@ -11,55 +158,33 @@
 
 /* ---------- Header ---------- */
 
-.panel__header {
+/* A heading above each part of the panel (TVs, championships): the same shape on both. */
+.section-head {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.7rem 1.1rem;
-  border-bottom: 1px solid #1f1f1f;
-  background: rgba(5, 5, 5, 0.65);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
+  margin-bottom: 0.8rem;
 }
 
-.brand__logo {
-  height: 2.6rem;
-}
-
-.brand__title {
+.section-head__title {
   margin: 0;
-  font-family: var(--font-title);
-  font-size: 1.45rem;
-  letter-spacing: -0.02em;
-}
-
-.panel__clock {
-  margin-left: auto;
-  color: var(--steel);
-  font-family: var(--font-num);
-  font-size: 1.5rem;
+  font-family: var(--font-text);
+  font-size: 1.15rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.panel__tools {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  letter-spacing: -0.01em;
 }
 
 .pause-all {
-  min-height: 2.7rem;
+  min-height: 2.6rem;
   padding: 0.5rem 1.1rem;
-  border-color: var(--red);
+  border-color: transparent;
   background: var(--red);
   color: #fff;
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 16px rgba(225, 6, 19, 0.3);
 }
 
 .pause-all:hover:not(:disabled) {
@@ -91,11 +216,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(23rem, 27rem);
   min-height: 0;
-}
-
-.panel__tvs {
-  overflow-y: auto;
-  padding: 1rem 1.1rem;
 }
 
 .tv-board {
@@ -337,58 +457,6 @@
   background: rgba(10, 10, 10, 0.7);
 }
 
-.champ-list__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1rem 0.6rem;
-}
-
-.champ-list__title {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: 1.1rem;
-}
-
-.champ-list__items {
-  display: grid;
-  align-content: start;
-  gap: 0.75rem;
-  overflow-y: auto;
-  padding: 0.4rem 1rem 1rem;
-}
-
-.champ-card {
-  display: grid;
-  grid-template-columns: 8.4rem minmax(0, 1fr);
-  grid-template-areas:
-    'head head'
-    'meta meta'
-    'face controls'
-    'print print';
-  gap: 0.5rem 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--c, var(--red));
-  border-radius: 0.9rem;
-  background: linear-gradient(145deg, #191919, #0d0d0d);
-  cursor: grab;
-}
-
-.champ-card:active {
-  cursor: grabbing;
-}
-
-.champ-card[data-state='overtime'] {
-  border-color: var(--ot);
-  border-left-color: var(--ot);
-}
-
-.champ-card[data-state='finished'] {
-  border-color: var(--red);
-}
-
 .champ-card__head {
   grid-area: head;
   display: flex;
@@ -455,16 +523,6 @@
   font-style: italic;
 }
 
-.champ-card .timer-face {
-  grid-area: face;
-  height: 8.4rem;
-}
-
-.champ-card .timer-controls,
-.champ-card .confirm-finish {
-  grid-area: controls;
-}
-
 /* ---------- Dialogs ---------- */
 
 .dialog-backdrop {
@@ -474,9 +532,10 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px) saturate(0.8);
   cursor: default;
+  animation: fade-in var(--dur) ease;
 }
 
 .dialog {
@@ -486,12 +545,44 @@
   width: min(100%, 31rem);
   max-height: calc(100vh - 2rem);
   overflow: hidden;
-  padding: 1.4rem 1.6rem;
-  border: 1px solid #3b3b3b;
-  border-top: 4px solid var(--red);
-  border-radius: 1rem;
-  background: #111;
-  box-shadow: 0 24px 70px #000;
+  padding: 1.25rem 1.5rem 1.1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #161616, var(--surface) 7rem);
+  box-shadow: var(--shadow-pop), 0 -1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.dialog__head .kicker {
+  margin-bottom: 0.2rem;
+}
+
+.dialog__close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.2rem -0.4rem 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--steel);
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.dialog__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
 }
 
 .dialog--wide {
@@ -499,9 +590,11 @@
 }
 
 .dialog__title {
-  margin: 0 0 0.4rem;
-  font-family: var(--font-title);
-  font-size: 1.35rem;
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .dialog__body {
@@ -719,38 +812,6 @@
 
 /* ---------- Presets list ---------- */
 
-.preset-list {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.preset-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid #2a2a2a;
-  border-left: 4px solid var(--c);
-  border-radius: 0.6rem;
-  background: #161616;
-}
-
-.preset-item__name {
-  flex: 1;
-  font-family: var(--font-title);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.preset-item__meta {
-  color: var(--steel);
-  font-size: 0.8rem;
-}
-
 /* ---------- Settings ---------- */
 
 .settings-section {
@@ -767,10 +828,10 @@
 
 .settings-section__head h3 {
   margin: 0 auto 0 0;
-  font-family: var(--font-title);
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .settings-tv {
@@ -1016,7 +1077,6 @@
   margin-right: 0.6rem;
 }
 
-
 /* ---------- Reordering TVs: the dragged card floats like a balloon, the others glide ---------- */
 
 .tv-board {
@@ -1083,20 +1143,9 @@
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 
-.champ-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
-}
-
 .mini-slot:hover {
   border-color: #3a3a3a;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-
-.preset-item:hover {
-  transform: translateX(3px);
-  border-color: #3a3a3a;
-  background: #1a1a1a;
 }
 
 .window-pick:hover:not(:disabled) {
@@ -1160,7 +1209,7 @@
 }
 
 .dialog {
-  animation: dialog-in 260ms cubic-bezier(0.22, 0.9, 0.24, 1);
+  animation: dialog-in 280ms var(--ease);
 }
 
 @keyframes fade-in {
@@ -2017,11 +2066,6 @@
   }
 }
 
-.tv-card__hide {
-  font-size: 0.75rem;
-  padding: 0.25rem 0.6rem;
-}
-
 /* ---------- Small "i" that explains a field on hover, focus or click ---------- */
 
 .field__label-row {
@@ -2121,4 +2165,361 @@
   background: #0b0b0b;
   font-size: 0.82rem;
   overflow-wrap: anywhere;
+}
+
+/* ---------- Patch notes: what is new, shown after an update ---------- */
+
+.patch-notes {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.patch-notes li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  border-radius: 0.5rem;
+  background: var(--raised);
+}
+
+.patch-notes strong {
+  font-size: 0.92rem;
+}
+
+.patch-notes span {
+  color: var(--steel);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+/* ---------- Settings: a side menu and one section at a time ---------- */
+
+.dialog--settings {
+  width: min(100%, 62rem);
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 1.4rem;
+  min-height: 27rem;
+}
+
+.settings-nav {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding-right: 1.2rem;
+  border-right: 1px solid var(--hairline);
+}
+
+.settings-nav__item {
+  display: grid;
+  gap: 0.05rem;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--steel);
+  text-align: left;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.settings-nav__item strong {
+  color: #d6d6d6;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.settings-nav__item span {
+  font-size: 0.72rem;
+}
+
+.settings-nav__item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.settings-nav__item[aria-selected='true'] {
+  border-left-color: var(--red);
+  background: rgba(225, 6, 19, 0.1);
+}
+
+.settings-nav__item[aria-selected='true'] strong {
+  color: #fff;
+}
+
+.settings-pane {
+  min-width: 0;
+}
+
+.settings-pane > .settings-section {
+  animation: pane-in var(--dur) var(--ease);
+}
+
+.settings-section[hidden] {
+  display: none;
+}
+
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.settings-advanced {
+  margin-top: 0.3rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.settings-advanced summary {
+  margin-bottom: 0.6rem;
+  color: var(--steel);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-advanced summary:hover {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-nav {
+    grid-auto-flow: column;
+    padding: 0 0 0.6rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+    overflow-x: auto;
+  }
+}
+
+/* ---------- Entrance: cards fade up when they appear (opacity and a small lift only) ---------- */
+
+.champ-card,
+.tv-card {
+  animation: card-in 380ms var(--ease) both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- One way to make a tournament: numbered blocks beside a live summary ---------- */
+
+.dialog--form {
+  width: min(100%, 58rem);
+}
+
+.tform {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15.5rem;
+  gap: 1.4rem;
+  align-items: start;
+}
+
+.tform__main {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+.form-block {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.form-block__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.form-block__step {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: rgba(225, 6, 19, 0.18);
+  color: var(--red-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.form-block__title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.form-block__body {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.tform__timing {
+  margin: 0;
+  color: #e8e8e8;
+  font-size: 0.92rem;
+}
+
+.tform__adjust > .field.form-row__narrow {
+  max-width: 9rem;
+}
+
+.tform__adjust {
+  display: grid;
+  gap: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--hairline);
+  animation: pane-in var(--dur) var(--ease);
+}
+
+.summary {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem;
+  border: 1px solid var(--hairline);
+  border-top: 3px solid var(--c);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, #151515), #121212 60%);
+}
+
+.summary__game {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.summary__game img {
+  max-width: 100%;
+  height: 3.4rem;
+  object-fit: contain;
+}
+
+.summary__nogame {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.summary__game-name {
+  margin: 0;
+  color: var(--steel);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.summary__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.summary__rows {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.summary__rows div {
+  display: grid;
+  gap: 0.05rem;
+}
+
+.summary__rows dt {
+  color: var(--steel);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.summary__rows dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.game-tile--blank {
+  border-style: dashed;
+  color: var(--steel);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .tform {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary {
+    position: static;
+  }
+}
+
+/* ---------- One identity for the cards the organizer works with ---------- */
+
+.tv-card,
+.champ-card {
+  border-color: var(--hairline);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, #1a1a1c, #0f0f10);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.tv-card__title h3,
+.champ-card__name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tv-card__status {
+  font-size: 0.76rem;
+}
+
+.champ-list {
+  background: rgba(12, 12, 13, 0.6);
+}
+
+.section-head__title,
+.champ-list__title {
+  font-family: var(--font-display);
 }

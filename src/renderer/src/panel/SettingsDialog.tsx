@@ -2,25 +2,36 @@ import { useEffect, useState } from 'react'
 import type { AllTvsPatch } from '@shared/commands'
 import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
-import { Dialog } from '../components/Dialog'
+import { toast } from '../components/toast'
+import { Frame } from '../components/Frame'
 import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
 import { updateLabel } from '@shared/update'
 import { normalizeUrl } from '@shared/commands'
 import { brandLogo } from '../media'
 import { HistoryDialog } from './HistoryDialog'
-import { ROTATIONS } from './TvSettingsDialog'
+import { ROTATIONS, Switch } from './TvSettingsDialog'
+
+type SettingsTab = 'telas' | 'loja' | 'torneios' | 'computador'
+
+const TABS: { id: SettingsTab; label: string; hint: string }[] = [
+  { id: 'telas', label: 'Telas e TVs', hint: 'Imagem, som e mensagens' },
+  { id: 'loja', label: 'Sua loja', hint: 'Nome, logo e check-in' },
+  { id: 'torneios', label: 'Torneios', hint: 'Histórico e intervalos' },
+  { id: 'computador', label: 'Computador', hint: 'Som, mouse e inicialização' }
+]
 
 /** The value every TV shares, or 'mixed' when they differ. */
 function common<T>(values: T[]): T | 'mixed' {
   return values.every((v) => v === values[0]) ? values[0]! : 'mixed'
 }
 
-export function SettingsDialog({ state, onClose }: { state: AppState; onClose: () => void }) {
+export function SettingsDialog({ state, onClose, page = false }: { state: AppState; onClose: () => void; page?: boolean }) {
   const displays = useDisplays()
   const outputs = useAudioOutputs()
   const update = useUpdate()
   const [message, setMessage] = useState('')
   const [showHistory, setShowHistory] = useState(false)
+  const [tab, setTab] = useState<SettingsTab>('telas')
   const [storeName, setStoreName] = useState(state.settings.storeName)
   useEffect(() => setStoreName(state.settings.storeName), [state.settings.storeName])
   const saveStoreName = () => {
@@ -53,22 +64,37 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
   const tvs = state.tvs
   const rotation = common(tvs.map((tv) => tv.rotation))
   const alarmOn = common(tvs.map((tv) => tv.alarmOnTv))
+  const showToday = common(tvs.map((tv) => tv.showToday))
+  const showUpcoming = common(tvs.map((tv) => tv.showUpcoming))
   const audio = common(tvs.map((tv) => tv.audioDeviceId))
   const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
 
   return (
-    <Dialog
+    <Frame
+      variant={page ? 'page' : 'dialog'}
+      subtitle="O que vale para todas as TVs, a sua loja, os torneios e este computador. Tudo é salvo na hora."
       title="Configurações"
-      kicker="Todas as TVs e este computador"
+      kicker="Programa"
       onClose={onClose}
       wide
+      className={page ? 'page--settings' : 'dialog--settings'}
       actions={
         <button type="button" className="btn btn--primary" onClick={onClose}>
-          Fechar
+          Concluído
         </button>
       }
     >
-      <section className="settings-section">
+      <div className="settings-layout">
+        <nav className="settings-nav" role="tablist" aria-orientation="vertical" aria-label="Seções das configurações">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="settings-nav__item" onClick={() => setTab(t.id)}>
+              <strong>{t.label}</strong>
+              <span>{t.hint}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="settings-pane">
+      <section className="settings-section" role="tabpanel" hidden={tab !== 'telas'}>
         <div className="settings-section__head">
           <h3>Todas as TVs</h3>
           <button type="button" className="btn btn--sm" onClick={() => api().identifyDisplays()}>
@@ -127,12 +153,37 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
               />
               Tocar alarme em todas as TVs
             </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={showToday === true}
+                ref={(el) => {
+                  if (el) el.indeterminate = showToday === 'mixed'
+                }}
+                onChange={() => updateAll({ showToday: showToday !== true })}
+              />
+              Tela de hoje em todas as TVs (torneios do dia)
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={showUpcoming === true}
+                ref={(el) => {
+                  if (el) el.indeterminate = showUpcoming === 'mixed'
+                }}
+                onChange={() => updateAll({ showUpcoming: showUpcoming !== true })}
+              />
+              Tela de próximos torneios em todas as TVs (desligando as duas, fica só a logo e a hora)
+            </label>
             <div className="settings-all__message">
               <label className="field form-row__grow">
                 Mensagem em todas as TVs
                 <input className="input" value={message} placeholder="Ex.: Pausa de 10 minutos" onChange={(e) => setMessage(e.target.value)} />
               </label>
-              <button type="button" className="btn" onClick={() => updateAll({ message })}>
+              <button type="button" className="btn" onClick={() => {
+                  updateAll({ message })
+                  toast(message ? 'Mensagem enviada para todas as TVs' : 'Mensagens tiradas de todas as TVs')
+                }}>
                 Enviar para todas
               </button>
               <button
@@ -150,7 +201,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         )}
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section" role="tabpanel" hidden={tab !== 'loja'}>
         <div className="settings-section__head">
           <h3>Sua loja</h3>
         </div>
@@ -199,7 +250,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         </label>
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section" role="tabpanel" hidden={tab !== 'torneios'}>
         <div className="settings-section__head">
           <h3>Torneios</h3>
           <button type="button" className="btn btn--sm" onClick={() => setShowHistory(true)}>
@@ -227,7 +278,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         </label>
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section" role="tabpanel" hidden={tab !== 'computador'}>
         <div className="settings-section__head">
           <h3>Meu Computador</h3>
         </div>
@@ -246,43 +297,40 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
             ))}
           </select>
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={state.settings.openAtLogin}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { openAtLogin: e.target.checked } })}
-          />
-          Iniciar com o Windows
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
+        <Switch
+          label="Iniciar com o Windows"
+          description="O programa abre sozinho quando o computador liga, e as TVs voltam a mostrar os timers."
+          checked={state.settings.openAtLogin}
+          onChange={(openAtLogin) => dispatch({ type: 'settings/update', patch: { openAtLogin } })}
+        />
+        <Switch
+          label="Travar o mouse na tela principal"
+          description="O mouse não escapa para as TVs. Também dá para ligar e desligar pelo ícone da bandeja do Windows."
+          checked={state.settings.lockMouse}
+          onChange={(lockMouse) => dispatch({ type: 'settings/update', patch: { lockMouse } })}
+        />
+        <Switch
+          label="Avisos falados"
+          description="Uma voz anuncia a rodada, o check-in e o fim do tempo, pela saída de som acima."
+          checked={state.settings.voiceAnnouncements}
+          onChange={(voiceAnnouncements) => dispatch({ type: 'settings/update', patch: { voiceAnnouncements } })}
+        />
+        <details className="settings-advanced">
+          <summary>Avançado</summary>
+          <Switch
+            label="Modo de teste (TVs em janelas)"
+            description="Para usar sem TVs ligadas: cada TV abre numa janela comum deste computador."
             checked={state.settings.testMode}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { testMode: e.target.checked } })}
+            onChange={(testMode) => dispatch({ type: 'settings/update', patch: { testMode } })}
           />
-          Modo de teste (TVs em janelas)
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={state.settings.lockMouse}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { lockMouse: e.target.checked } })}
-          />
-          Travar o mouse na tela principal (ele não vai para as TVs)
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={state.settings.voiceAnnouncements}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { voiceAnnouncements: e.target.checked } })}
-          />
-          Avisos falados (rodada, check-in e fim do tempo)
-        </label>
+        </details>
         {/* The program updates itself from GitHub: downloads in the background, installs on close. */}
         {update && <p className="field-hint settings-version">{updateLabel(update)}</p>}
       </section>
+        </div>
+      </div>
       {showHistory && <HistoryDialog history={state.history} onClose={() => setShowHistory(false)} />}
-    </Dialog>
+    </Frame>
   )
 }
 

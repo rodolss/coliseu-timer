@@ -20,6 +20,8 @@ const DRAG_THRESHOLD = 6
 const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
 const SHIFT_MS = 840
 const SETTLE_MS = 720
+/** Opening or closing a TV of the compact list. */
+const TOGGLE_MS = 300
 
 interface Drag {
   id: string
@@ -57,6 +59,15 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
   const shownIds = shown.map((tv) => tv.id)
 
   const [drag, setDrag] = useState<Drag | null>(null)
+  // With one or two TVs every card is open. With more, the cards close to one line each and only
+  // the one the organizer opens shows its preview and message, so the whole list fits on screen.
+  const compact = shown.length > 2
+  const [openTv, setOpenTv] = useState<string | null>(null)
+  const isOpen = (tvId: string) => !compact || openTv === tvId
+  const toggle = (tvId: string) => {
+    toggling.current = true
+    setOpenTv((current) => (current === tvId ? null : tvId))
+  }
   // After a drop, keep the new order on screen until the saved order arrives from the main process.
   const [dropped, setDropped] = useState<string[] | null>(null)
   if (dropped && dropped.join('|') === shownIds.join('|')) setDropped(null)
@@ -64,6 +75,11 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
   const boardRef = useRef<HTMLDivElement>(null)
   const cards = useRef(new Map<string, HTMLDivElement>())
   const lastPos = useRef(new Map<string, Point>())
+  const lastHeight = useRef(new Map<string, number>())
+  // A TV was just opened or closed: its height animates and the others follow it, instead of the
+  // slide used for reordering (which would let the cards below run over the one opening).
+  const toggling = useRef(false)
+  const quietUntil = useRef(0)
 
   const order = drag?.active ? drag.order : (dropped ?? shownIds)
   const byId = new Map(shown.map((tv) => [tv.id, tv]))
@@ -148,7 +164,34 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
   // the dragged card follows the pointer.
   useLayoutEffect(() => {
     const board = boardRef.current?.getBoundingClientRect()
+    if (toggling.current) {
+      toggling.current = false
+      // First where everything ends up (before any animation changes the layout), then the animations.
+      const changed: [HTMLDivElement, number, number][] = []
+      for (const [id, el] of cards.current) {
+        const before = lastHeight.current.get(id)
+        const after = el.offsetHeight
+        if (before !== undefined && before !== after) changed.push([el, before, after])
+        lastHeight.current.set(id, after)
+        lastPos.current.set(id, { x: el.offsetLeft, y: el.offsetTop })
+      }
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      if (still) return
+      for (const [el, before, after] of changed) {
+        if (typeof el.animate !== 'function') continue
+        el.style.overflow = 'hidden'
+        const run = el.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: TOGGLE_MS, easing: EASE })
+        run.onfinish = run.oncancel = () => {
+          el.style.overflow = ''
+        }
+      }
+      quietUntil.current = performance.now() + TOGGLE_MS + 60
+      return
+    }
+    // While a TV opens or closes, the cards below move with it: no reordering slide on top of that.
+    if (performance.now() < quietUntil.current) return
     for (const [id, el] of cards.current) {
+      lastHeight.current.set(id, el.offsetHeight)
       const slot = { x: el.offsetLeft, y: el.offsetTop }
       if (drag?.active && id === drag.id) {
         const x = drag.pointer.x - drag.grab.x - ((board?.left ?? 0) + slot.x)
@@ -200,6 +243,9 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
                 onHide={isMain(tv.id) ? () => dispatch({ type: 'settings/update', patch: { hideMainTv: true } }) : undefined}
                 onTitlePointerDown={(e) => startDrag(tv.id, e)}
                 startLockedUntil={(id) => startLockedUntil(state, id, now)}
+                collapsible={compact}
+                open={isOpen(tv.id)}
+                onToggle={() => toggle(tv.id)}
               />
             </div>
           ))}

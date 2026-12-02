@@ -23,6 +23,8 @@ beforeEach(() => {
   fake.api.listDisplays = vi.fn(() => Promise.resolve([notebook, samsung]))
 })
 
+/** The settings show one section at a time: open the one with this name. */
+const goTo = (name: string) => fireEvent.click(screen.getByRole('tab', { name: new RegExp(name) }))
 
 describe('SettingsDialog', () => {
   test('TVs are not added by hand: every connected screen shows up on its own', () => {
@@ -32,9 +34,10 @@ describe('SettingsDialog', () => {
 
   test('start with Windows and test mode', () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    goTo('Computador')
     fireEvent.click(screen.getByLabelText('Iniciar com o Windows'))
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { openAtLogin: false } })
-    fireEvent.click(screen.getByLabelText('Modo de teste (TVs em janelas)'))
+    fireEvent.click(screen.getByLabelText(/Modo de teste/))
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { testMode: true } })
   })
 
@@ -90,6 +93,7 @@ describe('tournaments', () => {
       ]
     }
     render(<SettingsDialog state={withHistory} onClose={vi.fn()} />)
+    goTo('Torneios')
     fireEvent.click(screen.getByRole('button', { name: 'Histórico de torneios (2)' }))
     const rows = screen.getAllByTestId('history-row').map((r) => r.textContent)
     expect(rows[0]).toContain('27/11/2026')
@@ -103,6 +107,7 @@ describe('tournaments', () => {
 
   test('empty history', () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    goTo('Torneios')
     fireEvent.click(screen.getByRole('button', { name: 'Histórico de torneios (0)' }))
     expect(screen.getByText(/Nenhum torneio encerrado ainda/)).toBeInTheDocument()
   })
@@ -126,6 +131,7 @@ describe('your store', () => {
   test('a logo of their own, and back to the Coliseu one', async () => {
     fake.api.pickMedia = vi.fn(() => Promise.resolve({ file: 'logo-ze.png', label: 'logo-ze.png' }))
     const { rerender } = render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    goTo('Sua loja')
     fireEvent.click(screen.getByRole('button', { name: 'Escolher logo da loja…' }))
     await vi.waitFor(() => expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { storeLogo: 'logo-ze.png' } }))
     rerender(<SettingsDialog state={{ ...state, settings: { ...state.settings, storeLogo: 'logo-ze.png' } }} onClose={vi.fn()} />)
@@ -144,8 +150,15 @@ test("the store's usual check-in link, used when a tournament has none", () => {
 
 test('spoken announcements can be turned off (on by default)', () => {
   render(<SettingsDialog state={state} onClose={vi.fn()} />)
-  const box = screen.getByLabelText('Avisos falados (rodada, check-in e fim do tempo)')
+  goTo('Computador')
+  const box = screen.getByRole('switch', { name: 'Avisos falados' })
   expect(box).toBeChecked()
   fireEvent.click(box)
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { voiceAnnouncements: false } })
+})
+
+test('the calendar screens can be turned off on every TV at once', () => {
+  render(<SettingsDialog state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByLabelText(/Tela de próximos torneios em todas as TVs/))
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { showUpcoming: false } })
 })

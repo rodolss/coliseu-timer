@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { formatTime, progressPercent, statusLabel, visualState } from '@shared/format'
+import { formatClock, formatTime, progressPercent, statusLabel, visualState } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { remainingAt } from '@shared/timer'
 import { imageSrc } from '../media'
@@ -22,9 +22,19 @@ export function TimerFace({ championship, now, size }: Props) {
             <img className="timer-face__logo" src={imageSrc(championship.image)} alt="" data-testid="timer-face-logo" />
           )}
           <time className="timer-face__time">{formatTime(remainingAt(timer, now))}</time>
-          <span className="timer-face__status">{statusLabel(timer, now)}</span>
+          <span className="timer-face__status">{faceLabel(championship, now, size)}</span>
         </div>
       </div>
     </div>
   )
+}
+
+/**
+ * The line under the time. On the TV, a running round says when it ends on the wall clock
+ * ("Termina às 21:32"): the ring already shows it is running, and players plan by the clock.
+ */
+function faceLabel(c: Championship, now: number, size: Props['size']): string {
+  const left = remainingAt(c.timer, now)
+  if (size === 'tv' && c.timer.status === 'running' && left > 0) return `Termina às ${formatClock(now + left)}`
+  return statusLabel(c.timer, now)
 }

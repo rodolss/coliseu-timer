@@ -31,13 +31,27 @@ interface Scroll {
 
 const WEEKDAYS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO']
 
-/** A day heading: AMANHÃ · TERÇA 01/12, or SÁBADO 06/12. */
-function dayLabel(ms: number, now: number): string {
+/** A day heading in two parts: the day (AMANHÃ · TERÇA, or SÁBADO) and its date (01/12). */
+function dayParts(ms: number, now: number): { day: string; date: string } {
   const d = new Date(ms)
-  const date = `${WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+  const weekday = WEEKDAYS[d.getDay()]!
+  const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  return localDate(ms) === localDate(tomorrow.getTime()) ? `AMANHÃ · ${date}` : date
+  return { day: localDate(ms) === localDate(tomorrow.getTime()) ? `AMANHÃ · ${weekday}` : weekday, date }
+}
+
+/** A day heading: AMANHÃ · TERÇA 01/12, or SÁBADO 06/12. */
+function dayLabel(ms: number, now: number): string {
+  const { day, date } = dayParts(ms, now)
+  return `${day} ${date}`
+}
+
+const LONG_DATE = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+/** "Terça-feira, 1 de dezembro". */
+function longDate(ms: number): string {
+  const text = LONG_DATE.format(ms)
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function statusOf(entry: BoardEntry, now: number): { text: string; tone: string; sub?: string } {
@@ -98,14 +112,18 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
     ? { '--scroll-ms': `${scroll.durationMs}ms`, '--scroll-delay': `-${startedAt}ms`, '--scroll-shift': `-${overflow}px` }
     : {}
   return (
-    <main className="tv tv--board" data-testid="tv-board">
+    // Few tournaments today: bigger lines, so the board fills the screen instead of a black band.
+    <main className={`tv tv--board${!scroll && all.length <= 3 ? ' tv--board-roomy' : !scroll && all.length <= 5 ? ' tv--board-cozy' : ''}`} data-testid="tv-board">
       <header className="board__head">
         <img className="board__logo" src={brandLogo(state.settings)} alt={brandName(state.settings)} />
         <div className="board__title">
           <span className="board__kicker">Torneios</span>
           <h1>{title}</h1>
         </div>
-        <time className="board__clock">{formatClock(now)}</time>
+        <div className="board__now">
+          <time className="board__clock">{formatClock(now)}</time>
+          <span className="board__date">{longDate(now)}</span>
+        </div>
       </header>
       <div className="board__cols" aria-hidden="true">
         <span>Horário</span>
@@ -128,7 +146,7 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
           const newDay = withDate && (i === 0 || localDate(entries[i - 1]!.startAt) !== localDate(entry.startAt))
           const heading = newDay ? [
             <li key={`day-${localDate(entry.startAt)}`} className="board__day" data-testid="board-day" style={{ '--i': i } as CSSProperties}>
-              {dayLabel(entry.startAt, now)}
+              <span className="board__day-name">{dayParts(entry.startAt, now).day}</span> <span className="board__day-date">{dayParts(entry.startAt, now).date}</span>
             </li>
           ] : []
           return [...heading, (
@@ -200,8 +218,16 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
   )
 }
 
-/** The Coliseu resting screen: logo, clock and the TV's message. */
-export function RestScreen({ tv, now, logo, name }: { tv: Tv; now: number; logo: string; name: string }) {
+/** The next tournament on the calendar, as the resting screen announces it. */
+export interface NextTournament {
+  when: string
+  name: string
+  logo: string | null
+  checkinOpen: boolean
+}
+
+/** The Coliseu resting screen: logo, clock, the TV's message and the next tournament. */
+export function RestScreen({ tv, now, logo, name, next = null }: { tv: Tv; now: number; logo: string; name: string; next?: NextTournament | null }) {
   // Against burn-in: the content drifts slowly around the screen on two unrelated periods, so its
   // path takes very long to repeat. The drift follows the wall clock (taken once, when the screen
   // appears), so it carries on where it was instead of restarting from the centre every time.
@@ -215,7 +241,18 @@ export function RestScreen({ tv, now, logo, name }: { tv: Tv; now: number; logo:
         <div className="tv-idle__drift-y">
           <img className="tv-idle__logo" src={logo} alt={name} />
           <time className="tv-idle__clock">{formatClock(now)}</time>
+          <span className="tv-idle__date">{longDate(now)}</span>
           {tv.message && <p className="tv-idle__message">{tv.message}</p>}
+          {next && (
+            <div className={`tv-idle__next${next.checkinOpen ? ' tv-idle__next--open' : ''}`} data-testid="tv-idle-next">
+              <span className="tv-idle__next-label">{next.checkinOpen ? 'Check-in aberto' : 'Próximo torneio'}</span>
+              <span className="tv-idle__next-line">
+                {next.logo && <img src={next.logo} alt="" />}
+                <strong>{next.name}</strong>
+                <span>{next.when}</span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </main>
@@ -240,6 +277,15 @@ interface SlidesProps {
   holdTimers?: boolean
 }
 
+/** The first tournament still to come (not running yet), as the resting screen announces it. */
+function nextTournament(state: AppState, entries: BoardEntry[], now: number): NextTournament | null {
+  const entry = entries.find((e) => !e.manual && e.status !== 'running')
+  if (!entry) return null
+  const preset = state.presets.find((p) => p.id === entry.event.presetId)
+  const day = localDate(entry.startAt) === localDate(now) ? 'HOJE' : dayLabel(entry.startAt, now)
+  return { when: `${day} · ${formatClock(entry.startAt)}`, name: entry.event.name, logo: preset?.image ? imageSrc(preset.image) : null, checkinOpen: entry.status === 'checkin' }
+}
+
 export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: SlidesProps) {
   const entries = todayBoard(state, now)
   const today = localDate(now)
@@ -252,7 +298,8 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
   // A featured tournament is announced earlier: up to the end of the board's look-ahead (30 days).
   const upcoming = entries.filter((e) => !isToday(e) && (e.startAt < horizon.getTime() || e.event.featured))
   type Kind = keyof typeof SLIDE_MS
-  const calendar: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : [])]
+  // Each TV chooses which calendar screens it shows; with both off it keeps to the logo and clock.
+  const calendar: Kind[] = [...(todays.length && tv.showToday ? ['today' as const] : []), ...(upcoming.length && tv.showUpcoming ? ['upcoming' as const] : [])]
   const kinds: Kind[] = timers ? ['timers', ...calendar] : [...calendar, 'rest']
   // A check-in QR code on the today slide keeps it on longer, for people to get their phones out.
   const durations: Record<Kind, number> = {
@@ -269,10 +316,10 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
     into -= durations[k]
   }
   const render: Record<Kind, () => ReactNode> = {
-    today: () => <Board title="HOJE" entries={todays} state={state} now={now} withDate={false} />,
+    today: () => <Board title="Hoje" entries={todays} state={state} now={now} withDate={false} />,
     upcoming: () => (
       <Board
-        title={`PRÓXIMOS ${UPCOMING_DAYS} DIAS`}
+        title={`Próximos ${UPCOMING_DAYS} dias`}
         entries={upcoming}
         state={state}
         now={now}
@@ -280,7 +327,7 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
         scroll={{ durationMs: SLIDE_MS.upcoming, elapsedMs: into }}
       />
     ),
-    rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} />,
+    rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} next={nextTournament(state, entries, now)} />,
     timers: () => timers?.()
   }
   const shown: Kind = timers && holdTimers ? 'timers' : kind

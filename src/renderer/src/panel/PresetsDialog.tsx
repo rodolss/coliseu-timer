@@ -12,11 +12,14 @@ import {
 } from '@shared/persistence'
 import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
-import { PencilIcon, TrashIcon } from '../components/icons'
+import { Frame } from '../components/Frame'
+import { PencilIcon, PlusIcon, TrashIcon } from '../components/icons'
+import { toast } from '../components/toast'
 import { imageSrc } from '../media'
 import { ColorPicker } from './ColorPicker'
 import { MediaPicker } from './MediaPicker'
 import { TimerConfigFields } from './TimerConfigFields'
+import { FormBlock } from './TournamentParts'
 
 const NEW_PRESET: PresetInput = {
   name: '',
@@ -38,57 +41,81 @@ export function durationLabel(ms: number): string {
   return ms % 60000 === 0 ? `${ms / 60000} min` : formatTime(ms)
 }
 
-export function PresetsDialog({ state, onClose }: { state: AppState; onClose: () => void }) {
+/**
+ * The models (one per game): each keeps the game's logo, colour, round time, TV messages and
+ * alarm, so a new championship comes filled in. Shown as cards; the form opens over them.
+ */
+export function PresetsDialog({ state, onClose, page = false }: { state: AppState; onClose: () => void; page?: boolean }) {
   const [editing, setEditing] = useState<{ preset: Preset | null } | null>(null)
   const [removing, setRemoving] = useState<Preset | null>(null)
 
-  if (editing) {
+  // As a window, the form takes its place; as a page, it opens over the cards.
+  if (editing && !page) {
     return <PresetForm preset={editing.preset} state={state} onDone={() => setEditing(null)} />
   }
 
+  const newButton = (
+    <button type="button" className="btn btn--primary" aria-label="+ Novo modelo" onClick={() => setEditing({ preset: null })}>
+      <PlusIcon />
+      Novo modelo
+    </button>
+  )
+
   return (
-    <Dialog
-      title="Presets"
-      kicker="Modelos de campeonato"
+    <Frame
+      variant={page ? 'page' : 'dialog'}
+      title="Modelos"
+      kicker="Jogos, tempos e alarmes"
+      subtitle="Cada modelo guarda o jeito de um jogo: logo, cor, tempo da rodada, mensagens da TV e alarme. Um campeonato novo já vem preenchido com ele."
       onClose={onClose}
       wide
+      pageActions={newButton}
       actions={
         <>
           <button type="button" className="btn" onClick={onClose}>
             Fechar
           </button>
-          <button type="button" className="btn btn--primary" onClick={() => setEditing({ preset: null })}>
-            + Novo preset
-          </button>
+          {newButton}
         </>
       }
     >
-      <p className="dialog__hint">
-        Um preset guarda os valores de um jogo. Ao criar um campeonato, eles vêm preenchidos e podem ser ajustados só para ele.
-      </p>
-      {state.presets.length === 0 && <p className="empty-hint__text">Nenhum preset. Crie o primeiro.</p>}
-      <ul className="preset-list">
+      {!page && (
+        <p className="dialog__hint">
+          Um modelo guarda os valores de um jogo. Ao criar um campeonato, eles vêm preenchidos e podem ser ajustados só para ele.
+        </p>
+      )}
+      {state.presets.length === 0 && <p className="empty-hint__text">Nenhum modelo. Crie o primeiro.</p>}
+      <ul className="model-grid">
         {state.presets.map((p) => (
-          <li key={p.id} className="preset-item" style={{ '--c': p.color } as CSSProperties}>
-            <span className="color-dot" />
-            {p.image && <img className="badge-image" src={imageSrc(p.image)} alt="" />}
-            <span className="preset-item__name">{p.name}</span>
-            <span className="preset-item__meta">
-              {durationLabel(p.durationMs)} · {p.totalRounds} {p.totalRounds === 1 ? 'rodada' : 'rodadas'}
-            </span>
-            <button type="button" className="btn btn--ghost btn--icon" aria-label={`Editar ${p.name}`} onClick={() => setEditing({ preset: p })}>
-              <PencilIcon />
-            </button>
-            <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${p.name}`} onClick={() => setRemoving(p)}>
-              <TrashIcon />
-            </button>
+          <li key={p.id} className="model-card" style={{ '--c': p.color } as CSSProperties}>
+            <div className="model-card__art">
+              {p.image ? <img src={imageSrc(p.image)} alt="" /> : <span className="model-card__initial">{p.name.charAt(0)}</span>}
+            </div>
+            <div className="model-card__text">
+              <strong className="model-card__name">{p.name}</strong>
+              <span className="model-card__meta">
+                {durationLabel(p.durationMs)} · {p.totalRounds} {p.totalRounds === 1 ? 'rodada' : 'rodadas'}
+              </span>
+              <span className="model-card__extra">
+                {p.overtimeEnabled ? `Tempo extra até ${Math.round(p.overtimeDurationMs / 60000)} min` : 'Tempo extra sem limite'}
+              </span>
+            </div>
+            <div className="model-card__actions">
+              <button type="button" className="btn btn--ghost btn--icon" aria-label={`Editar ${p.name}`} title="Editar" onClick={() => setEditing({ preset: p })}>
+                <PencilIcon />
+              </button>
+              <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${p.name}`} title="Remover" onClick={() => setRemoving(p)}>
+                <TrashIcon />
+              </button>
+            </div>
           </li>
         ))}
       </ul>
+      {editing && page && <PresetForm preset={editing.preset} state={state} onDone={() => setEditing(null)} />}
       {removing && (
         <ConfirmDialog
           title={`Remover ${removing.name}?`}
-          confirmLabel="Remover preset"
+          confirmLabel="Remover modelo"
           danger
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
@@ -96,10 +123,10 @@ export function PresetsDialog({ state, onClose }: { state: AppState; onClose: ()
             setRemoving(null)
           }}
         >
-          Os campeonatos já criados com este preset continuam como estão.
+          Os campeonatos já criados com este modelo continuam como estão.
         </ConfirmDialog>
       )}
-    </Dialog>
+    </Frame>
   )
 }
 
@@ -117,18 +144,19 @@ function PresetForm({ preset, state, onDone }: { preset: Preset | null; state: A
 
   const save = () => {
     const name = input.name.trim()
-    if (!name) return setError('Dê um nome ao preset.')
+    if (!name) return setError('Dê um nome ao modelo.')
     if (input.durationMs <= 0) return setError('Defina uma duração maior que zero.')
     const final = { ...input, name }
     if (preset) dispatch({ type: 'preset/update', id: preset.id, patch: final })
     else dispatch({ type: 'preset/create', input: final })
+    toast(preset ? `Modelo ${name} salvo` : `Modelo ${name} criado`)
     onDone()
   }
 
   return (
     <Dialog
-      title={preset ? `Editar ${preset.name}` : 'Novo preset'}
-      kicker="Preset"
+      title={preset ? `Editar ${preset.name}` : 'Novo modelo'}
+      kicker="Modelo"
       onClose={onDone}
       wide
       actions={
@@ -137,21 +165,25 @@ function PresetForm({ preset, state, onDone }: { preset: Preset | null; state: A
             Cancelar
           </button>
           <button type="button" className="btn btn--primary" onClick={save}>
-            Salvar preset
+            Salvar modelo
           </button>
         </>
       }
     >
       <div className="form">
-        <label className="field">
-          Nome
-          <input className="input" value={input.name} placeholder="Ex.: LORCANA" autoFocus onChange={(e) => set({ name: e.target.value })} />
-        </label>
-        <div className="form-row">
-          <ColorPicker value={input.color} onChange={(color) => set({ color })} />
-          <MediaPicker value={input.image} onChange={(image) => set({ image })} />
-        </div>
-        <TimerConfigFields value={input} onChange={(config) => set(config)} previewDeviceId={state.settings.panelAudioDeviceId} />
+        <FormBlock step={1} title="Jogo">
+          <label className="field">
+            Nome
+            <input className="input" value={input.name} placeholder="Ex.: LORCANA" autoFocus onChange={(e) => set({ name: e.target.value })} />
+          </label>
+          <div className="form-row">
+            <ColorPicker value={input.color} onChange={(color) => set({ color })} />
+            <MediaPicker value={input.image} onChange={(image) => set({ image })} />
+          </div>
+        </FormBlock>
+        <FormBlock step={2} title="Tempo, mensagens da TV e alarme">
+          <TimerConfigFields value={input} onChange={(config) => set(config)} previewDeviceId={state.settings.panelAudioDeviceId} />
+        </FormBlock>
         {error && (
           <p className="form-error" role="alert">
             {error}

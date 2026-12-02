@@ -1,21 +1,35 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { formatClock, formatTime, isLastRoundOver, roundLabel, visualState } from '@shared/format'
+import { formatClock, formatTime, isLastRoundOver, roundLabel, statusLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
+import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
-import { PencilIcon, TrashIcon } from '../components/icons'
+import { FlagIcon, LinkIcon, LiveIcon, MoreIcon, PencilIcon, ResetIcon, ShareIcon, TrashIcon, TvIcon } from '../components/icons'
+import { Menu, MenuDivider, MenuItem, MenuLabel } from '../components/Menu'
 import { TimerFace } from '../components/TimerFace'
+import { toast } from '../components/toast'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
-import { mediaSrc } from '../media'
+import { imageSrc, mediaSrc } from '../media'
+import { gameName } from './labels'
 import { SnapshotDialog } from './SnapshotDialog'
 import { TimerControls } from './TimerControls'
 import { DRAG_TYPE } from './TvCard'
+
+/** A TV as the "Na TV" menu shows it: whether this championship is on it, and whether it has room. */
+export interface TvChoice {
+  id: string
+  name: string
+  on: boolean
+  full: boolean
+}
 
 interface Props {
   championship: Championship
   now: number
   tvNames: string[]
+  /** Every TV, to put the championship on one or take it off right from the card. */
+  tvs?: TvChoice[]
   onEdit: () => void
   /** The alarm sounding for this championship now, if any (which play of how many). */
   alarm?: AlarmProgress | null
@@ -29,10 +43,33 @@ interface Props {
   checkinFallback?: string | null
 }
 
+type Tone = 'neutral' | 'live' | 'paused' | 'warn' | 'danger' | 'info' | 'muted'
+
+/** The status in the card's corner: what the timer is doing, in words and colour. */
+function status(c: Championship, now: number, lockedUntil: number | null): { text: string; tone: Tone } {
+  if (c.ended) return { text: 'Encerrado', tone: 'muted' }
+  if (lockedUntil !== null) return { text: 'Check-in aberto', tone: 'info' }
+  const text = statusLabel(c.timer, now)
+  const state = visualState(c.timer, now)
+  if (state === 'finished' || isWaitingResults(c.timer, now)) return { text, tone: 'danger' }
+  if (state === 'overtime') return { text, tone: 'warn' }
+  if (state === 'running') return { text, tone: 'live' }
+  if (state === 'paused') return { text, tone: 'paused' }
+  return { text, tone: 'neutral' }
+}
+
+type Confirm = 'remove' | 'reset' | 'end' | null
+
+/**
+ * One championship, as the organizer runs it: who it is and how it is going on top, the clock and
+ * the round's buttons in the middle, and where it shows (TVs, shared content) at the bottom. What
+ * is rarely needed (edit, reset, end early, remove) waits in the "⋯" menu.
+ */
 export function ChampionshipCard({
   championship: c,
   now,
   tvNames,
+  tvs,
   onEdit,
   alarm = null,
   forecast = null,
@@ -43,23 +80,35 @@ export function ChampionshipCard({
   const [checkinUrl, setCheckinUrl] = useState(c.checkinUrl ?? '')
   useEffect(() => setCheckinUrl(c.checkinUrl ?? ''), [c.checkinUrl])
   const saveCheckinUrl = () => {
-    if (checkinUrl.trim() !== (c.checkinUrl ?? '')) dispatch({ type: 'championship/setCheckinUrl', id: c.id, url: checkinUrl })
+    if (checkinUrl.trim() !== (c.checkinUrl ?? '')) {
+      dispatch({ type: 'championship/setCheckinUrl', id: c.id, url: checkinUrl })
+      toast('Link do check-in salvo')
+    }
   }
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
-  const [confirmRemove, setConfirmRemove] = useState(false)
+  const [confirm, setConfirm] = useState<Confirm>(null)
   const [picking, setPicking] = useState(false)
+  const running = c.timer.status === 'running'
+  const pill = status(c, now, startLockedUntil)
 
   const save = () => {
     const name = draft.trim()
     if (name && name !== c.name) dispatch({ type: 'championship/update', id: c.id, patch: { name } })
     setEditing(false)
   }
+  // A running round is reset only on purpose; a paused or ready one right away.
+  const reset = () => (running ? setConfirm('reset') : dispatch({ type: 'timer/reset', id: c.id }))
+  const toggleTv = (tv: TvChoice) => {
+    if (tv.on) dispatch({ type: 'tv/removeChampionship', tvId: tv.id, championshipId: c.id })
+    else dispatch({ type: 'tv/addChampionship', tvId: tv.id, championshipId: c.id })
+    toast(tv.on ? `${c.name} saiu da ${tv.name}` : `${c.name} agora aparece na ${tv.name}`)
+  }
 
   return (
     <article
-      className="champ-card"
-      data-state={visualState(c.timer, now)}
+      className="champ"
+      data-state={c.ended ? 'ended' : visualState(c.timer, now)}
       style={{ '--c': c.color } as CSSProperties}
       draggable={!editing}
       onDragStart={(e) => {
@@ -67,96 +116,114 @@ export function ChampionshipCard({
         e.dataTransfer.effectAllowed = 'copy'
       }}
     >
-      <header className="champ-card__head">
-        <span className="color-dot" />
-        {editing ? (
-          <input
-            className="input champ-card__name-input"
-            aria-label="Nome do campeonato"
-            value={draft}
-            autoFocus
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={save}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') save()
-              if (e.key === 'Escape') setEditing(false)
-            }}
-          />
-        ) : (
-          <button
-            type="button"
-            className="champ-card__name"
-            aria-label={`Renomear ${c.name}`}
-            title="Clique para renomear"
-            onClick={() => {
-              setDraft(c.name)
-              setEditing(true)
-            }}
-          >
-            {c.name}
-          </button>
-        )}
-        <button type="button" className="btn btn--ghost btn--icon" aria-label={`Editar ${c.name}`} title="Editar" onClick={onEdit}>
-          <PencilIcon />
-        </button>
-        <button
-          type="button"
-          className="btn btn--ghost btn--icon"
-          aria-label={`Remover ${c.name}`}
-          title="Remover"
-          onClick={() => setConfirmRemove(true)}
-        >
-          <TrashIcon />
-        </button>
+      <header className="champ__head">
+        <span className="champ__logo" aria-hidden="true">
+          {c.image ? <img src={imageSrc(c.image)} alt="" /> : <span className="color-dot" />}
+        </span>
+        <div className="champ__title">
+          {editing ? (
+            <input
+              className="input champ__name-input"
+              aria-label="Nome do campeonato"
+              value={draft}
+              autoFocus
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={save}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') save()
+                if (e.key === 'Escape') setEditing(false)
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              className="champ__name"
+              aria-label={`Renomear ${c.name}`}
+              title="Clique para renomear"
+              onClick={() => {
+                setDraft(c.name)
+                setEditing(true)
+              }}
+            >
+              {c.name}
+            </button>
+          )}
+          <span className="champ__sub">
+            <span className="round-pill">{roundLabel(c.round, c.totalRounds)}</span>
+            <span className="champ__game">{gameName(c)}</span>
+          </span>
+        </div>
+        <span className={`status-pill status-pill--${pill.tone}`}>{pill.text}</span>
+        <Menu label={<MoreIcon />} ariaLabel={`Mais ações de ${c.name}`} title="Mais ações" className="btn btn--ghost btn--icon champ__more">
+          {(close) => (
+            <>
+              <MenuItem
+                icon={<PencilIcon />}
+                hint="Formato, tempos e rodadas"
+                onSelect={() => {
+                  close()
+                  onEdit()
+                }}
+              >
+                Editar {c.name}
+              </MenuItem>
+              {!c.ended && (
+                <MenuItem
+                  icon={<ResetIcon />}
+                  hint="Volta o timer para o tempo da rodada"
+                  onSelect={() => {
+                    close()
+                    reset()
+                  }}
+                >
+                  Reiniciar
+                </MenuItem>
+              )}
+              {!c.ended && (
+                <MenuItem
+                  icon={<FlagIcon />}
+                  hint="A TV mostra que o torneio acabou"
+                  onSelect={() => {
+                    close()
+                    setConfirm('end')
+                  }}
+                >
+                  Encerrar torneio agora
+                </MenuItem>
+              )}
+              <MenuDivider />
+              <MenuItem
+                danger
+                icon={<TrashIcon />}
+                onSelect={() => {
+                  close()
+                  setConfirm('remove')
+                }}
+              >
+                Remover {c.name}
+              </MenuItem>
+            </>
+          )}
+        </Menu>
       </header>
 
-      <div className="champ-card__meta">
-        <span className="round-pill">{roundLabel(c.round, c.totalRounds)}</span>
-        <span className={`champ-card__tvs${tvNames.length ? '' : ' champ-card__tvs--none'}`}>
-          {tvNames.length ? tvNames.join(' · ') : 'Fora das TVs'}
-        </span>
-        {alarm && (
-          <span className={`alarm-count${alarm.done ? ' alarm-count--done' : ''}`} role="status">
-            {alarm.done ? `Alarme tocou ${alarm.played} de ${alarm.plays}` : `Alarme tocando: ${alarm.played} de ${alarm.plays}`}
-          </span>
-        )}
-      </div>
+      {alarm && (
+        <p className={`alarm-count${alarm.done ? ' alarm-count--done' : ''}`} role="status">
+          {alarm.done ? `Alarme tocou ${alarm.played} de ${alarm.plays}` : `Alarme tocando: ${alarm.played} de ${alarm.plays}`}
+        </p>
+      )}
 
       {c.ended ? (
-        <div className="champ-card__ended">
+        <div className="champ__ended">
           <strong>Torneio encerrado</strong>
-          {c.startedAt !== null && c.endedAt !== null && <span className="champ-card__duration">Duração: {formatDuration(c.endedAt - c.startedAt)}</span>}
+          {c.startedAt !== null && c.endedAt !== null && <span className="champ__duration">Duração: {formatDuration(c.endedAt - c.startedAt)}</span>}
           <span>A TV mostra que acabou. Compartilhe o resultado ou os créditos abaixo.</span>
         </div>
       ) : (
-        <>
+        <div className="champ__body">
           <TimerFace championship={c} now={now} size="card" />
           <TimerControls championship={c} now={now} lockedUntil={startLockedUntil} />
-          {forecast && (
-            <p className="champ-card__forecast" data-testid="forecast">
-              Término previsto ~{formatClock(forecast.at)} · {basisLabel(forecast)}
-            </p>
-          )}
-          {/* A calendar tournament's own check-in link (a QR code on the TVs), until it starts:
-              each week of a weekly tournament gets its own. */}
-          {c.startedAt === null && !c.ended && (
-            <label className="champ-card__checkin">
-              <span>Link do check-in</span>
-              <input
-                className="input"
-                aria-label="Link do check-in"
-                inputMode="url"
-                value={checkinUrl}
-                placeholder={checkinFallback ? `vazio = ${checkinFallback}` : 'Cole o link deste torneio (vira QR code nas TVs)'}
-                onChange={(e) => setCheckinUrl(e.target.value)}
-                onBlur={saveCheckinUrl}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') saveCheckinUrl()
-                }}
-              />
-            </label>
-          )}
-        </>
+        </div>
       )}
 
       {isLastRoundOver(c, now) && (
@@ -171,57 +238,163 @@ export function ChampionshipCard({
         </div>
       )}
 
-      <div className="champ-card__print">
-        {c.liveWindow ? (
-          <>
-            <span className="champ-card__print-label">● Janela ao vivo na TV</span>
-            <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
-              Trocar Conteúdo
-            </button>
-            <button type="button" className="link-danger" title="Tirar o conteúdo da TV" onClick={() => dispatch({ type: 'championship/setLive', id: c.id, source: null })}>
-              Remover
-            </button>
-          </>
-        ) : c.snapshot ? (
-          <>
-            <img className="champ-card__print-thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
-            <span className="champ-card__print-label">
-              {c.snapshotUntil !== null && `sai em ${formatTime(Math.max(0, c.snapshotUntil - now))}`}
-            </span>
-            <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
-              Trocar Conteúdo
-            </button>
-            <button type="button" className="link-danger" title="Tirar o conteúdo da TV" onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}>
-              Remover
-            </button>
-          </>
+      <footer className="champ__foot">
+        {tvs ? (
+          <Menu
+            label={
+              <>
+                <TvIcon />
+                <span className={tvNames.length ? undefined : 'champ__tvs--none'}>{tvNames.length ? tvNames.join(' · ') : 'Fora das TVs'}</span>
+              </>
+            }
+            ariaLabel={`TVs de ${c.name}`}
+            title="Escolher em quais TVs ele aparece"
+            align="start"
+            className="chip-btn"
+          >
+            {() => (
+              <>
+                <div className="menu__label">Mostrar {c.name} na TV</div>
+                {tvs.length === 0 && <MenuLabel>Nenhuma TV conectada</MenuLabel>}
+                {tvs.map((tv) => (
+                  <MenuItem
+                    key={tv.id}
+                    checked={tv.on}
+                    disabled={!tv.on && tv.full}
+                    hint={!tv.on && tv.full ? 'TV cheia (4 campeonatos)' : undefined}
+                    onSelect={() => toggleTv(tv)}
+                  >
+                    {tv.name}
+                  </MenuItem>
+                ))}
+              </>
+            )}
+          </Menu>
         ) : (
-          <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
+          <span className={`chip-btn chip-btn--static${tvNames.length ? '' : ' champ__tvs--none'}`}>
+            <TvIcon />
+            {tvNames.length ? tvNames.join(' · ') : 'Fora das TVs'}
+          </span>
+        )}
+
+        {c.liveWindow ? (
+          <span className="share share--live">
+            <LiveIcon />
+            <span className="share__label">Janela ao vivo na TV</span>
+            <button type="button" className="link-btn" onClick={() => setPicking(true)}>
+              Trocar Conteúdo
+            </button>
+            <button
+              type="button"
+              className="link-btn link-btn--danger"
+              title="Tirar o conteúdo da TV"
+              onClick={() => dispatch({ type: 'championship/setLive', id: c.id, source: null })}
+            >
+              Remover
+            </button>
+          </span>
+        ) : c.snapshot ? (
+          <span className="share">
+            <img className="share__thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
+            <span className="share__label">{c.snapshotUntil !== null && `sai em ${formatTime(Math.max(0, c.snapshotUntil - now))}`}</span>
+            <button type="button" className="link-btn" onClick={() => setPicking(true)}>
+              Trocar Conteúdo
+            </button>
+            <button
+              type="button"
+              className="link-btn link-btn--danger"
+              title="Tirar o conteúdo da TV"
+              onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}
+            >
+              Remover
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="chip-btn" onClick={() => setPicking(true)} title="Mostrar o pareamento ou a classificação na TV">
+            <ShareIcon />
             Compartilhar Conteúdo
           </button>
         )}
-      </div>
+      </footer>
+
+      {forecast && (
+        <p className="champ__forecast" data-testid="forecast">
+          Término previsto ~{formatClock(forecast.at)} · {basisLabel(forecast)}
+        </p>
+      )}
+
+      {/* A calendar tournament's own check-in link (a QR code on the TVs), until it starts:
+          each week of a weekly tournament gets its own. */}
+      {c.startedAt === null && !c.ended && (
+        <details className="champ__checkin">
+          <summary>
+            <LinkIcon />
+            {c.checkinUrl ? 'Check-in com link próprio' : checkinFallback ? 'Check-in com o link padrão' : 'Adicionar link do check-in'}
+          </summary>
+          <input
+            className="input"
+            aria-label="Link do check-in"
+            inputMode="url"
+            value={checkinUrl}
+            placeholder={checkinFallback ? `vazio = ${checkinFallback}` : 'Cole o link deste torneio (vira QR code nas TVs)'}
+            onChange={(e) => setCheckinUrl(e.target.value)}
+            onBlur={saveCheckinUrl}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') saveCheckinUrl()
+            }}
+          />
+        </details>
+      )}
+
       {picking && <SnapshotDialog championship={c} onClose={() => setPicking(false)} />}
 
-      {confirmRemove && (
+      {confirm === 'remove' && (
         <ConfirmDialog
           title={`Remover ${c.name}?`}
           confirmLabel="Remover campeonato"
           danger
-          onCancel={() => setConfirmRemove(false)}
+          onCancel={() => setConfirm(null)}
           onConfirm={() => {
             dispatch({ type: 'championship/remove', id: c.id })
-            setConfirmRemove(false)
+            setConfirm(null)
+            toast(`${c.name} foi removido`)
           }}
         >
           O campeonato e o tempo dele serão apagados e ele sairá de todas as TVs.
           {calendarDay && (
             <>
               {' '}
-              Este campeonato vem do Calendário ({calendarDay}). Removê-lo cancela o torneio desse dia: ele sai do telão
-              e não é criado de novo. Os outros dias do calendário continuam iguais.
+              Este campeonato vem do Calendário ({calendarDay}). Removê-lo cancela o torneio desse dia: ele sai do telão e não é
+              criado de novo. Os outros dias do calendário continuam iguais.
             </>
           )}
+        </ConfirmDialog>
+      )}
+      {confirm === 'reset' && (
+        <ConfirmDialog
+          title={`Reiniciar ${c.name}?`}
+          confirmLabel="Reiniciar timer"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            dispatch({ type: 'timer/reset', id: c.id })
+            setConfirm(null)
+          }}
+        >
+          O timer voltará para a duração configurada e ficará pronto para iniciar.
+        </ConfirmDialog>
+      )}
+      {confirm === 'end' && (
+        <ConfirmDialog
+          title={`Encerrar ${c.name} agora?`}
+          confirmLabel="Encerrar torneio"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            dispatch({ type: 'championship/end', id: c.id })
+            setConfirm(null)
+            toast(`${c.name} encerrado`)
+          }}
+        >
+          A TV passa a mostrar que o torneio acabou e ele entra no histórico. Você ainda pode compartilhar o resultado depois.
         </ConfirmDialog>
       )}
     </article>

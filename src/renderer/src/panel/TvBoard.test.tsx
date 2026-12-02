@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
-import { installFakeApi, makeState, makeTv } from '../test-utils'
+import { installFakeApi, makeChampionship, makeState, makeTv } from '../test-utils'
 import { TvBoard } from './TvBoard'
 
 const notebook: DisplayInfo = { id: 1, label: 'Tela integrada', primary: true, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }
@@ -139,4 +139,34 @@ test('with the computer screen hidden its card is gone and a line brings it back
   expect(screen.getByRole('heading', { name: 'TV Entrada' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Mostrar Tela Principal' }))
   expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { hideMainTv: false } })
+})
+
+describe('with more than two TVs the list is compact', () => {
+  const lg: DisplayInfo = { id: 3, label: 'LG', primary: false, bounds: { x: 3840, y: 0, width: 1920, height: 1080 } }
+  const aoc: DisplayInfo = { id: 4, label: 'AOC', primary: false, bounds: { x: 5760, y: 0, width: 1920, height: 1080 } }
+  const tvA = makeTv({ name: 'TV Entrada', display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 } })
+  const tvB = makeTv({ name: 'TV Lateral', display: { id: 3, label: 'LG', width: 1920, height: 1080 } })
+  const tvC = makeTv({ name: 'TV Balcão', display: { id: 4, label: 'AOC', width: 1920, height: 1080 } })
+
+  test('each TV is one line with what it shows; opening one closes the other', () => {
+    const magic = makeChampionship({ name: 'MAGIC' })
+    const a = { ...tvA, slots: [magic.id] }
+    board(makeState({ tvs: [a, tvB, tvC], championships: [magic] }), [notebook, samsung, lg, aoc])
+    // Closed: no message fields, but the championship and its time are there.
+    expect(screen.queryAllByLabelText('Mensagem na TV')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /Abrir TV Entrada: MAGIC/ })).toHaveTextContent('50:00')
+    expect(screen.getByRole('button', { name: /Abrir TV Balcão: tela de descanso/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir TV Entrada' }))
+    expect(screen.getAllByLabelText('Mensagem na TV')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir TV Lateral' }))
+    expect(screen.getAllByLabelText('Mensagem na TV')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Recolher TV Lateral' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Abrir TV Entrada' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('with two TVs both stay open', () => {
+    board(makeState({ tvs: [tvA, tvB] }), [notebook, samsung, lg])
+    expect(screen.getAllByLabelText('Mensagem na TV')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /^Abrir/ })).not.toBeInTheDocument()
+  })
 })

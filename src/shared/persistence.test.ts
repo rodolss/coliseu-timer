@@ -44,7 +44,9 @@ function sampleState(): AppState {
         audioDeviceId: '',
         released: false,
         rotation: 0,
-        slideshow: false
+        slideshow: false,
+        showToday: true,
+        showUpcoming: true
       }
     ]
   }
@@ -69,7 +71,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, lastSeenVersion: '' })
     expect(s.version).toBe(1)
   })
 })
@@ -259,4 +261,12 @@ test('a saved championship named "Standart" is renamed "Standard"', () => {
   const base = defaultState(id)
   const created = applyCommand(base, { type: 'championship/create', input: { ...championshipInputFromPreset(base.presets[0]!), name: 'Standart' } }, 0, id)
   expect(parseState(JSON.parse(JSON.stringify(created)), 0, id).championships[0]!.name).toBe('Standard')
+})
+
+test("a TV shows today's and the next days' tournaments unless turned off (older data: on)", () => {
+  const base = defaultState(idGen())
+  const tvRaw = { id: 'tv1', name: 'TV', display: null, layout: 1, slots: [null], message: '', alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 }
+  const id = idGen()
+  expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true })
+  expect(parseState({ ...base, tvs: [{ ...tvRaw, showToday: false, showUpcoming: false }] }, 0, id).tvs[0]).toMatchObject({ showToday: false, showUpcoming: false })
 })

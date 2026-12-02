@@ -14,6 +14,10 @@ beforeEach(() => {
 
 const pokemon = () => state.presets.find((p) => p.name === 'POKEMON')!
 
+/** The game is picked by its logo; the timings are summarised until asked to open. */
+const pickGame = (name: string) => fireEvent.click(screen.getByRole('radio', { name }))
+const adjust = () => fireEvent.click(screen.getByRole('button', { name: 'Ajustar tempos' }))
+
 function fill(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 }
@@ -21,7 +25,8 @@ function fill(label: string, value: string) {
 describe('ChampionshipDialog — create', () => {
   test('picking a preset fills in its values', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', pokemon().id)
+    adjust()
+    pickGame('POKEMON')
     expect(screen.getByLabelText('Formato / tipo de torneio')).toHaveValue('')
     expect(screen.getByLabelText('Minutos')).toHaveValue(50)
   })
@@ -29,7 +34,8 @@ describe('ChampionshipDialog — create', () => {
   test('changes apply to this championship only, not to the preset', () => {
     const onClose = vi.fn()
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={onClose} />)
-    fill('Preset', pokemon().id)
+    adjust()
+    pickGame('POKEMON')
     fill('Minutos', '40')
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
     expect(dispatch).toHaveBeenCalledTimes(1)
@@ -44,10 +50,11 @@ describe('ChampionshipDialog — create', () => {
 
   test('can also save the variation as a new preset', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', pokemon().id)
+    adjust()
+    pickGame('POKEMON')
     fill('Formato / tipo de torneio', 'Expanded')
     fill('Minutos', '25')
-    fireEvent.click(screen.getByLabelText('Salvar também como novo preset'))
+    fireEvent.click(screen.getByLabelText('Salvar também como novo modelo'))
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
     const types = dispatch.mock.calls.map((c) => c[0].type)
     expect(types).toEqual(['championship/create', 'preset/create'])
@@ -58,6 +65,7 @@ describe('ChampionshipDialog — create', () => {
 
   test('a zero duration is refused with a message', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    adjust()
     fill('Horas', '0')
     fill('Minutos', '0')
     fill('Segundos', '0')
@@ -68,6 +76,7 @@ describe('ChampionshipDialog — create', () => {
 
   test('duration shortcuts set the minutes', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    adjust()
     fireEvent.click(screen.getByRole('button', { name: '30 min' }))
     expect(screen.getByLabelText('Minutos')).toHaveValue(30)
     expect(screen.getByLabelText('Horas')).toHaveValue(0)
@@ -75,6 +84,7 @@ describe('ChampionshipDialog — create', () => {
 
   test('the overtime limit can be turned off', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+    adjust()
     fireEvent.click(screen.getByLabelText('Limitar tempo extra'))
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
     const cmd = dispatch.mock.calls[0]![0]
@@ -87,7 +97,8 @@ describe('ChampionshipDialog — edit', () => {
   test('saving dispatches an update', () => {
     const c = makeChampionship({ name: 'MAGIC', round: 2 })
     render(<ChampionshipDialog mode={{ kind: 'edit', championship: c }} state={state} onClose={vi.fn()} />)
-    expect(screen.queryByLabelText('Preset')).not.toBeInTheDocument()
+    adjust()
+    expect(screen.queryByRole('radiogroup', { name: 'Jogo' })).not.toBeInTheDocument()
     fill('Rodada atual', '3')
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
     const cmd = dispatch.mock.calls[0]![0]
@@ -97,17 +108,19 @@ describe('ChampionshipDialog — edit', () => {
 
 test('without overtime the form still explains the wait for results', () => {
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+  adjust()
   fireEvent.click(screen.getByLabelText('Limitar tempo extra'))
   expect(screen.getByText(/o relógio continua contando/)).toBeInTheDocument()
 })
 
 test('what belongs to the game is set in the preset only, and the championship takes it from there', () => {
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
+  adjust()
   for (const label of ['Cor', 'Mensagem ao fim do tempo', 'Mensagem ao fim do tempo extra', 'Som', 'Toques ao fim do tempo', 'Toques ao fim do tempo extra']) {
     expect(screen.queryByLabelText(label)).not.toBeInTheDocument()
   }
   expect(screen.queryByText(/Volume do alarme/)).not.toBeInTheDocument()
-  fill('Preset', pokemon().id)
+  pickGame('POKEMON')
   fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
   const cmd = dispatch.mock.calls[0]![0]
   if (cmd.type !== 'championship/create') throw new Error('expected create')
@@ -124,22 +137,21 @@ test('what belongs to the game is set in the preset only, and the championship t
 })
 
 describe('tournament format', () => {
-  const magic = () => state.presets.find((p) => p.name === 'MAGIC')!
   const formatSelect = () => screen.getByLabelText('Formato / tipo de torneio') as HTMLSelectElement
   const options = () => Array.from(formatSelect().options).map((o) => o.textContent)
 
   test('the official formats of the chosen game are offered', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', magic().id)
+    pickGame('MAGIC')
     expect(options()).toEqual(expect.arrayContaining(['Commander', 'Standard', 'Modern', 'Pauper']))
-    fill('Preset', pokemon().id)
+    pickGame('POKEMON')
     expect(options()).toEqual(expect.arrayContaining(['Standard', 'Expanded']))
     expect(options()).not.toContain('Commander')
   })
 
   test('the chosen format is the title of the championship', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', magic().id)
+    pickGame('MAGIC')
     fill('Formato / tipo de torneio', 'Commander')
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'championship/create', input: expect.objectContaining({ name: 'Commander' }) }))
@@ -147,7 +159,7 @@ describe('tournament format', () => {
 
   test('a new format can be created, kept for that game and used right away', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', magic().id)
+    pickGame('MAGIC')
     fill('Formato / tipo de torneio', '__new__')
     fireEvent.change(screen.getByLabelText('Nome do novo formato'), { target: { value: 'Cube' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar formato' }))
@@ -159,7 +171,7 @@ describe('tournament format', () => {
   test('formats you created show up and can be deleted', () => {
     const withCube = { ...state, customFormats: { magic: ['Cube'] } }
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={withCube} onClose={vi.fn()} />)
-    fill('Preset', magic().id)
+    pickGame('MAGIC')
     expect(screen.getByRole('group', { name: 'Criados por você' })).toHaveTextContent('Cube')
     fill('Formato / tipo de torneio', 'Cube')
     fireEvent.click(screen.getByRole('button', { name: 'Excluir este formato' }))
@@ -176,7 +188,7 @@ describe('tournament format', () => {
 test('the logo is not chosen when creating a championship: it comes from the preset', () => {
   render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
   expect(screen.queryByLabelText('Logo do jogo')).not.toBeInTheDocument()
-  fill('Preset', pokemon().id)
+  pickGame('POKEMON')
   fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
   const cmd = dispatch.mock.calls[0]![0]
   if (cmd.type !== 'championship/create') throw new Error('expected create')
@@ -184,11 +196,11 @@ test('the logo is not chosen when creating a championship: it comes from the pre
 })
 
 describe('the format sets the round time and overtime', () => {
-  const preset = (name: string) => state.presets.find((p) => p.name === name)!
 
   test('Flesh and Blood Blitz: 35 minutes, 3 minutes of extra time', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', preset('FLESH AND BLOOD').id)
+    adjust()
+    pickGame('FLESH AND BLOOD')
     fill('Formato / tipo de torneio', 'Blitz')
     expect(screen.getByLabelText('Minutos')).toHaveValue(35)
     expect(screen.getByLabelText('Limitar tempo extra')).toBeChecked()
@@ -197,7 +209,8 @@ describe('the format sets the round time and overtime', () => {
 
   test('Magic Commander: 90 minutes, no limit on the extra time', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', preset('MAGIC').id)
+    adjust()
+    pickGame('MAGIC')
     fill('Formato / tipo de torneio', 'Commander')
     expect(screen.getByLabelText('Horas')).toHaveValue(1)
     expect(screen.getByLabelText('Minutos')).toHaveValue(30)
@@ -206,7 +219,7 @@ describe('the format sets the round time and overtime', () => {
 
   test('the extra-turns message of the format goes with the championship', () => {
     render(<ChampionshipDialog mode={{ kind: 'create' }} state={state} onClose={vi.fn()} />)
-    fill('Preset', preset('POKEMON').id)
+    pickGame('POKEMON')
     fill('Formato / tipo de torneio', 'Pré-release')
     fireEvent.click(screen.getByRole('button', { name: 'Criar campeonato' }))
     expect(dispatch).toHaveBeenCalledWith(
