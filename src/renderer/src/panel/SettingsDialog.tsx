@@ -64,6 +64,8 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
   const tvs = state.tvs
   const rotation = common(tvs.map((tv) => tv.rotation))
   const alarmOn = common(tvs.map((tv) => tv.alarmOnTv))
+  const showToday = common(tvs.map((tv) => tv.showToday))
+  const showUpcoming = common(tvs.map((tv) => tv.showUpcoming))
   const audio = common(tvs.map((tv) => tv.audioDeviceId))
   const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
 
@@ -150,6 +152,28 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
                 onChange={() => updateAll({ alarmOnTv: alarmOn !== true })}
               />
               Tocar alarme em todas as TVs
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={showToday === true}
+                ref={(el) => {
+                  if (el) el.indeterminate = showToday === 'mixed'
+                }}
+                onChange={() => updateAll({ showToday: showToday !== true })}
+              />
+              Tela de hoje em todas as TVs (torneios do dia)
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={showUpcoming === true}
+                ref={(el) => {
+                  if (el) el.indeterminate = showUpcoming === 'mixed'
+                }}
+                onChange={() => updateAll({ showUpcoming: showUpcoming !== true })}
+              />
+              Tela de próximos torneios em todas as TVs (desligando as duas, fica só a logo e a hora)
             </label>
             <div className="settings-all__message">
               <label className="field form-row__grow">

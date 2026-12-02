@@ -51,6 +51,8 @@ export function makeTv(partial: Partial<Tv> = {}): Tv {
     rotation: 0,
     audioDeviceId: '',
     slideshow: false,
+    showToday: true,
+    showUpcoming: true,
     ...partial
   }
 }

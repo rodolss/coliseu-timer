@@ -126,6 +126,10 @@ export interface Tv {
   audioDeviceId: string
   /** While its tournaments are on, the TV also shows the calendar slides between the timers. */
   slideshow: boolean
+  /** On a TV without timers (and in its slideshow): today's tournaments. Off with showUpcoming too: only the logo and clock. */
+  showToday: boolean
+  /** On a TV without timers (and in its slideshow): the tournaments of the next days. */
+  showUpcoming: boolean
 }
 
 export interface Settings {

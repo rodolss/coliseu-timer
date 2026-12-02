@@ -280,7 +280,8 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
   // A featured tournament is announced earlier: up to the end of the board's look-ahead (30 days).
   const upcoming = entries.filter((e) => !isToday(e) && (e.startAt < horizon.getTime() || e.event.featured))
   type Kind = keyof typeof SLIDE_MS
-  const calendar: Kind[] = [...(todays.length ? ['today' as const] : []), ...(upcoming.length ? ['upcoming' as const] : [])]
+  // Each TV chooses which calendar screens it shows; with both off it keeps to the logo and clock.
+  const calendar: Kind[] = [...(todays.length && tv.showToday ? ['today' as const] : []), ...(upcoming.length && tv.showUpcoming ? ['upcoming' as const] : [])]
   const kinds: Kind[] = timers ? ['timers', ...calendar] : [...calendar, 'rest']
   // A check-in QR code on the today slide keeps it on longer, for people to get their phones out.
   const durations: Record<Kind, number> = {

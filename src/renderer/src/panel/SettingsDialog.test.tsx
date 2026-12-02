@@ -156,3 +156,9 @@ test('spoken announcements can be turned off (on by default)', () => {
   fireEvent.click(box)
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { voiceAnnouncements: false } })
 })
+
+test('the calendar screens can be turned off on every TV at once', () => {
+  render(<SettingsDialog state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByLabelText(/Tela de próximos torneios em todas as TVs/))
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { showUpcoming: false } })
+})

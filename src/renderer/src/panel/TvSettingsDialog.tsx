@@ -167,6 +167,18 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
       <section className="tv-settings__group">
         <h4 className="tv-settings__title">Calendário</h4>
         <Switch
+          label="Tela de hoje"
+          description="Sem timers, a TV mostra os torneios do dia, com o check-in e o QR code."
+          checked={tv.showToday}
+          onChange={(showToday) => dispatch({ type: 'tv/update', id: tv.id, patch: { showToday } })}
+        />
+        <Switch
+          label="Tela de próximos torneios"
+          description="Sem timers, a TV mostra os torneios dos próximos dias. Com as duas telas desligadas, ela fica só com a logo e a hora."
+          checked={tv.showUpcoming}
+          onChange={(showUpcoming) => dispatch({ type: 'tv/update', id: tv.id, patch: { showUpcoming } })}
+        />
+        <Switch
           label="Slideshow do calendário durante os torneios"
           description="Com torneios nesta TV, ela alterna: timers por 60 s, depois os torneios de hoje e dos próximos dias. Nos minutos finais, no tempo extra e no alarme, os timers ficam fixos."
           checked={tv.slideshow}

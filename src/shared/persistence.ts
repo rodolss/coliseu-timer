@@ -213,7 +213,9 @@ function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
     released: false,
     rotation: ([0, 90, 180, 270] as const).find((r) => r === raw.rotation) ?? 0,
     audioDeviceId: strOr(raw.audioDeviceId, ''),
-    slideshow: boolOr(raw.slideshow, false)
+    slideshow: boolOr(raw.slideshow, false),
+    showToday: boolOr(raw.showToday, true),
+    showUpcoming: boolOr(raw.showUpcoming, true)
   }
 }
 

@@ -169,6 +169,30 @@ describe('calendar slides on a TV without timers', () => {
     return render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={now} state={state} />)
   }
 
+  test('each TV chooses its calendar screens: with both off it keeps to the logo and clock', () => {
+    const state = calendarState()
+    const quiet = makeTv({ slots: [null], showToday: false, showUpcoming: false })
+    // Anywhere in the cycle: only the resting screen.
+    for (const at of [t0, t0 + 20_000, t0 + 55_000]) {
+      const { unmount } = render(<TvScreen tv={quiet} championships={[]} now={at} state={state} />)
+      expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
+      expect(screen.queryByTestId('tv-board')).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  test('today on, next days off: today and the logo screen only', () => {
+    const state = calendarState()
+    const tv = makeTv({ slots: [null], showUpcoming: false })
+    // Today 15 s, then the logo screen 15 s: a 30 s cycle.
+    const start = Math.floor(NOW / 30_000) * 30_000
+    const { unmount } = render(<TvScreen tv={tv} championships={[]} now={start + 2_000} state={state} />)
+    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+    unmount()
+    render(<TvScreen tv={tv} championships={[]} now={start + 20_000} state={state} />)
+    expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
+  })
+
   test('first today, airport style', () => {
     screenAt(t0)
     expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()

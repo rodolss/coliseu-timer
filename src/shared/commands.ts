@@ -29,9 +29,9 @@ export type ChampionshipInput = TimerConfig & {
 export type PresetInput = Omit<Preset, 'id'>
 
 /** What 'Configurações' can change on every TV at once. */
-export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDeviceId' | 'rotation' | 'released' | 'slideshow'>>
+export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDeviceId' | 'rotation' | 'released' | 'slideshow' | 'showToday' | 'showUpcoming'>>
 
-export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation' | 'slideshow'>>
+export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation' | 'slideshow' | 'showToday' | 'showUpcoming'>>
 
 export type Command =
   | { type: 'championship/create'; input: ChampionshipInput }
@@ -342,7 +342,9 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         released: false,
         rotation: 0,
         audioDeviceId: '',
-        slideshow: false
+        slideshow: false,
+        showToday: true,
+        showUpcoming: true
       }
       const ignored = state.settings.ignoredDisplayIds
       const settings = cmd.display && ignored.includes(cmd.display.id)

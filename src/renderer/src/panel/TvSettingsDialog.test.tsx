@@ -125,3 +125,11 @@ test('the calendar slideshow can run on a TV while its tournaments are on', () =
   fireEvent.click(box)
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId, patch: { slideshow: true } })
 })
+
+test("the TV's calendar screens can be turned off one by one", () => {
+  render(<TvSettingsDialog tvId={tvId()} state={state} onClose={vi.fn()} />)
+  fireEvent.click(screen.getByRole('switch', { name: 'Tela de próximos torneios' }))
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId(), patch: { showUpcoming: false } })
+  fireEvent.click(screen.getByRole('switch', { name: 'Tela de hoje' }))
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tvId(), patch: { showToday: false } })
+})

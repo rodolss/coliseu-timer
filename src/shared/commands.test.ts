@@ -221,7 +221,9 @@ describe('tvs', () => {
       audioDeviceId: '',
       released: false,
       rotation: 0,
-      slideshow: false
+      slideshow: false,
+      showToday: true,
+      showUpcoming: true
     })
   })
 
