@@ -11,6 +11,36 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.9.0',
+    title: 'Torneios em destaque e tempos por formato',
+    items: [
+      {
+        heading: 'Tela exclusiva para torneio em destaque',
+        text: 'Um torneio marcado com ★ no calendário ganha uma tela só dele nas TVs, com luzes na cor do jogo, contagem regressiva, inscrição, premiação (o campo Observação) e QR code. Dá para desligar por TV ou em todas.'
+      },
+      {
+        heading: 'Programação',
+        text: 'A tela de próximos torneios agora se chama Programação e mostra os próximos 8 dias. Os torneios em destaque aparecem sempre, seja qual for a data.'
+      },
+      {
+        heading: 'Tempos de cada formato',
+        text: 'Em Modelos → Editar, cada formato do jogo tem rodada, tempo extra, turnos extras e mensagem da TV, já preenchidos. Mude o que quiser, volte ao oficial com um clique ou crie os seus formatos.'
+      },
+      {
+        heading: 'Riftbound com rodada de 60 minutos',
+        text: 'Segue a recomendação oficial. Só muda onde a loja ainda usava os 55 minutos antigos.'
+      },
+      {
+        heading: 'Editor de modelos mais simples',
+        text: 'Tudo em três partes. Clique na logo para trocar a imagem, e o programa pergunta antes de fechar se houver alteração não salva.'
+      },
+      {
+        heading: 'Widget mostra quando está pausado',
+        text: 'A janelinha acima da hora do Windows agora avisa quando um timer está pausado, inclusive no tempo extra.'
+      }
+    ]
+  },
+  {
     version: '1.8.0',
     title: 'Widget do timer na área de trabalho',
     items: [
