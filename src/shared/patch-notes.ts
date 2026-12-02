@@ -11,6 +11,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.8.0',
+    title: 'Widget do timer na área de trabalho',
+    items: [
+      {
+        heading: 'Widget acima da hora do Windows',
+        text: 'Quando o painel está fechado, minimizado ou atrás de outras janelas, uma janelinha sempre por cima mostra cada campeonato em andamento: a logo do jogo, o formato e o tempo restante.'
+      },
+      {
+        heading: 'Um clique abre o painel',
+        text: 'Clique no widget para voltar ao painel. Ele não tira o foco do que você está fazendo e some sozinho quando o painel está na frente.'
+      },
+      {
+        heading: 'Pode desligar',
+        text: 'Em Configurações → Computador, o interruptor "Widget do timer na área de trabalho" liga e desliga a janelinha.'
+      }
+    ]
+  },
+  {
     version: '1.7.0',
     title: 'Tela do organizador totalmente nova',
     items: [

@@ -1,6 +1,7 @@
 import { IdentifyView } from './views/IdentifyView'
 import { PanelView } from './views/PanelView'
 import { TvView } from './views/TvView'
+import { WidgetView } from './views/WidgetView'
 
 export function App() {
   const params = new URLSearchParams(window.location.search)
@@ -8,6 +9,7 @@ export function App() {
   if (view === 'identify') {
     return <IdentifyView n={params.get('n') ?? '?'} label={params.get('label') ?? ''} primary={params.get('primary') === '1'} />
   }
+  if (view === 'widget') return <WidgetView />
   if (view === 'tv') return <TvView tvId={params.get('id') ?? ''} />
   return <PanelView />
 }

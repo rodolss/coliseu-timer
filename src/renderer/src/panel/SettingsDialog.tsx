@@ -310,6 +310,12 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
           onChange={(lockMouse) => dispatch({ type: 'settings/update', patch: { lockMouse } })}
         />
         <Switch
+          label="Widget do timer na área de trabalho"
+          description="Uma janelinha sempre por cima, acima da hora do Windows, mostra o tempo dos campeonatos quando o painel está fechado, minimizado ou atrás de outras janelas. Clique nela para abrir o painel."
+          checked={state.settings.showWidget}
+          onChange={(showWidget) => dispatch({ type: 'settings/update', patch: { showWidget } })}
+        />
+        <Switch
           label="Avisos falados"
           description="Uma voz anuncia a rodada, o check-in e o fim do tempo, pela saída de som acima."
           checked={state.settings.voiceAnnouncements}

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, Menu, nativeImage, screen, Tray } from 'electron'
 import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
+import { widgetChampionships, widgetSize } from '@shared/widget'
 import type { Store } from './store'
 import { lockNavigation, windowPreferences } from './window-security'
 
@@ -10,6 +11,8 @@ const IDENTIFY_MS = 4000
 export interface WindowManager {
   openPanel(): void
   focusPanel(): void
+  /** Shows or hides the desktop widget: it shows while the panel is not in front. */
+  updateWidget(): void
   syncTvWindows(): void
   identify(): void
   listDisplays(): DisplayInfo[]
@@ -28,6 +31,7 @@ export function createWindowManager(store: Store): WindowManager {
   let panel: BrowserWindow | null = null
   const tvWindows = new Map<string, TvWindow>()
   let tray: Tray | null = null
+  let widget: BrowserWindow | null = null
   let quitting = false
   app.on('before-quit', () => {
     quitting = true
@@ -67,6 +71,8 @@ export function createWindowManager(store: Store): WindowManager {
       panel?.maximize()
       panel?.show()
     })
+    // The widget follows what the panel does: in front → gone; hidden, minimized or behind → there.
+    for (const event of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore', 'maximize']) panel.on(event as 'focus', updateWidget)
     // Closing the panel only hides it: the TVs keep running, and the tray icon brings it back.
     // Only "Sair" in the tray menu (or Windows shutting down) really quits.
     panel.on('close', (event) => {
@@ -80,6 +86,57 @@ export function createWindowManager(store: Store): WindowManager {
     })
     load(panel, { view: 'panel' })
     createTray()
+  }
+
+  /** The panel is the window the organizer is looking at now. */
+  const panelInFront = (): boolean => !!panel && panel.isVisible() && !panel.isMinimized() && panel.isFocused()
+
+  /**
+   * A small, always-on-top timer above the Windows clock, so the organizer sees the tournaments
+   * while the panel is closed, minimized or behind other windows. It never takes the focus; a
+   * click on it brings the panel back.
+   */
+  function updateWidget(): void {
+    if (quitting) return
+    const state = store.getState()
+    const rows = state.settings.showWidget ? widgetChampionships(state).length : 0
+    const wanted = rows > 0 && !panelInFront()
+    if (!wanted && (!widget || widget.isDestroyed())) return
+    const { width, height } = widgetSize(Math.max(1, rows))
+    const work = screen.getPrimaryDisplay().workArea
+    const bounds = { width, height, x: work.x + work.width - width - 12, y: work.y + work.height - height - 12 }
+    if (!widget || widget.isDestroyed()) {
+      widget = new BrowserWindow({
+        ...bounds,
+        show: false,
+        frame: false,
+        transparent: true,
+        resizable: false,
+        movable: false,
+        skipTaskbar: true,
+        focusable: false,
+        hasShadow: false,
+        title: 'ColiseuTCG Timer — widget',
+        webPreferences
+      })
+      widget.setAlwaysOnTop(true, 'screen-saver')
+      load(widget, { view: 'widget' })
+      widget.once('ready-to-show', () => {
+        widget?.showInactive()
+        updateWidget()
+      })
+      widget.on('closed', () => {
+        widget = null
+      })
+      return
+    }
+    widget.setBounds(bounds)
+    // Never hidden and shown again: a transparent window that was hidden stops receiving the
+    // mouse on Windows (the click on it would do nothing the second time). It stays open, and is
+    // either seen and clickable, or invisible and click-through.
+    widget.setOpacity(wanted ? 1 : 0)
+    widget.setIgnoreMouseEvents(!wanted)
+    if (wanted && !widget.isVisible() && !widget.webContents.isLoading()) widget.showInactive()
   }
 
   function createTray(): void {
@@ -110,7 +167,13 @@ export function createWindowManager(store: Store): WindowManager {
     if (!panel) return
     if (!panel.isVisible()) panel.show()
     if (panel.isMinimized()) panel.restore()
+    // Windows only gives the front to a window the user just acted on: a click on the (non-activating)
+    // widget is not that, so the panel would open behind. Passing through "always on top" brings it
+    // to the front for real.
+    panel.setAlwaysOnTop(true)
+    panel.moveTop()
     panel.focus()
+    panel.setAlwaysOnTop(false)
   }
 
   function createTvWindow(tvId: string, framed: boolean): TvWindow {
@@ -243,6 +306,7 @@ export function createWindowManager(store: Store): WindowManager {
   return {
     openPanel,
     focusPanel,
+    updateWidget,
     syncTvWindows,
     identify,
     listDisplays,

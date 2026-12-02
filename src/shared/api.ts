@@ -25,6 +25,8 @@ export interface ColiseuApi {
   dispatch(cmd: Command): void
   listDisplays(): Promise<DisplayInfo[]>
   identifyDisplays(): void
+  /** Brings the panel to the front (the desktop widget asks for it when clicked). */
+  focusPanel(): void
   pickMedia(kind: 'image' | 'sound'): Promise<PickedMedia | null>
   /** Open windows (browsers etc.) with a preview, to pick one for a print. */
   listWindows(): Promise<WindowSource[]>
@@ -45,6 +47,7 @@ export const IPC = {
   command: 'command',
   listDisplays: 'displays:list',
   identify: 'displays:identify',
+  focusPanel: 'panel:focus',
   pickMedia: 'media:pick',
   listWindows: 'windows:list',
   captureWindow: 'windows:capture',
