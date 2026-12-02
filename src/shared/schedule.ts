@@ -93,7 +93,7 @@ function expectedLength(state: AppState, e: ScheduledEvent): number {
 }
 
 /**
- * What the board shows now and for the next 30 days, soonest first. Each date of an event is
+ * What the board shows now and for the next 30 days (a featured tournament: however far ahead), soonest first. Each date of an event is
  * scheduled (check-in later), in check-in, or running (its championship started); it leaves the
  * board when its championship ends or is removed, or when it should be long over.
  */
@@ -102,7 +102,9 @@ export function boardEntries(state: AppState, now: number): BoardEntry[] {
   const entries: BoardEntry[] = []
   for (const event of state.schedule) {
     const length = expectedLength(state, event)
-    for (const date of datesOf(event, now - length, now + BOARD_DAYS * DAY)) {
+    // A featured tournament (a single date) is announced from the moment it is on the calendar.
+    const until = event.featured ? Infinity : now + BOARD_DAYS * DAY
+    for (const date of datesOf(event, now - length, until)) {
       const key = `${event.id}@${date}`
       const startAt = localTime(date, event.startTime)
       const checkinAt = startAt - event.checkinMinutes * 60_000

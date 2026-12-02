@@ -16,7 +16,7 @@ export const SLIDE_MS = { timers: 60_000, today: 15_000, featured: 20_000, upcom
 /** The today slide stays this long when it shows a check-in QR code. */
 const TODAY_WITH_QR_MS = 30_000
 /** How far ahead the next-days slide looks. */
-const UPCOMING_DAYS = 15
+const UPCOMING_DAYS = 8
 /** Periods of the Coliseu screen's drift (burn-in protection): unrelated, so the path rarely repeats. */
 const DRIFT_X_MS = 97_000
 const DRIFT_Y_MS = 61_000
@@ -261,8 +261,8 @@ export function RestScreen({ tv, now, logo, name, next = null }: { tv: Tv; now: 
 }
 
 /**
- * A TV without timers runs a slideshow like an airport board: today's tournaments (15 s), the next
- * 15 days (35 s, scrolling through all of them), then the Coliseu screen (15 s). Slides with
+ * A TV without timers runs a slideshow like an airport board: today's tournaments (15 s), each featured one on its own screen (20 s), the next
+ * 8 days and every featured one (35 s, scrolling through all of them), then the Coliseu screen (15 s). Slides with
  * nothing to show are skipped.
  */
 interface SlidesProps {
@@ -292,11 +292,11 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
   const todays = entries.filter(isToday).slice(0, MAX_ROWS)
-  // Whole days: up to the end of the 15th day from today (an evening tournament that day counts).
+  // Whole days: up to the end of the 8th day from today (an evening tournament that day counts).
   const horizon = new Date(now)
   horizon.setHours(0, 0, 0, 0)
   horizon.setDate(horizon.getDate() + UPCOMING_DAYS + 1)
-  // A featured tournament is announced earlier: up to the end of the board's look-ahead (30 days).
+  // A featured tournament is always announced, however far ahead it is.
   const upcoming = entries.filter((e) => !isToday(e) && (e.startAt < horizon.getTime() || e.event.featured))
   type Kind = keyof typeof SLIDE_MS
   // Each TV chooses which calendar screens it shows; with both off it keeps to the logo and clock.
