@@ -497,7 +497,7 @@ describe('TV review: what players read from across the room', () => {
     render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
     const slot = screen.getByTestId('tv-slot')
     expect(within(slot).getByTestId('timer-face')).toHaveTextContent('Termina às 14:57')
-    expect(slot).toHaveTextContent('Pokémon TCG')
+    expect(within(slot).getByText(/^Pokémon/)).toHaveTextContent(/^Pokémon$/)
   })
 
   test('paused or ready, the line under the time still says so', () => {
@@ -534,4 +534,19 @@ describe('TV review: what players read from across the room', () => {
     expect(screen.getByTestId('tv-idle-next')).toHaveTextContent('Commander')
     expect(screen.getByTestId('tv-idle-next')).toHaveTextContent('19:00')
   })
+})
+
+test('the TV names each game the way players say it: One Piece, not "One Piece Card Game"', () => {
+  const games: [string, string][] = [
+    ['logo:one-piece', 'One Piece'],
+    ['logo:magic', 'Magic'],
+    ['logo:lorcana', 'Lorcana'],
+    ['logo:star-wars-unlimited', 'Star Wars']
+  ]
+  for (const [image, popular] of games) {
+    const c = makeChampionship({ name: 'Standard', image })
+    const { container, unmount } = render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(container.querySelector('.tv-slot__game')).toHaveTextContent(new RegExp(`^${popular}$`))
+    unmount()
+  }
 })

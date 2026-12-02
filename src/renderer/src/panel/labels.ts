@@ -16,3 +16,21 @@ export function situation(c: Championship): string {
   if (c.timer.status === 'finished') return 'Tempo encerrado'
   return 'Pronto'
 }
+
+/** The name players use for each game, short, for the TVs (Pokémon, not "Pokémon TCG"). */
+const POPULAR_NAMES: Record<string, string> = {
+  magic: 'Magic',
+  pokemon: 'Pokémon',
+  'one-piece': 'One Piece',
+  riftbound: 'Riftbound',
+  'yu-gi-oh': 'Yu-Gi-Oh!',
+  lorcana: 'Lorcana',
+  'flesh-and-blood': 'Flesh and Blood',
+  'star-wars-unlimited': 'Star Wars'
+}
+
+/** The game's popular name (Magic, Pokémon, One Piece…), or '' for a game the program does not know. */
+export function popularGameName(c: Pick<Championship, 'image' | 'name'>): string {
+  const game = gameOf(c)
+  return game ? (POPULAR_NAMES[game] ?? '') : ''
+}

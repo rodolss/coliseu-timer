@@ -9,7 +9,7 @@ import { LiveWindow } from '../components/LiveWindow'
 import { QrCode } from '../components/QrCode'
 import { TimerFace } from '../components/TimerFace'
 import { imageSrc, LOGO_SRC, mediaSrc } from '../media'
-import { gameName } from '../panel/labels'
+import { popularGameName } from '../panel/labels'
 
 interface Props {
   championship: Championship | null
@@ -49,7 +49,7 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
         <div className="tv-slot__titles">
           <h2 className="tv-slot__name">{championship.name}</h2>
           <span className="tv-slot__game">
-            {gameName(championship)}
+            {popularGameName(championship)}
             {forecast !== null && championship.startedAt !== null && !championship.ended && (
               <span className="tv-slot__forecast" data-testid="tv-forecast">
                 {' '}
