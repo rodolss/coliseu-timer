@@ -66,6 +66,12 @@ describe('what the board shows', () => {
     expect(dates).toEqual([20, 27, 4, 11].slice(1)) // the 20th is before the first date (27th)
   })
 
+  test('a featured tournament is on the board however far ahead it is', () => {
+    const far = withEvent({ date: '2027-06-19', featured: true })
+    expect(boardEntries(far, at(27, 12)).map((e) => e.status)).toEqual(['scheduled'])
+    expect(boardEntries(withEvent({ date: '2027-06-19' }), at(27, 12))).toEqual([])
+  })
+
   test('only the next 30 days', () => {
     const s = withEvent({ date: '2026-11-27', weekly: true, until: null })
     const entries = boardEntries(s, at(27, 12))

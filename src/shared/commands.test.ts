@@ -223,7 +223,8 @@ describe('tvs', () => {
       rotation: 0,
       slideshow: false,
       showToday: true,
-      showUpcoming: true
+      showUpcoming: true,
+      showFeatured: true
     })
   })
 
@@ -292,7 +293,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' })
   })
 })
 

@@ -1,4 +1,5 @@
 import { GAME_LOGOS, isGameLogo, type GameLogoId } from './game-logos'
+import { ruleFor, type FormatRule } from './format-rules'
 import type { AppState } from './model'
 
 /**
@@ -45,6 +46,17 @@ export function gameOf(item: { image: string | null; name: string }): GameLogoId
 /** The formats offered for a game: the official ones, then those you created. */
 export function formatsFor(state: AppState, game: GameLogoId | null): { official: string[]; custom: string[] } {
   return { official: game ? OFFICIAL_FORMATS[game] : [], custom: state.customFormats[game ?? OTHER_GAMES] ?? [] }
+}
+
+/** The key a game's formats are kept under (shipped game, or "outros"). */
+export const gameKey = (game: GameLogoId | null): string => game ?? OTHER_GAMES
+
+/**
+ * The times a format uses: the store's own (a changed official format, or one it created), else
+ * the official ones; null for a created format the store never timed (the model's times apply).
+ */
+export function effectiveRule(state: Pick<AppState, 'formatRules'>, game: GameLogoId | null, format: string): FormatRule | null {
+  return state.formatRules[gameKey(game)]?.[format] ?? ruleFor(game, format)
 }
 
 /** Whether `name` is already offered for that game (official or yours), ignoring case. */

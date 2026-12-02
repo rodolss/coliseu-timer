@@ -39,7 +39,7 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   })
   const clock = formatClock(now)
 
-  // No timers: the calendar slideshow (today, next 30 days, Coliseu screen), or just the Coliseu screen.
+  // No timers: the calendar slideshow (today, featured, next 8 days, Coliseu screen), or just the Coliseu screen.
   if (shown.length === 0) {
     return (
       // The calendar and the tournaments cross-fade when the first championship comes or the last leaves.

@@ -147,7 +147,7 @@ describe('forecast on the TV', () => {
 })
 
 describe('calendar slides on a TV without timers', () => {
-  // Today 15 s, next 15 days 35 s, Coliseu 15 s: a 65 s cycle, the same on every TV.
+  // Today 15 s, next 8 days 35 s, Coliseu 15 s: a 65 s cycle, the same on every TV.
   const CYCLE = 65_000
   const t0 = Math.floor(NOW / CYCLE) * CYCLE // the first slide of a cycle
   function calendarState() {
@@ -211,19 +211,19 @@ describe('calendar slides on a TV without timers', () => {
     expect(note).not.toContainElement(screen.getByTestId('board-price'))
   })
 
-  test('then the next 15 days for 35 seconds, then the Coliseu screen', () => {
+  test('then the next 8 days for 35 seconds, then the Coliseu screen', () => {
     const first = screenAt(t0 + 15_000)
-    expect(screen.getByRole('heading', { name: 'Próximos 15 dias' })).toBeInTheDocument()
-    expect(screen.getAllByTestId('board-row')).toHaveLength(2) // next week and the one after; not 21 or 28 days ahead
+    expect(screen.getByRole('heading', { name: 'Programação' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('board-row')).toHaveLength(1) // next week only; not 14 days ahead or more
     first.unmount()
     const late = screenAt(t0 + 15_000 + 34_000)
-    expect(screen.getByRole('heading', { name: 'Próximos 15 dias' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Programação' })).toBeInTheDocument()
     late.unmount()
     screenAt(t0 + 50_000)
     expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
   })
 
-  test('the next-15-days list scrolls up over the whole slide, from its start to its end', () => {
+  test('the next-8-days list scrolls up over the whole slide, from its start to its end', () => {
     screenAt(t0 + 15_000 + 10_000)
     const list = document.querySelector<HTMLElement>('.board__rows')!
     expect(list.style.getPropertyValue('--scroll-ms')).toBe('35000ms')
@@ -237,11 +237,11 @@ describe('calendar slides on a TV without timers', () => {
   })
 })
 
-test('the next 15 days are grouped by day, each day as a heading above its tournaments', () => {
+test('the next 8 days are grouped by day, each day as a heading above its tournaments', () => {
   const s = makeState()
   const magic = s.presets.find((p) => p.name === 'MAGIC')!
   const noon = new Date(2026, 10, 28, 12, 0).getTime()
-  const now = noon - (noon % 50_000) // nothing today: slides are [next 15 days 35 s, Coliseu 15 s]; this is the first
+  const now = noon - (noon % 50_000) // nothing today: slides are [next 8 days 35 s, Coliseu 15 s]; this is the first
   const ev = (id: string, name: string, date: string, startTime: string) => ({ id, presetId: magic.id, name, date, startTime, checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null })
   const state = { ...s, schedule: [ev('a', 'Commander', '2026-11-29', '19:00'), ev('b', 'Modern', '2026-11-29', '15:00'), ev('c', 'Draft', '2026-12-02', '20:00')] }
   render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={now} state={state} />)
@@ -295,7 +295,7 @@ test('check-in countdown: a clock with seconds today, days on another day', () =
       { ...base, id: 'b', name: 'Draft', date: '2026-12-04', startTime: '19:00' }
     ]
   }
-  // Slides: today 15 s, next 15 days 35 s, Coliseu 15 s. The first cycle after 12:00.
+  // Slides: today 15 s, next 8 days 35 s, Coliseu 15 s. The first cycle after 12:00.
   const cycle = Math.floor(at / 65_000) * 65_000 + 65_000
   const { unmount } = render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={cycle} state={state} />)
   const left = new Date(2026, 11, 1, 13, 30).getTime() - cycle
@@ -323,21 +323,21 @@ test('once the tournament is running, the board says registrations are closed in
   expect(row).not.toHaveTextContent('R$ 30,00')
 })
 
-test('the next 15 days are whole days: an evening tournament on the 15th day is shown', () => {
+test('the next 8 days are whole days: an evening tournament on the 8th day is shown', () => {
   const s = makeState()
   const magic = s.presets.find((p) => p.name === 'MAGIC')!
   const base = { presetId: magic.id, checkinMinutes: 30, note: '', priceCents: null, weekly: false, until: null }
   const state = {
     ...s,
     schedule: [
-      { ...base, id: 'a', name: 'Dia 15 à noite', date: '2026-12-14', startTime: '19:30' },
-      { ...base, id: 'b', name: 'Dia 16', date: '2026-12-15', startTime: '10:00' }
+      { ...base, id: 'a', name: 'Dia 8 à noite', date: '2026-12-07', startTime: '19:30' },
+      { ...base, id: 'b', name: 'Dia 9', date: '2026-12-08', startTime: '10:00' }
     ]
   }
   const t = new Date(2026, 10, 29, 17, 10).getTime() // 29/11 at 17:10
   render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 50_000)} state={state} />)
   const names = screen.getAllByTestId('board-row').map((r) => r.querySelector('strong')!.textContent)
-  expect(names).toEqual(['Dia 15 à noite'])
+  expect(names).toEqual(['Dia 8 à noite'])
 })
 
 test('a tournament with the fee left empty shows as free', () => {
@@ -357,7 +357,7 @@ describe('featured tournaments on the board', () => {
   test('a featured tournament today stands out', () => {
     const state = { ...s, schedule: [{ ...base, id: 'big', name: 'Regional', date: '2026-11-28', startTime: '19:00', featured: true }, { ...base, id: 'n', name: 'Draft', date: '2026-11-28', startTime: '20:00' }] }
     const t = new Date(2026, 10, 28, 16, 0).getTime()
-    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 30_000)} state={state} />)
+    render(<TvScreen tv={makeTv({ slots: [null], showFeatured: false })} championships={[]} now={t - (t % 30_000)} state={state} />)
     const [big, normal] = screen.getAllByTestId('board-row')
     expect(big).toHaveAttribute('data-featured', 'true')
     expect(big.querySelector('.board__featured')).toHaveTextContent(/^★$/) // just the star, no word
@@ -365,18 +365,18 @@ describe('featured tournaments on the board', () => {
     expect(normal).not.toHaveAttribute('data-featured')
   })
 
-  test('the next-days slide announces a featured tournament up to 30 days ahead', () => {
+  test('the next-days slide always announces a featured tournament, however far ahead', () => {
     const state = {
       ...s,
       schedule: [
-        { ...base, id: 'big', name: 'Regional', date: '2026-12-20', startTime: '10:00', featured: true },
-        { ...base, id: 'n', name: 'Draft', date: '2026-12-20', startTime: '19:00' }
+        { ...base, id: 'big', name: 'Regional', date: '2027-03-20', startTime: '10:00', featured: true },
+        { ...base, id: 'n', name: 'Draft', date: '2026-12-10', startTime: '19:00' }
       ]
     }
     const t = new Date(2026, 10, 28, 16, 0).getTime()
-    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={t - (t % 50_000)} state={state} />)
+    render(<TvScreen tv={makeTv({ slots: [null], showFeatured: false })} championships={[]} now={t - (t % 50_000)} state={state} />)
     const names = screen.getAllByTestId('board-row').map((r) => r.querySelector('strong')!.textContent)
-    expect(names).toEqual(['Regional']) // 22 days ahead: only the featured one
+    expect(names).toEqual(['Regional']) // months ahead, featured: shown; 12 days ahead, not featured: not
   })
 })
 
@@ -573,4 +573,48 @@ test('the TV names each game the way players say it: One Piece, not "One Piece C
     expect(container.querySelector('.tv-slot__game')).toHaveTextContent(new RegExp(`^${popular}$`))
     unmount()
   }
+})
+
+describe('featured tournament screen', () => {
+  const s0 = makeState()
+  const pokemon = s0.presets.find((p) => p.name === 'POKEMON')!
+  const featured = { id: 'cup', presetId: pokemon.id, name: 'Copa Coliseu', date: '2026-12-04', startTime: '14:00', checkinMinutes: 30, note: 'Booster Box para o campeão', priceCents: 6000, weekly: false, until: null, featured: true, checkinUrl: 'https://forms.gle/copa' }
+  // Only the featured screen and the logo screen (20 s + 15 s).
+  const onlyFeatured = makeTv({ slots: [null], showToday: false, showUpcoming: false })
+  const t = new Date(2026, 11, 2, 11, 0).getTime()
+  const at = t - (t % 35_000)
+
+  test('a featured tournament gets a screen of its own: name, game, countdown, fee, prizes and a QR code', () => {
+    render(<TvScreen tv={onlyFeatured} championships={[]} now={at} state={{ ...s0, schedule: [featured] }} />)
+    const slide = screen.getByTestId('tv-featured')
+    expect(within(slide).getByRole('heading', { name: 'Copa Coliseu' })).toBeInTheDocument()
+    expect(slide).toHaveTextContent('Pokémon')
+    expect(slide).toHaveTextContent('Torneio em destaque')
+    expect(slide).toHaveTextContent('R$ 60,00')
+    expect(slide).toHaveTextContent('Booster Box para o campeão')
+    expect(slide).toHaveTextContent('Sexta-feira, 04 de dezembro · 14:00')
+    expect(within(slide).getByTestId('tv-featured-countdown')).toHaveTextContent('02dias')
+    expect(within(slide).getByRole('img', { name: 'QR code do check-in: https://forms.gle/copa' })).toBeInTheDocument()
+  })
+
+  test('the logo screen follows it in the cycle', () => {
+    render(<TvScreen tv={onlyFeatured} championships={[]} now={at + 25_000} state={{ ...s0, schedule: [featured] }} />)
+    expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
+  })
+
+  test('it is announced however far ahead it is', () => {
+    render(<TvScreen tv={onlyFeatured} championships={[]} now={at} state={{ ...s0, schedule: [{ ...featured, date: '2027-03-20' }] }} />)
+    expect(within(screen.getByTestId('tv-featured')).getByTestId('tv-featured-countdown')).toHaveTextContent('108dias')
+  })
+
+  test('turned off on the TV: no featured screen', () => {
+    const off = makeTv({ slots: [null], showToday: false, showUpcoming: false, showFeatured: false })
+    render(<TvScreen tv={off} championships={[]} now={at} state={{ ...s0, schedule: [featured] }} />)
+    expect(screen.queryByTestId('tv-featured')).not.toBeInTheDocument()
+  })
+
+  test('a tournament that is not featured gets no screen of its own', () => {
+    render(<TvScreen tv={onlyFeatured} championships={[]} now={at} state={{ ...s0, schedule: [{ ...featured, featured: false }] }} />)
+    expect(screen.queryByTestId('tv-featured')).not.toBeInTheDocument()
+  })
 })

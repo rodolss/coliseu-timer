@@ -173,6 +173,12 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
           onChange={(showToday) => dispatch({ type: 'tv/update', id: tv.id, patch: { showToday } })}
         />
         <Switch
+          label="Tela de torneio em destaque"
+          description="Um torneio marcado como destaque no calendário ganha uma tela só dele, animada, com contagem regressiva, inscrição, premiação e QR code."
+          checked={tv.showFeatured}
+          onChange={(showFeatured) => dispatch({ type: 'tv/update', id: tv.id, patch: { showFeatured } })}
+        />
+        <Switch
           label="Tela de próximos torneios"
           description="Sem timers, a TV mostra os torneios dos próximos dias. Com as duas telas desligadas, ela fica só com a logo e a hora."
           checked={tv.showUpcoming}

@@ -46,7 +46,8 @@ function sampleState(): AppState {
         rotation: 0,
         slideshow: false,
         showToday: true,
-        showUpcoming: true
+        showUpcoming: true,
+        showFeatured: true
       }
     ]
   }
@@ -58,7 +59,7 @@ describe('defaultState', () => {
   test('ships a preset for each game', () => {
     expect(s.presets.map((p) => p.name)).toEqual(['MAGIC', 'POKEMON', 'ONE PIECE', 'RIFTBOUND', 'YU-GI-OH!', 'LORCANA', 'FLESH AND BLOOD', 'STAR WARS: UNLIMITED'])
     // Round time of each game's main format (see format-rules.ts).
-    expect(s.presets.map((p) => p.durationMs / 60000)).toEqual([50, 50, 35, 55, 50, 50, 55, 55])
+    expect(s.presets.map((p) => p.durationMs / 60000)).toEqual([50, 50, 35, 60, 50, 50, 55, 55])
     expect(s.presets.slice(0, 3).map((p) => p.endMessage)).toEqual(['TEMPO! 5 TURNOS EXTRAS', 'TEMPO! 3 TURNOS EXTRAS', 'TEMPO! 3 TURNOS EXTRAS'])
     for (const p of s.presets) {
       expect(p.totalRounds).toBe(4)
@@ -71,7 +72,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 1, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' })
     expect(s.version).toBe(1)
   })
 })
@@ -267,6 +268,18 @@ test("a TV shows today's and the next days' tournaments unless turned off (older
   const base = defaultState(idGen())
   const tvRaw = { id: 'tv1', name: 'TV', display: null, layout: 1, slots: [null], message: '', alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 }
   const id = idGen()
-  expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true })
+  expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true, showFeatured: true })
   expect(parseState({ ...base, tvs: [{ ...tvRaw, showToday: false, showUpcoming: false }] }, 0, id).tvs[0]).toMatchObject({ showToday: false, showUpcoming: false })
+})
+
+test('Riftbound rounds move to 60 minutes once, only where the store kept the old 55', () => {
+  const base = defaultState(idGen())
+  const old = (minutes: number) => ({
+    ...base,
+    settings: { ...base.settings, presetRulesVersion: 1 },
+    presets: base.presets.map((p) => (p.name === 'RIFTBOUND' ? { ...p, durationMs: minutes * 60000 } : p))
+  })
+  const riftbound = (s: ReturnType<typeof parseState>) => s.presets.find((p) => p.name === 'RIFTBOUND')!.durationMs / 60000
+  expect(riftbound(parseState(JSON.parse(JSON.stringify(old(55))), 0, idGen()))).toBe(60)
+  expect(riftbound(parseState(JSON.parse(JSON.stringify(old(45))), 0, idGen()))).toBe(45) // the store's own choice stays
 })

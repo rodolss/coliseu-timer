@@ -66,6 +66,7 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
   const alarmOn = common(tvs.map((tv) => tv.alarmOnTv))
   const showToday = common(tvs.map((tv) => tv.showToday))
   const showUpcoming = common(tvs.map((tv) => tv.showUpcoming))
+  const showFeatured = common(tvs.map((tv) => tv.showFeatured))
   const audio = common(tvs.map((tv) => tv.audioDeviceId))
   const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
 
@@ -163,6 +164,17 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
                 onChange={() => updateAll({ showToday: showToday !== true })}
               />
               Tela de hoje em todas as TVs (torneios do dia)
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={showFeatured === true}
+                ref={(el) => {
+                  if (el) el.indeterminate = showFeatured === 'mixed'
+                }}
+                onChange={() => updateAll({ showFeatured: showFeatured !== true })}
+              />
+              Tela de torneio em destaque em todas as TVs
             </label>
             <label className="check">
               <input

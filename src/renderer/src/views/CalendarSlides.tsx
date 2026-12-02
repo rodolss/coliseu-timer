@@ -6,16 +6,17 @@ import { Crossfade } from '../components/Crossfade'
 import { QrCode } from '../components/QrCode'
 import { Ticker } from '../components/Ticker'
 import { brandLogo, brandName, imageSrc } from '../media'
+import { FeaturedSlide } from './FeaturedSlide'
 
 /**
  * How long each slide stays (ms). The slideshow follows the clock, so every TV shows the same
  * slide at the same time. The next days get longer: their list scrolls through all of them.
  */
-export const SLIDE_MS = { timers: 60_000, today: 15_000, upcoming: 35_000, rest: 15_000 } as const
+export const SLIDE_MS = { timers: 60_000, today: 15_000, featured: 20_000, upcoming: 35_000, rest: 15_000 } as const
 /** The today slide stays this long when it shows a check-in QR code. */
 const TODAY_WITH_QR_MS = 30_000
 /** How far ahead the next-days slide looks. */
-const UPCOMING_DAYS = 15
+const UPCOMING_DAYS = 8
 /** Periods of the Coliseu screen's drift (burn-in protection): unrelated, so the path rarely repeats. */
 const DRIFT_X_MS = 97_000
 const DRIFT_Y_MS = 61_000
@@ -260,8 +261,8 @@ export function RestScreen({ tv, now, logo, name, next = null }: { tv: Tv; now: 
 }
 
 /**
- * A TV without timers runs a slideshow like an airport board: today's tournaments (15 s), the next
- * 15 days (35 s, scrolling through all of them), then the Coliseu screen (15 s). Slides with
+ * A TV without timers runs a slideshow like an airport board: today's tournaments (15 s), each featured one on its own screen (20 s), the next
+ * 8 days and every featured one (35 s, scrolling through all of them), then the Coliseu screen (15 s). Slides with
  * nothing to show are skipped.
  */
 interface SlidesProps {
@@ -291,15 +292,21 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
   const today = localDate(now)
   const isToday = (e: BoardEntry) => e.status !== 'scheduled' || localDate(e.startAt) === today
   const todays = entries.filter(isToday).slice(0, MAX_ROWS)
-  // Whole days: up to the end of the 15th day from today (an evening tournament that day counts).
+  // Whole days: up to the end of the 8th day from today (an evening tournament that day counts).
   const horizon = new Date(now)
   horizon.setHours(0, 0, 0, 0)
   horizon.setDate(horizon.getDate() + UPCOMING_DAYS + 1)
-  // A featured tournament is announced earlier: up to the end of the board's look-ahead (30 days).
+  // A featured tournament is always announced, however far ahead it is.
   const upcoming = entries.filter((e) => !isToday(e) && (e.startAt < horizon.getTime() || e.event.featured))
   type Kind = keyof typeof SLIDE_MS
   // Each TV chooses which calendar screens it shows; with both off it keeps to the logo and clock.
-  const calendar: Kind[] = [...(todays.length && tv.showToday ? ['today' as const] : []), ...(upcoming.length && tv.showUpcoming ? ['upcoming' as const] : [])]
+  // Featured tournaments still to come get a screen of their own, one per cycle in turn.
+  const featured = entries.filter((e) => e.event.featured && !e.manual && e.status !== 'running')
+  const calendar: Kind[] = [
+    ...(todays.length && tv.showToday ? ['today' as const] : []),
+    ...(featured.length && tv.showFeatured ? ['featured' as const] : []),
+    ...(upcoming.length && tv.showUpcoming ? ['upcoming' as const] : [])
+  ]
   const kinds: Kind[] = timers ? ['timers', ...calendar] : [...calendar, 'rest']
   // A check-in QR code on the today slide keeps it on longer, for people to get their phones out.
   const durations: Record<Kind, number> = {
@@ -315,11 +322,14 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
     if (into < durations[k]) break
     into -= durations[k]
   }
+  // Several featured tournaments: each cycle shows the next one.
+  const spotlight = featured.length ? featured[Math.floor(now / cycle) % featured.length]! : null
   const render: Record<Kind, () => ReactNode> = {
+    featured: () => (spotlight ? <FeaturedSlide entry={spotlight} state={state} now={now} /> : null),
     today: () => <Board title="Hoje" entries={todays} state={state} now={now} withDate={false} />,
     upcoming: () => (
       <Board
-        title={`Próximos ${UPCOMING_DAYS} dias`}
+        title="Programação"
         entries={upcoming}
         state={state}
         now={now}
@@ -333,7 +343,7 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
   const shown: Kind = timers && holdTimers ? 'timers' : kind
   return (
     // Slides cross-fade into each other; a timer that needs attention holds the timers on.
-    <Crossfade id={shown} className="tv-slide">
+    <Crossfade id={shown === 'featured' && spotlight ? `featured:${spotlight.key}` : shown} className="tv-slide">
       {render[shown]()}
     </Crossfade>
   )

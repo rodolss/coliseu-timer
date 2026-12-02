@@ -1,0 +1,379 @@
+/* Featured tournament on the TV (Holofote): beams and sparks in the game's colour, gold title,
+   live countdown. Sizes in cq units: the slide is the container. */
+
+.tv.fs {
+  --gold: #f2c75c;
+  --gold-2: #fff1c2;
+  --ink: #f7f4ef;
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-display);
+}
+
+/* ---------------------------------------------------------------- shared: sparks */
+.fs-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.fs-sparks span {
+  position: absolute;
+  bottom: -2cqh;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--g) 60%, #fff);
+  box-shadow: 0 0 1.2cqmin color-mix(in srgb, var(--g) 80%, #fff);
+  animation: spark-rise linear infinite;
+}
+
+@keyframes spark-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -110cqh) scale(1.2);
+  }
+}
+
+/* ================================================================ 1 · Holofote */
+.tv.fs {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  padding: 4cqh 5cqw 4cqh;
+  background:
+    radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--g) 38%, transparent), transparent 70%),
+    radial-gradient(120% 80% at 50% 120%, rgba(242, 199, 92, 0.12), transparent 60%),
+    #060608;
+}
+
+.fs__beams {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+}
+
+.fs__beams span {
+  position: absolute;
+  bottom: -20cqh;
+  left: 50%;
+  width: 26cqw;
+  height: 150cqh;
+  transform-origin: 50% 100%;
+  background: linear-gradient(to top, color-mix(in srgb, var(--g) 55%, transparent), transparent 75%);
+  filter: blur(2cqmin);
+  opacity: 0.55;
+  clip-path: polygon(45% 100%, 55% 100%, 100% 0, 0 0);
+  animation: beam-swing 9s ease-in-out infinite alternate;
+}
+
+.fs__beams span:last-child {
+  background: linear-gradient(to top, rgba(242, 199, 92, 0.45), transparent 75%);
+  animation-duration: 11s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes beam-swing {
+  from {
+    transform: translateX(-50%) rotate(-28deg);
+  }
+
+  to {
+    transform: translateX(-50%) rotate(28deg);
+  }
+}
+
+.fs__kicker {
+  display: flex;
+  gap: 1.6cqw;
+  padding: 1cqh 2.4cqw;
+  border: 1px solid rgba(242, 199, 92, 0.55);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--gold);
+  font-size: 2.6cqh;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  animation: kicker-in 900ms cubic-bezier(0.2, 0.9, 0.2, 1.2) both;
+}
+
+.fs__kicker span {
+  animation: star-spin 3s linear infinite;
+}
+
+@keyframes star-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kicker-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4cqh) scale(0.8);
+  }
+}
+
+.fs__hero {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1cqh;
+}
+
+.fs__logo {
+  height: 20cqh;
+  filter: drop-shadow(0 2cqh 5cqh color-mix(in srgb, var(--g) 70%, transparent));
+  animation:
+    hero-pop 1100ms cubic-bezier(0.2, 0.9, 0.2, 1.3) 200ms both,
+    float 6s ease-in-out 1.3s infinite;
+}
+
+@keyframes hero-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-1.6cqh);
+  }
+}
+
+.fs__title {
+  margin: 0;
+  background: linear-gradient(100deg, var(--gold) 0%, var(--gold-2) 22%, var(--gold) 40%, #b8862b 60%, var(--gold-2) 80%, var(--gold) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 15cqh;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-transform: uppercase;
+  filter: drop-shadow(0 0.6cqh 1.8cqh rgba(0, 0, 0, 0.7));
+  animation:
+    title-in 1200ms cubic-bezier(0.2, 0.9, 0.2, 1) 400ms both,
+    gold-sweep 5s linear infinite;
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.4em;
+    filter: blur(1.4cqh);
+  }
+}
+
+@keyframes gold-sweep {
+  to {
+    background-position: -250% 0;
+  }
+}
+
+.fs__format {
+  margin: 0;
+  color: color-mix(in srgb, var(--g) 35%, #fff);
+  font-size: 3.6cqh;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.fs__count {
+  display: flex;
+  gap: 2cqw;
+  margin: 2cqh 0 3cqh;
+}
+
+.fs__tile {
+  display: grid;
+  justify-items: center;
+  min-width: 12cqw;
+  padding: 1.6cqh 1.6cqw 1.2cqh;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2cqh;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2cqh 5cqh rgba(0, 0, 0, 0.45);
+  animation: tile-in 700ms cubic-bezier(0.2, 0.9, 0.2, 1.2) both;
+}
+
+.fs__tile:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.fs__tile:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.fs__tile:nth-child(4) {
+  animation-delay: 360ms;
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(5cqh) rotateX(60deg);
+  }
+}
+
+.fs__tile strong {
+  font-size: 9cqh;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.fs__tile span {
+  color: #a8a29e;
+  font-size: 2.1cqh;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.fs__info {
+  display: flex;
+  gap: 3cqw;
+  max-width: 90cqw;
+  padding: 1.8cqh 3cqw;
+  border-top: 1px solid rgba(242, 199, 92, 0.35);
+  font-size: 2.6cqh;
+}
+
+.fs__info span {
+  display: grid;
+  gap: 0.4cqh;
+}
+
+.fs__info span:last-child {
+  max-width: 44cqw;
+}
+
+.fs__info em {
+  color: var(--gold);
+  font-size: 1.7cqh;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+
+.fs__info {
+  align-items: center;
+}
+
+.fs__note {
+  max-width: 44cqw;
+}
+
+.fs__qr {
+  width: 12cqh;
+  padding: 0.8cqh;
+  border-radius: 1.2cqh;
+  background: #fff;
+}
+
+.fs__open {
+  margin: 2cqh 0 3cqh;
+  padding: 1.6cqh 3cqw;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  box-shadow: 0 0 4cqh rgba(34, 197, 94, 0.45);
+  color: #fff;
+  font-size: 4.4cqh;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  animation: kicker-in 900ms ease both, open-pulse 1.8s ease-in-out 1s infinite;
+}
+
+@keyframes open-pulse {
+  50% {
+    box-shadow: 0 0 7cqh rgba(34, 197, 94, 0.7);
+  }
+}
+
+/* A standing TV: smaller title, the countdown on two rows, the information stacked. */
+@container (orientation: portrait) {
+  .fs__title {
+    font-size: 7.5cqh;
+    text-align: center;
+  }
+
+  .fs__logo {
+    height: 12cqh;
+  }
+
+  .fs__count {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.4cqh 3cqw;
+  }
+
+  .fs__tile {
+    min-width: 30cqw;
+  }
+
+  .fs__tile strong {
+    font-size: 6cqh;
+  }
+
+  .fs__info {
+    flex-direction: column;
+    gap: 1.4cqh;
+    font-size: 2cqh;
+    text-align: center;
+  }
+
+  .fs__info span {
+    justify-items: center;
+  }
+
+  .fs__note {
+    max-width: none;
+  }
+}
+
+/* The date stays on one line; the standing TV gets a narrower kicker. */
+.fs__info span:first-child {
+  white-space: nowrap;
+}
+
+.fs__kicker {
+  white-space: nowrap;
+}
+
+@container (orientation: portrait) {
+  .fs__kicker {
+    gap: 3cqw;
+    padding: 1.2cqh 5cqw;
+    font-size: 2cqh;
+    letter-spacing: 0.22em;
+  }
+}
+
+/* The gold is painted only inside the title's box: room above for accented capitals (PRÉ-RELEASE). */
+.fs__title {
+  margin-top: -0.22em;
+  padding-top: 0.22em;
+}

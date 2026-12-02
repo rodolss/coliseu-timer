@@ -1,3 +1,4 @@
+import { sanitizeRule, type FormatRule } from './format-rules'
 import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
 import type { AppState, Championship, DisplayRef, NewId, Preset, ScheduledEvent, Settings, TimerConfig, Tv, TvLayout } from './model'
@@ -29,9 +30,9 @@ export type ChampionshipInput = TimerConfig & {
 export type PresetInput = Omit<Preset, 'id'>
 
 /** What 'Configurações' can change on every TV at once. */
-export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDeviceId' | 'rotation' | 'released' | 'slideshow' | 'showToday' | 'showUpcoming'>>
+export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDeviceId' | 'rotation' | 'released' | 'slideshow' | 'showToday' | 'showUpcoming' | 'showFeatured'>>
 
-export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation' | 'slideshow' | 'showToday' | 'showUpcoming'>>
+export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation' | 'slideshow' | 'showToday' | 'showUpcoming' | 'showFeatured'>>
 
 export type Command =
   | { type: 'championship/create'; input: ChampionshipInput }
@@ -67,6 +68,10 @@ export type Command =
   | { type: 'settings/update'; patch: Partial<Settings> }
   | { type: 'format/add'; game: string; name: string }
   | { type: 'format/remove'; game: string; name: string }
+  /** The store's times for a format (an official one it changed, or one it created). */
+  | { type: 'format/setRule'; game: string; name: string; rule: FormatRule }
+  /** Back to the official times of a format. */
+  | { type: 'format/resetRule'; game: string; name: string }
 
 export function championshipInputFromPreset(p: Preset): ChampionshipInput {
   return {
@@ -344,7 +349,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         audioDeviceId: '',
         slideshow: false,
         showToday: true,
-        showUpcoming: true
+        showUpcoming: true,
+        showFeatured: true
       }
       const ignored = state.settings.ignoredDisplayIds
       const settings = cmd.display && ignored.includes(cmd.display.id)
@@ -397,6 +403,17 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     // Taken off one TV from the championship card ("Na TV"): the others close the gap.
     case 'tv/removeChampionship':
       return mapTv(state, cmd.tvId, (tv) => (tv.slots.includes(cmd.championshipId) ? withSlots(tv, tv.slots.filter((id) => id !== cmd.championshipId)) : null))
+    case 'format/setRule': {
+      const rule = sanitizeRule(cmd.rule)
+      if (!rule || !cmd.name.trim()) return state
+      return { ...state, formatRules: { ...state.formatRules, [cmd.game]: { ...(state.formatRules[cmd.game] ?? {}), [cmd.name]: rule } } }
+    }
+    case 'format/resetRule': {
+      const current = state.formatRules[cmd.game]
+      if (!current?.[cmd.name]) return state
+      const { [cmd.name]: _dropped, ...rules } = current
+      return { ...state, formatRules: { ...state.formatRules, [cmd.game]: rules } }
+    }
     case 'format/add': {
       const name = cmd.name.trim()
       if (!name || hasFormat(state, cmd.game, name)) return state
@@ -406,7 +423,12 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     case 'format/remove': {
       const list = state.customFormats[cmd.game] ?? []
       if (!list.includes(cmd.name)) return state
-      return { ...state, customFormats: { ...state.customFormats, [cmd.game]: list.filter((f) => f !== cmd.name) } }
+      const { [cmd.name]: _dropped, ...rules } = state.formatRules[cmd.game] ?? {}
+      return {
+        ...state,
+        customFormats: { ...state.customFormats, [cmd.game]: list.filter((f) => f !== cmd.name) },
+        formatRules: { ...state.formatRules, [cmd.game]: rules }
+      }
     }
     case 'settings/update':
       return { ...state, settings: { ...state.settings, ...cmd.patch } }

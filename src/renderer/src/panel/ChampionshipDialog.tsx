@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { championshipInputFromPreset, type ChampionshipInput, type PresetInput } from '@shared/commands'
-import { ruleFor } from '@shared/format-rules'
-import { gameOf } from '@shared/game-formats'
+import { effectiveRule, gameOf } from '@shared/game-formats'
 import type { AppState, Championship, TimerConfig } from '@shared/model'
 import { DEFAULT_COLOR } from '@shared/palette'
 import {
@@ -100,7 +99,7 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
 
   /** An official format brings its round time, overtime and extra-turns message (see format-rules.ts). */
   const chooseFormat = (name: string) => {
-    const rule = ruleFor(game, name)
+    const rule = effectiveRule(state, game, name)
     setError('')
     set(rule ? { name, ...timingFromRule(rule) } : { name })
   }
