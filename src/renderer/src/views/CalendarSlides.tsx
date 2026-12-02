@@ -98,7 +98,8 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
     ? { '--scroll-ms': `${scroll.durationMs}ms`, '--scroll-delay': `-${startedAt}ms`, '--scroll-shift': `-${overflow}px` }
     : {}
   return (
-    <main className="tv tv--board" data-testid="tv-board">
+    // Few tournaments today: bigger lines, so the board fills the screen instead of a black band.
+    <main className={`tv tv--board${!scroll && all.length <= 3 ? ' tv--board-roomy' : !scroll && all.length <= 5 ? ' tv--board-cozy' : ''}`} data-testid="tv-board">
       <header className="board__head">
         <img className="board__logo" src={brandLogo(state.settings)} alt={brandName(state.settings)} />
         <div className="board__title">
@@ -200,8 +201,16 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
   )
 }
 
-/** The Coliseu resting screen: logo, clock and the TV's message. */
-export function RestScreen({ tv, now, logo, name }: { tv: Tv; now: number; logo: string; name: string }) {
+/** The next tournament on the calendar, as the resting screen announces it. */
+export interface NextTournament {
+  when: string
+  name: string
+  logo: string | null
+  checkinOpen: boolean
+}
+
+/** The Coliseu resting screen: logo, clock, the TV's message and the next tournament. */
+export function RestScreen({ tv, now, logo, name, next = null }: { tv: Tv; now: number; logo: string; name: string; next?: NextTournament | null }) {
   // Against burn-in: the content drifts slowly around the screen on two unrelated periods, so its
   // path takes very long to repeat. The drift follows the wall clock (taken once, when the screen
   // appears), so it carries on where it was instead of restarting from the centre every time.
@@ -216,6 +225,16 @@ export function RestScreen({ tv, now, logo, name }: { tv: Tv; now: number; logo:
           <img className="tv-idle__logo" src={logo} alt={name} />
           <time className="tv-idle__clock">{formatClock(now)}</time>
           {tv.message && <p className="tv-idle__message">{tv.message}</p>}
+          {next && (
+            <div className={`tv-idle__next${next.checkinOpen ? ' tv-idle__next--open' : ''}`} data-testid="tv-idle-next">
+              <span className="tv-idle__next-label">{next.checkinOpen ? 'Check-in aberto' : 'Próximo torneio'}</span>
+              <span className="tv-idle__next-line">
+                {next.logo && <img src={next.logo} alt="" />}
+                <strong>{next.name}</strong>
+                <span>{next.when}</span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </main>
@@ -238,6 +257,15 @@ interface SlidesProps {
   timers?: () => ReactNode
   /** A timer needs to be seen now (final minutes, overtime, alarm): show the timers only. */
   holdTimers?: boolean
+}
+
+/** The first tournament still to come (not running yet), as the resting screen announces it. */
+function nextTournament(state: AppState, entries: BoardEntry[], now: number): NextTournament | null {
+  const entry = entries.find((e) => !e.manual && e.status !== 'running')
+  if (!entry) return null
+  const preset = state.presets.find((p) => p.id === entry.event.presetId)
+  const day = localDate(entry.startAt) === localDate(now) ? 'HOJE' : dayLabel(entry.startAt, now)
+  return { when: `${day} · ${formatClock(entry.startAt)}`, name: entry.event.name, logo: preset?.image ? imageSrc(preset.image) : null, checkinOpen: entry.status === 'checkin' }
 }
 
 export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: SlidesProps) {
@@ -280,7 +308,7 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
         scroll={{ durationMs: SLIDE_MS.upcoming, elapsedMs: into }}
       />
     ),
-    rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} />,
+    rest: () => <RestScreen tv={tv} now={now} logo={brandLogo(state.settings)} name={brandName(state.settings)} next={nextTournament(state, entries, now)} />,
     timers: () => timers?.()
   }
   const shown: Kind = timers && holdTimers ? 'timers' : kind

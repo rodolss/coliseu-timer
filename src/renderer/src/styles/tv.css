@@ -991,3 +991,177 @@
 .tv-slot__body > .xfade__layer > * {
   height: 100%;
 }
+
+/* ================================================================ TV review: read from across the room */
+
+/* A short message stays still, written once (no "CUP • CUP • CUP"); only a long one runs. */
+.ticker--still {
+  mask-image: none;
+}
+
+.ticker--still .ticker__item::after {
+  content: none;
+}
+
+/* Slot heading: the format big, the game under it (two "Standard" told apart), then the round. */
+.tv-slot__titles {
+  display: grid;
+  min-width: 0;
+  line-height: 1.02;
+}
+
+.tv-slot__game {
+  overflow: hidden;
+  color: #a3a3a3;
+  font-family: var(--font-title);
+  font-size: 0.4em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tv-slot__game .tv-slot__forecast {
+  margin: 0;
+  color: #7c7c7c;
+  font-size: inherit;
+  letter-spacing: inherit;
+}
+
+.tv-slot__head .tv-slot__round {
+  margin-left: auto;
+}
+
+/* The time is what players look for: a little bigger, with the line under it quieter. */
+.timer-face--tv .timer-face__time {
+  font-size: calc(var(--d) * 0.27);
+}
+
+.timer-face--tv .timer-face__status {
+  letter-spacing: 0.1em;
+}
+
+.timer-face--tv[data-state='running'] .timer-face__status {
+  color: #c9c9c9;
+}
+
+/* Check-in: under the QR code, when the tournament starts and what it costs. */
+.tv-slot__qr-start {
+  color: #f2f2f2;
+  font-family: var(--font-num);
+  font-size: 3.6cqmin;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-slot__qr-price {
+  color: var(--ot-soft);
+  font-family: var(--font-title);
+  font-size: 2.6cqmin;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tv-slot__qr {
+  align-self: center;
+}
+
+/* The bar, when there is no message: the next tournament of the day. */
+.tv__bar-next {
+  color: #c4c4c4;
+  font-size: 2.8cqh;
+}
+
+/* Resting screen: the next tournament under the clock. */
+.tv-idle__drift-y:has(.tv-idle__next) .tv-idle__logo {
+  width: min(46cqw, 46cqh);
+}
+
+.tv-idle__next {
+  display: grid;
+  justify-items: center;
+  gap: 1.2cqmin;
+  margin-top: 1cqmin;
+  padding: 2cqmin 4cqmin 2.4cqmin;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2cqmin;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.tv-idle__next-label {
+  color: var(--ot-soft);
+  font-family: var(--font-title);
+  font-size: 2.4cqmin;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.tv-idle__next--open {
+  border-color: rgba(60, 207, 110, 0.45);
+  background: rgba(25, 163, 74, 0.1);
+}
+
+.tv-idle__next--open .tv-idle__next-label {
+  color: #3ccf6e;
+}
+
+.tv-idle__next-line {
+  display: flex;
+  align-items: center;
+  gap: 2.2cqmin;
+  font-family: var(--font-title);
+  font-size: 4.4cqmin;
+  text-transform: uppercase;
+}
+
+.tv-idle__next-line img {
+  height: 5.5cqmin;
+  object-fit: contain;
+}
+
+.tv-idle__next-line span {
+  color: #bdbdbd;
+  font-family: var(--font-num);
+  font-size: 0.85em;
+}
+
+/* Today's board with few tournaments: bigger lines that fill the screen. */
+.tv--board-roomy .board__cols,
+.tv--board-roomy .board__viewport {
+  zoom: 1.5;
+}
+
+.tv--board-cozy .board__cols,
+.tv--board-cozy .board__viewport {
+  zoom: 1.22;
+}
+
+/* Second look: legible game line on small slots, one-line check-in, fuller board. */
+.tv-slot__game {
+  font-size: 0.48em;
+  letter-spacing: 0.08em;
+}
+
+.tv-slot__qr {
+  text-align: center;
+}
+
+.tv-slot__qr strong {
+  font-size: 2.9cqmin;
+  white-space: nowrap;
+}
+
+.tv-slot__qr-start {
+  font-family: var(--font-title);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tv--board-roomy .board__cols,
+.tv--board-roomy .board__viewport {
+  zoom: 1.7;
+}

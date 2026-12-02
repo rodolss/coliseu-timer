@@ -9,14 +9,18 @@ import { LiveWindow } from '../components/LiveWindow'
 import { QrCode } from '../components/QrCode'
 import { TimerFace } from '../components/TimerFace'
 import { imageSrc, LOGO_SRC, mediaSrc } from '../media'
+import { gameName } from '../panel/labels'
 
 interface Props {
   championship: Championship | null
   now: number
   /** When the tournament should end (shown quietly once it has started). */
   forecast?: number | null
-  /** Check-in is open: the link to check in (a QR code) and the store logo for its middle. */
-  checkin?: { url: string; logo: string } | null
+  /**
+   * Check-in is open: the link to check in (a QR code), the store logo for its middle, and, for a
+   * calendar tournament, when it starts and what it costs.
+   */
+  checkin?: { url: string; logo: string; startAt?: number | null; price?: string | null } | null
 }
 
 export function TvSlot({ championship, now, forecast = null, checkin = null }: Props) {
@@ -41,12 +45,19 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
     >
       <header className="tv-slot__head" data-testid={shared ? 'tv-slot-strip' : undefined}>
         <span className="color-dot" />
-        <h2 className="tv-slot__name">{championship.name}</h2>
-        {forecast !== null && championship.startedAt !== null && !championship.ended && (
-          <span className="tv-slot__forecast" data-testid="tv-forecast" title="Término previsto">
-            FIM ~{formatClock(forecast)}
+        {/* The format is the title; the game under it tells two "Standard" apart. */}
+        <div className="tv-slot__titles">
+          <h2 className="tv-slot__name">{championship.name}</h2>
+          <span className="tv-slot__game">
+            {gameName(championship)}
+            {forecast !== null && championship.startedAt !== null && !championship.ended && (
+              <span className="tv-slot__forecast" data-testid="tv-forecast">
+                {' '}
+                · Fim previsto {formatClock(forecast)}
+              </span>
+            )}
           </span>
-        )}
+        </div>
         <span className="tv-slot__round">{roundLabel(championship.round, championship.totalRounds)}</span>
         {shared && (
           <time className="tv-slot__strip-time">{championship.ended ? 'ENCERRADO' : formatTime(remainingAt(championship.timer, now))}</time>
@@ -76,6 +87,12 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
           <div className="tv-slot__qr">
             <QrCode url={checkin.url} logo={checkin.logo} />
             <strong>Check-in aberto</strong>
+            {checkin.startAt != null && (
+              <span className="tv-slot__qr-start" data-testid="tv-checkin-start">
+                Começa às {formatClock(checkin.startAt)}
+              </span>
+            )}
+            {checkin.price && <span className="tv-slot__qr-price">{checkin.price}</span>}
           </div>
         </div>
       ) : (

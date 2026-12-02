@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { forecastEnd } from '@shared/history'
 import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
-import { checkinLinkFor } from '@shared/schedule'
+import { checkinLinkFor, localDate, localTime, priceLabel, todayBoard } from '@shared/schedule'
 import { remainingAt } from '@shared/timer'
 import { layoutGrid } from '@shared/layout'
 import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
@@ -52,8 +52,12 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   // A calendar tournament in check-in shows the QR code to check in, until it starts.
   const checkinFor = (id: string) => {
     const url = state ? checkinLinkFor(state, id, now) : null
-    return url ? { url, logo: brandLogo(state?.settings) } : null
+    if (!url) return null
+    const event = state ? eventOf(state, id) : null
+    return { url, logo: brandLogo(state?.settings), startAt: event?.startAt ?? null, price: event?.price ?? null }
   }
+  // Without a message, the bar says what comes next today on the calendar.
+  const next = state && !tv.message.trim() ? nextUp(state, now, new Set(shown.map(({ championship }) => championship.id))) : null
   const timers = () => (
     <main className="tv" style={{ '--cols': cols, '--rows': rows } as CSSProperties}>
       {/* A championship added grows in while the others make room; one taken off shrinks away. */}
@@ -65,7 +69,13 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
       <footer className="tv__bar" data-testid="tv-bar">
         <img className="tv__bar-logo" src={brandLogo(state?.settings)} alt={brandName(state?.settings)} />
         {/* The message runs like a news ticker. */}
-        {tv.message.trim() ? <Ticker className="tv__bar-message" text={tv.message} /> : <span className="tv__bar-message" />}
+        {tv.message.trim() ? (
+          <Ticker className="tv__bar-message" text={tv.message} />
+        ) : next ? (
+          <Ticker className="tv__bar-message tv__bar-next" text={next} testId="tv-next" />
+        ) : (
+          <span className="tv__bar-message" />
+        )}
         <time className="tv__bar-clock">{clock}</time>
       </footer>
     </main>
@@ -85,6 +95,27 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
       {timers()}
     </Crossfade>
   )
+}
+
+/** The calendar tournament a championship was made for, if any: when it starts and what it costs. */
+function eventOf(state: AppState, championshipId: string): { startAt: number; price: string } | null {
+  const key = Object.keys(state.scheduleLinks).find((k) => state.scheduleLinks[k] === championshipId)
+  if (!key) return null
+  const at = key.lastIndexOf('@')
+  const event = state.schedule.find((e) => e.id === key.slice(0, at))
+  if (!event) return null
+  return { startAt: localTime(key.slice(at + 1), event.startTime), price: priceLabel(event.priceCents) }
+}
+
+/** "Próximo torneio · 20:00 Pauper · check-in aberto": the next calendar tournament today, not on this TV. */
+export function nextUp(state: AppState, now: number, onTv: Set<string>): string | null {
+  const today = localDate(now)
+  const entry = todayBoard(state, now).find(
+    (e) => !e.manual && e.status !== 'running' && localDate(e.startAt) === today && !(e.championship && onTv.has(e.championship.id))
+  )
+  if (!entry) return null
+  const when = entry.status === 'checkin' ? 'check-in aberto' : `check-in às ${formatClock(entry.checkinAt)}`
+  return `Próximo torneio · ${formatClock(entry.startAt)} ${entry.event.name} · ${when}`
 }
 
 /** Final minutes, overtime, waiting for results or an alarm: the players must see this timer. */

@@ -25,8 +25,10 @@ export function Ticker({ text, className, testId }: { text: string; className?: 
     return () => observer?.disconnect()
   }, [text])
 
-  // Enough copies to fill the bar while the first one scrolls out.
-  const copies = size.item > 0 ? Math.max(2, Math.ceil(size.box / size.item) + 1) : 2
+  // A message that fits stays still, written once; a longer one runs, with enough copies to fill
+  // the bar while the first one scrolls out.
+  const fits = size.item > 0 && size.box > 0 && size.item <= size.box
+  const copies = fits ? 1 : size.item > 0 ? Math.max(2, Math.ceil(size.box / size.item) + 1) : 2
   const speed = size.box > 0 ? size.box / CROSS_SECONDS : 0
   const style = {
     '--ticker-shift': `-${size.item}px`,
@@ -34,8 +36,8 @@ export function Ticker({ text, className, testId }: { text: string; className?: 
   } as CSSProperties
 
   return (
-    <span className={`ticker${className ? ` ${className}` : ''}`} ref={box} data-testid={testId}>
-      <span className={`ticker__track${size.item > 0 ? ' ticker__track--running' : ''}`} style={style}>
+    <span className={`ticker${fits ? ' ticker--still' : ''}${className ? ` ${className}` : ''}`} ref={box} data-testid={testId}>
+      <span className={`ticker__track${size.item > 0 && !fits ? ' ticker__track--running' : ''}`} style={style}>
         {Array.from({ length: copies }, (_, i) => (
           <span key={i} className="ticker__item" ref={i === 0 ? item : undefined} aria-hidden={i > 0 ? true : undefined}>
             {text}

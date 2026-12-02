@@ -136,7 +136,7 @@ describe('forecast on the TV', () => {
   test('a started tournament shows, quietly, when it should end', () => {
     const c = makeChampionship({ startedAt: 0 })
     render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} forecastAt={() => at} />)
-    expect(screen.getByTestId('tv-forecast')).toHaveTextContent('FIM ~18:40')
+    expect(screen.getByTestId('tv-forecast')).toHaveTextContent('Fim previsto 18:40')
   })
 
   test('not before it starts', () => {
@@ -484,4 +484,54 @@ test('a championship made by hand shows in check-in on the today board until it 
   expect(row).toHaveTextContent('CHECK-IN ABERTO')
   expect(row).toHaveTextContent('AGUARDANDO INÍCIO')
   expect(row).not.toHaveTextContent('ENTRADA GRATUITA') // no fee was set for it
+})
+
+describe('TV review: what players read from across the room', () => {
+  const s0 = makeState()
+  const magic = s0.presets.find((p) => p.name === 'MAGIC')!
+  const event = { id: 'e', presetId: magic.id, name: 'Commander', date: '2026-11-28', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: 3000, weekly: false, until: null, checkinUrl: 'https://forms.gle/abc' }
+
+  test('a running round says on the wall clock when it ends; the format comes with its game', () => {
+    const base = makeChampionship({ name: 'Standard', image: 'logo:pokemon', durationMs: 50 * 60_000 })
+    const c = { ...base, timer: startTimer(base.timer, NOW) } // 14:07 + 50 min
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    const slot = screen.getByTestId('tv-slot')
+    expect(within(slot).getByTestId('timer-face')).toHaveTextContent('Termina às 14:57')
+    expect(slot).toHaveTextContent('Pokémon TCG')
+  })
+
+  test('paused or ready, the line under the time still says so', () => {
+    const c = makeChampionship({ name: 'Standard' })
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(screen.getByTestId('timer-face')).toHaveTextContent('Pronto')
+  })
+
+  test('the check-in QR code says when the tournament starts and what it costs', () => {
+    const c = makeChampionship({ id: 'c1', name: 'Commander' })
+    const state = { ...s0, championships: [c], schedule: [event], scheduleLinks: { 'e@2026-11-28': 'c1' } }
+    const t = new Date(2026, 10, 28, 18, 40).getTime()
+    render(<TvScreen tv={makeTv({ slots: ['c1'] })} championships={[c]} now={t} state={state} />)
+    expect(screen.getByTestId('tv-checkin-start')).toHaveTextContent('Começa às 19:00')
+    expect(screen.getByTestId('tv-slot')).toHaveTextContent('INSCRIÇÃO R$ 30,00')
+  })
+
+  test('with no message, the bottom bar says the next tournament of the day; a message takes its place', () => {
+    const c = makeChampionship({ id: 'c1', name: 'Pauper' })
+    const state = { ...s0, championships: [c], schedule: [{ ...event, checkinUrl: '' }] }
+    const t = new Date(2026, 10, 28, 17, 0).getTime()
+    const { rerender } = render(<TvScreen tv={makeTv({ slots: ['c1'] })} championships={[c]} now={t} state={state} />)
+    expect(screen.getByTestId('tv-next')).toHaveTextContent('Próximo torneio · 19:00 Commander · check-in às 18:30')
+    rerender(<TvScreen tv={makeTv({ slots: ['c1'], message: 'Pausa de 10 minutos' })} championships={[c]} now={t} state={state} />)
+    expect(screen.queryByTestId('tv-next')).not.toBeInTheDocument()
+  })
+
+  test('the resting screen announces the next tournament', () => {
+    const state = { ...s0, schedule: [{ ...event, checkinUrl: '', date: '2026-11-29' }] }
+    // Only the next-days slide and the resting screen (35 s + 15 s): land on the resting screen.
+    const t = new Date(2026, 10, 28, 17, 0).getTime()
+    const rest = t - (t % 50_000) + 40_000
+    render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={rest} state={state} />)
+    expect(screen.getByTestId('tv-idle-next')).toHaveTextContent('Commander')
+    expect(screen.getByTestId('tv-idle-next')).toHaveTextContent('19:00')
+  })
 })
