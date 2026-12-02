@@ -319,7 +319,7 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
     today: () => <Board title="Hoje" entries={todays} state={state} now={now} withDate={false} />,
     upcoming: () => (
       <Board
-        title={`Próximos ${UPCOMING_DAYS} dias`}
+        title="Programação"
         entries={upcoming}
         state={state}
         now={now}

@@ -213,11 +213,11 @@ describe('calendar slides on a TV without timers', () => {
 
   test('then the next 15 days for 35 seconds, then the Coliseu screen', () => {
     const first = screenAt(t0 + 15_000)
-    expect(screen.getByRole('heading', { name: 'Próximos 15 dias' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Programação' })).toBeInTheDocument()
     expect(screen.getAllByTestId('board-row')).toHaveLength(2) // next week and the one after; not 21 or 28 days ahead
     first.unmount()
     const late = screenAt(t0 + 15_000 + 34_000)
-    expect(screen.getByRole('heading', { name: 'Próximos 15 dias' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Programação' })).toBeInTheDocument()
     late.unmount()
     screenAt(t0 + 50_000)
     expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
