@@ -15,6 +15,7 @@ import { Ticker } from '../components/Ticker'
 import { useAppState, useDeviceKey, useNow } from '../hooks'
 import { brandLogo, brandName } from '../media'
 import '../styles/tv.css'
+import '../styles/tv-premium.css'
 import { CalendarSlides, RestScreen } from './CalendarSlides'
 import { TvSlot } from './TvSlot'
 

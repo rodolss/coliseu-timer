@@ -1,0 +1,463 @@
+/*
+ * Premium finish for the customer screens (TV): loaded after tv.css.
+ *
+ * A calm, rich backdrop (deep charcoal with the brand's red and a warm champagne light that drift
+ * very slowly), refined type (Bahnschrift, measured tracking instead of heavy caps), glass cards
+ * with each game's colour as a soft accent, and statuses that glow instead of blinking.
+ */
+
+.tv {
+  --ink: #f5f3ef;
+  --soft: #a8a29e;
+  --gold: #e9c46a;
+  --hair: rgba(255, 255, 255, 0.08);
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(85% 65% at 8% -12%, rgba(225, 6, 19, 0.2), transparent 60%),
+    radial-gradient(70% 60% at 104% 112%, rgba(233, 196, 106, 0.1), transparent 62%),
+    linear-gradient(180deg, #0e0e11 0%, #060607 100%);
+}
+
+/* A slow sheen that wanders over the backdrop (it also keeps the picture from standing still). */
+.tv--board::after,
+.tv--idle::after {
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  background: radial-gradient(38% 38% at 50% 50%, rgba(255, 255, 255, 0.045), transparent 70%);
+  content: '';
+  pointer-events: none;
+  animation: premium-sheen 96s ease-in-out infinite alternate;
+}
+
+@keyframes premium-sheen {
+  0% {
+    transform: translate(-18%, -12%);
+  }
+
+  50% {
+    transform: translate(16%, 8%);
+  }
+
+  100% {
+    transform: translate(-6%, 18%);
+  }
+}
+
+/* ================================================================ Board header */
+
+.tv--board {
+  padding: 2.6cqmin 3cqmin 2cqmin;
+}
+
+.board__head {
+  position: relative;
+  gap: 3cqmin;
+  padding: 0.6cqmin 0.4cqmin 2.4cqmin;
+  border-bottom: 0;
+}
+
+.board__head::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0.2cqmin;
+  background: linear-gradient(90deg, var(--red) 0%, rgba(233, 196, 106, 0.55) 38%, transparent 85%);
+  content: '';
+}
+
+.board__logo {
+  height: 8.4cqmin;
+  filter: drop-shadow(0 0.6cqmin 2.2cqmin rgba(225, 6, 19, 0.35));
+}
+
+.board__kicker {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 1.7cqmin;
+  font-weight: 600;
+  letter-spacing: 0.42em;
+}
+
+.board__title h1 {
+  font-family: var(--font-display);
+  font-size: 6.6cqmin;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+}
+
+.board__now {
+  display: grid;
+  justify-items: end;
+  gap: 0.3cqmin;
+}
+
+.board__clock {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 6.2cqmin;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.board__date {
+  color: var(--soft);
+  font-family: var(--font-display);
+  font-size: 1.9cqmin;
+  letter-spacing: 0.04em;
+}
+
+.board__cols {
+  padding: 2.2cqmin 2cqmin 1cqmin;
+  color: rgba(255, 255, 255, 0.32);
+  font-family: var(--font-display);
+  font-size: 1.45cqmin;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+}
+
+/* ================================================================ Board rows: glass cards */
+
+.board__rows {
+  gap: 1.1cqmin;
+}
+
+.board__row {
+  padding: 1.4cqmin 2.2cqmin 1.4cqmin 2cqmin;
+  border: 1px solid var(--hair);
+  border-radius: 1.5cqmin;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, 0.04)) 0%,
+    rgba(255, 255, 255, 0.035) 36%,
+    rgba(255, 255, 255, 0.015) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1cqmin 3cqmin rgba(0, 0, 0, 0.35);
+}
+
+.board__row::before {
+  top: 1.3cqmin;
+  bottom: 1.3cqmin;
+  width: 0.45cqmin;
+  border-radius: 0 0.4cqmin 0.4cqmin 0;
+  box-shadow: 0 0 1.8cqmin var(--c);
+}
+
+.board__time {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 4.2cqmin;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.board__time--now {
+  color: var(--gold);
+}
+
+.board__game {
+  display: grid;
+  place-items: center;
+  height: 5.8cqmin;
+  padding: 0.6cqmin 0.8cqmin;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 1.1cqmin;
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.board__game img {
+  max-height: 4.4cqmin;
+}
+
+.board__name {
+  gap: 0.35cqmin;
+}
+
+.board__name strong {
+  font-family: var(--font-display);
+  font-size: 3.5cqmin;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  text-transform: none;
+}
+
+.board__name small {
+  color: var(--soft);
+  font-family: var(--font-display);
+  font-size: 1.9cqmin;
+  font-weight: 500;
+}
+
+.board__price {
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.board__price--closed {
+  color: #8f8a85;
+}
+
+/* Statuses: pills that glow (the dot pulses) instead of a blinking box. */
+.board__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9cqmin;
+  padding: 0.75cqmin 1.7cqmin;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 1.9cqmin;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.board__row[data-status='scheduled'] .board__status {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e7e5e4;
+}
+
+.board__row[data-status='checkin'] .board__status {
+  border-color: rgba(134, 239, 172, 0.5);
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  box-shadow: 0 0 2.6cqmin rgba(34, 197, 94, 0.35);
+  color: #fff;
+  animation: none;
+}
+
+.board__row[data-status='running'] .board__status {
+  border-color: rgba(255, 77, 88, 0.55);
+  background: rgba(225, 6, 19, 0.18);
+  color: #ffd2d5;
+}
+
+.board__row[data-status='checkin'] .board__status::before,
+.board__row[data-status='running'] .board__status::before {
+  width: 1cqmin;
+  height: 1cqmin;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+  animation: premium-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes premium-dot {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+.board__substatus {
+  color: #8f8a85;
+  font-family: var(--font-display);
+  font-size: 1.5cqmin;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+/* Days on the next-days board: an agenda heading, the day in white and its date in champagne. */
+.board__day {
+  align-items: baseline;
+  gap: 1.2cqmin;
+  margin-top: 2.4cqmin;
+  padding-left: 0.4cqmin;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.6cqmin;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.board__day-date {
+  color: var(--gold);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.board__day::after {
+  align-self: center;
+  height: 1px;
+  margin-left: 0.8cqmin;
+  background: linear-gradient(90deg, rgba(233, 196, 106, 0.45), transparent);
+}
+
+/* A featured tournament: a fine cyan frame and a soft halo. */
+.board__row--featured {
+  border-color: transparent;
+  background: linear-gradient(100deg, rgba(34, 211, 238, 0.22) 0%, rgba(34, 211, 238, 0.07) 42%, rgba(255, 255, 255, 0.02) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(103, 232, 249, 0.75),
+    0 0 3.2cqmin rgba(34, 211, 238, 0.22);
+  animation:
+    board-flip 520ms cubic-bezier(0.65, 0, 0.35, 1) both,
+    premium-halo 4s ease-in-out 900ms infinite;
+  animation-delay: calc(var(--i, 0) * 70ms + 150ms), 900ms;
+}
+
+@keyframes premium-halo {
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(165, 243, 252, 0.95),
+      0 0 4.6cqmin rgba(34, 211, 238, 0.35);
+  }
+}
+
+.board__row--featured::before {
+  width: 0.45cqmin;
+}
+
+.board__featured {
+  width: 3.2cqmin;
+  height: 3.2cqmin;
+  font-size: 2cqmin;
+}
+
+/* ================================================================ Resting screen */
+
+.tv-idle__logo {
+  filter: drop-shadow(0 2cqmin 6cqmin rgba(225, 6, 19, 0.35));
+}
+
+.tv-idle__clock {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 15cqmin;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.tv-idle__date {
+  margin-top: -1.6cqmin;
+  color: var(--soft);
+  font-family: var(--font-display);
+  font-size: 2.4cqmin;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.tv-idle__message {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 3.6cqmin;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.tv-idle__next {
+  border-color: var(--hair);
+  border-radius: 2.2cqmin;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 2cqmin 5cqmin rgba(0, 0, 0, 0.4);
+}
+
+.tv-idle__next-label {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.32em;
+}
+
+.tv-idle__next--open {
+  border-color: rgba(60, 207, 110, 0.4);
+}
+
+.tv-idle__next-line {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: none;
+}
+
+/* ================================================================ Timer slots: the same finish */
+
+.tv-slot {
+  border-color: var(--hair);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c, var(--red)) 9%, #141416) 0%, #0c0c0e 58%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1.6cqmin 4cqmin rgba(0, 0, 0, 0.35);
+}
+
+.tv-slot__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.tv-slot__game {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.tv-slot__round {
+  border: 1px solid color-mix(in srgb, var(--c, var(--red)) 50%, transparent);
+  background: color-mix(in srgb, var(--c, var(--red)) 16%, #101012);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.tv__bar {
+  position: relative;
+  border-top: 0;
+}
+
+.tv__bar::before {
+  position: absolute;
+  top: 0;
+  right: 1.5cqmin;
+  left: 1.5cqmin;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  content: '';
+}
+
+.tv__bar-message {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.tv__bar-clock {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* The game line keeps its accents (POKÉMON): room above the capitals. */
+.tv-slot__game {
+  padding-top: 0.12em;
+  line-height: 1.25;
+}
+
+/* No column titles: each card reads on its own (time, game, name, status). */
+.board__cols {
+  display: none;
+}
+
+.board__viewport {
+  margin-top: 2.2cqmin;
+}
+
+/* A few tournaments today: big cards, centred in the screen instead of a black lower half. */
+.tv--board-roomy .board__viewport,
+.tv--board-cozy .board__viewport {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* A standing TV is narrow: the cards keep their size (zooming them would squeeze the names). */
+@container tv (orientation: portrait) {
+  .tv--board-roomy .board__viewport,
+  .tv--board-cozy .board__viewport {
+    zoom: 1;
+  }
+}

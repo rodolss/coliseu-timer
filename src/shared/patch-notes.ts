@@ -43,6 +43,18 @@ export const PATCH_NOTES: PatchNote[] = [
         text: 'Editar, Reiniciar, Encerrar torneio e Remover ficam no botão “⋯” de cada cartão. Agora dá para encerrar um torneio a qualquer momento.'
       },
       {
+        heading: 'TVs com acabamento premium',
+        text: 'As telas de Hoje, Próximos torneios e a da logo ganharam visual novo: fundo com luz suave, cartões de vidro e o status do check-in em destaque.'
+      },
+      {
+        heading: 'Mais informação na TV',
+        text: 'Cada timer mostra a que horas a rodada termina e o nome do jogo. O QR do check-in diz quando o torneio começa e quanto custa. Sem mensagem, a barra anuncia o próximo torneio.'
+      },
+      {
+        heading: 'Escolha o que cada TV mostra',
+        text: 'Na engrenagem de cada TV (ou em Configurações, para todas), dá para desligar a tela de Hoje e a de Próximos torneios. Com as duas desligadas, a TV fica só com a logo e a hora.'
+      },
+      {
         heading: 'Avisos e atalho',
         text: 'Uma mensagem rápida confirma cada ação (mensagem enviada, campeonato criado…). A tecla N abre um novo campeonato.'
       }

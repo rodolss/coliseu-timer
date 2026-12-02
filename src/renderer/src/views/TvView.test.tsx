@@ -187,7 +187,7 @@ describe('calendar slides on a TV without timers', () => {
     // Today 15 s, then the logo screen 15 s: a 30 s cycle.
     const start = Math.floor(NOW / 30_000) * 30_000
     const { unmount } = render(<TvScreen tv={tv} championships={[]} now={start + 2_000} state={state} />)
-    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hoje' })).toBeInTheDocument()
     unmount()
     render(<TvScreen tv={tv} championships={[]} now={start + 20_000} state={state} />)
     expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
@@ -195,7 +195,7 @@ describe('calendar slides on a TV without timers', () => {
 
   test('first today, airport style', () => {
     screenAt(t0)
-    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hoje' })).toBeInTheDocument()
     const row = screen.getByTestId('board-row')
     expect(row).toHaveTextContent('Commander')
     expect(screen.getByTestId('board-price')).toHaveTextContent('INSCRIÇÃO R$ 30,00')
@@ -213,11 +213,11 @@ describe('calendar slides on a TV without timers', () => {
 
   test('then the next 15 days for 35 seconds, then the Coliseu screen', () => {
     const first = screenAt(t0 + 15_000)
-    expect(screen.getByRole('heading', { name: 'PRÓXIMOS 15 DIAS' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Próximos 15 dias' })).toBeInTheDocument()
     expect(screen.getAllByTestId('board-row')).toHaveLength(2) // next week and the one after; not 21 or 28 days ahead
     first.unmount()
     const late = screenAt(t0 + 15_000 + 34_000)
-    expect(screen.getByRole('heading', { name: 'PRÓXIMOS 15 DIAS' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Próximos 15 dias' })).toBeInTheDocument()
     late.unmount()
     screenAt(t0 + 50_000)
     expect(screen.getByTestId('tv-idle')).toBeInTheDocument()
@@ -436,7 +436,7 @@ describe('calendar slideshow during tournaments', () => {
     expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
     a.unmount()
     const b = at(t0 + 65_000)
-    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hoje' })).toBeInTheDocument()
     b.unmount()
     at(t0 + CYCLE + 1000)
     expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
@@ -447,7 +447,7 @@ describe('calendar slideshow during tournaments', () => {
     const ending = { ...base, timer: startTimer(base.timer, t0 + 65_000 - 49 * 60_000) } // 1 min left at t0 + 65 s
     setup(ending)(t0 + 65_000)
     expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'HOJE' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Hoje' })).not.toBeInTheDocument()
   })
 
   test('turned off: only the timers', () => {
@@ -467,7 +467,7 @@ describe('check-in QR code on the TVs', () => {
 
   test('with a QR code on it, the today slide stays 30 s', () => {
     render(<TvScreen tv={makeTv({ slots: [null] })} championships={[]} now={during + 25_000} state={{ ...s0, schedule: [event] }} />)
-    expect(screen.getByRole('heading', { name: 'HOJE' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hoje' })).toBeInTheDocument()
   })
 
   test('the today board gives a tournament in check-in a bigger line with its QR code', () => {

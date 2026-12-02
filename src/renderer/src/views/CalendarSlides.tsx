@@ -31,13 +31,27 @@ interface Scroll {
 
 const WEEKDAYS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO']
 
-/** A day heading: AMANHÃ · TERÇA 01/12, or SÁBADO 06/12. */
-function dayLabel(ms: number, now: number): string {
+/** A day heading in two parts: the day (AMANHÃ · TERÇA, or SÁBADO) and its date (01/12). */
+function dayParts(ms: number, now: number): { day: string; date: string } {
   const d = new Date(ms)
-  const date = `${WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+  const weekday = WEEKDAYS[d.getDay()]!
+  const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  return localDate(ms) === localDate(tomorrow.getTime()) ? `AMANHÃ · ${date}` : date
+  return { day: localDate(ms) === localDate(tomorrow.getTime()) ? `AMANHÃ · ${weekday}` : weekday, date }
+}
+
+/** A day heading: AMANHÃ · TERÇA 01/12, or SÁBADO 06/12. */
+function dayLabel(ms: number, now: number): string {
+  const { day, date } = dayParts(ms, now)
+  return `${day} ${date}`
+}
+
+const LONG_DATE = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+/** "Terça-feira, 1 de dezembro". */
+function longDate(ms: number): string {
+  const text = LONG_DATE.format(ms)
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function statusOf(entry: BoardEntry, now: number): { text: string; tone: string; sub?: string } {
@@ -106,7 +120,10 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
           <span className="board__kicker">Torneios</span>
           <h1>{title}</h1>
         </div>
-        <time className="board__clock">{formatClock(now)}</time>
+        <div className="board__now">
+          <time className="board__clock">{formatClock(now)}</time>
+          <span className="board__date">{longDate(now)}</span>
+        </div>
       </header>
       <div className="board__cols" aria-hidden="true">
         <span>Horário</span>
@@ -129,7 +146,7 @@ function Board({ title, entries: all, state, now, withDate, scroll }: BoardProps
           const newDay = withDate && (i === 0 || localDate(entries[i - 1]!.startAt) !== localDate(entry.startAt))
           const heading = newDay ? [
             <li key={`day-${localDate(entry.startAt)}`} className="board__day" data-testid="board-day" style={{ '--i': i } as CSSProperties}>
-              {dayLabel(entry.startAt, now)}
+              <span className="board__day-name">{dayParts(entry.startAt, now).day}</span> <span className="board__day-date">{dayParts(entry.startAt, now).date}</span>
             </li>
           ] : []
           return [...heading, (
@@ -224,6 +241,7 @@ export function RestScreen({ tv, now, logo, name, next = null }: { tv: Tv; now: 
         <div className="tv-idle__drift-y">
           <img className="tv-idle__logo" src={logo} alt={name} />
           <time className="tv-idle__clock">{formatClock(now)}</time>
+          <span className="tv-idle__date">{longDate(now)}</span>
           {tv.message && <p className="tv-idle__message">{tv.message}</p>}
           {next && (
             <div className={`tv-idle__next${next.checkinOpen ? ' tv-idle__next--open' : ''}`} data-testid="tv-idle-next">
@@ -298,10 +316,10 @@ export function CalendarSlides({ tv, state, now, timers, holdTimers = false }: S
     into -= durations[k]
   }
   const render: Record<Kind, () => ReactNode> = {
-    today: () => <Board title="HOJE" entries={todays} state={state} now={now} withDate={false} />,
+    today: () => <Board title="Hoje" entries={todays} state={state} now={now} withDate={false} />,
     upcoming: () => (
       <Board
-        title={`PRÓXIMOS ${UPCOMING_DAYS} DIAS`}
+        title={`Próximos ${UPCOMING_DAYS} dias`}
         entries={upcoming}
         state={state}
         now={now}
