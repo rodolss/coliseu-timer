@@ -64,6 +64,7 @@ function start(): void {
       if (previous && previous.settings.openAtLogin !== state.settings.openAtLogin) {
         applyLoginItem(state.settings.openAtLogin)
       }
+      windows.updateWidget()
       previous = state
     }
   })

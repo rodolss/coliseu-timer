@@ -156,6 +156,8 @@ export interface Settings {
   hideMainTv: boolean
   /** The mouse stays on the computer's own (main) screen while the program runs, so it never wanders onto a TV. */
   lockMouse: boolean
+  /** A small always-on-top timer on the desktop, above the Windows clock, while the panel is not in front. */
+  showWidget: boolean
   /** The version whose patch notes the operator has seen ('' = none yet). */
   lastSeenVersion: string
 }

@@ -74,6 +74,7 @@ export function installFakeApi(state: AppState) {
     dispatch,
     listDisplays: vi.fn(() => Promise.resolve([])),
     identifyDisplays: vi.fn(),
+    focusPanel: vi.fn(),
     pickMedia: vi.fn(() => Promise.resolve(null)),
     listWindows: vi.fn(() => Promise.resolve([])),
     captureWindow: vi.fn(() => Promise.resolve(null)),

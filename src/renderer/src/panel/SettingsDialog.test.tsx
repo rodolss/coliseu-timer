@@ -162,3 +162,12 @@ test('the calendar screens can be turned off on every TV at once', () => {
   fireEvent.click(screen.getByLabelText(/Tela de próximos torneios em todas as TVs/))
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { showUpcoming: false } })
 })
+
+test('the desktop widget can be turned off (on by default)', () => {
+  render(<SettingsDialog state={state} onClose={vi.fn()} />)
+  goTo('Computador')
+  const box = screen.getByRole('switch', { name: 'Widget do timer na área de trabalho' })
+  expect(box).toBeChecked()
+  fireEvent.click(box)
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { showWidget: false } })
+})

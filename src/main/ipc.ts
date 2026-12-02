@@ -12,6 +12,7 @@ import type { Voice } from './voice'
 export interface DisplayControls {
   listDisplays(): DisplayInfo[]
   identify(): void
+  focusPanel(): void
 }
 
 const MEDIA_FILTERS: Record<'image' | 'sound', FileFilter> = {
@@ -45,6 +46,7 @@ export function registerIpc(store: Store, displays: DisplayControls, mediaDir: s
     return savePrint(mediaDir, source.thumbnail.toPNG())
   })
   ipcMain.on(IPC.identify, () => displays.identify())
+  ipcMain.on(IPC.focusPanel, () => displays.focusPanel())
   ipcMain.handle(IPC.pickMedia, async (event, kind: unknown): Promise<PickedMedia | null> => {
     if (kind !== 'image' && kind !== 'sound') return null
     const owner = BrowserWindow.fromWebContents(event.sender)
