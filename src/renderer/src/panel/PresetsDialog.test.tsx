@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppState } from '@shared/model'
 import { installFakeApi, makeState } from '../test-utils'
 import { PresetsDialog } from './PresetsDialog'
@@ -17,7 +17,8 @@ test('lists the presets with their duration and rounds', () => {
   expect(screen.getByText('MAGIC')).toBeInTheDocument()
   expect(screen.getByText('ONE PIECE')).toBeInTheDocument()
   expect(screen.getAllByText('50 min · 4 rodadas')).toHaveLength(4)
-  expect(screen.getAllByText('55 min · 4 rodadas')).toHaveLength(3)
+  expect(screen.getAllByText('55 min · 4 rodadas')).toHaveLength(2)
+  expect(screen.getByText('60 min · 4 rodadas')).toBeInTheDocument() // Riftbound (Riot, March 2026)
   expect(screen.getByText('35 min · 4 rodadas')).toBeInTheDocument()
 })
 
@@ -85,4 +86,44 @@ test('without overtime the preset edits the message shown when time is up, and h
   expect(screen.queryByLabelText('Mensagem ao fim do tempo')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Toques ao fim do tempo extra')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Mensagem ao fim do tempo extra')).not.toBeInTheDocument()
+})
+
+describe('formats and their times, in the model', () => {
+  const openMagic = () => {
+    render(<PresetsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar MAGIC' }))
+  }
+
+  test("the model lists its game's official formats with their times", () => {
+    openMagic()
+    expect(screen.getByLabelText('Rodada de Commander (min)')).toHaveValue(90)
+    expect(screen.getByLabelText('Sem limite de tempo extra em Commander')).toBeChecked()
+    expect(screen.getByLabelText('Rodada de Modern (min)')).toHaveValue(50)
+    expect(screen.getByLabelText('Tempo extra de Modern (min)')).toHaveValue(10)
+    expect(screen.getByLabelText('Mensagem de Modern')).toHaveValue('TEMPO! 5 TURNOS EXTRAS')
+  })
+
+  test("changing a format's round saves the store's own times", () => {
+    openMagic()
+    const field = screen.getByLabelText('Rodada de Commander (min)')
+    fireEvent.change(field, { target: { value: '120' } })
+    fireEvent.blur(field)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'format/setRule', game: 'magic', name: 'Commander', rule: { minutes: 120, overtimeMinutes: null, endMessage: '' } })
+  })
+
+  test('a changed format says so and can go back to the official times', () => {
+    state = { ...state, formatRules: { magic: { Commander: { minutes: 120, overtimeMinutes: null, endMessage: '' } } } }
+    openMagic()
+    expect(screen.getByLabelText('Rodada de Commander (min)')).toHaveValue(120)
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao oficial: Commander' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'format/resetRule', game: 'magic', name: 'Commander' })
+    expect(screen.queryByRole('button', { name: 'Voltar ao oficial: Modern' })).not.toBeInTheDocument()
+  })
+
+  test('the store can create a format of its own for the game', () => {
+    openMagic()
+    fireEvent.change(screen.getByLabelText('Nome do novo formato deste jogo'), { target: { value: 'Cube' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Adicionar formato' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'format/add', game: 'magic', name: 'Cube' })
+  })
 })

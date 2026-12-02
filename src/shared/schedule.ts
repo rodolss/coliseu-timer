@@ -1,6 +1,5 @@
 import { applyCommand, CANCELLED_LINK, championshipInputFromPreset, type EventInput } from './commands'
-import { ruleFor } from './format-rules'
-import { gameOf } from './game-formats'
+import { effectiveRule, gameOf } from './game-formats'
 import { localDate, localTime } from './local-time'
 import { timingFromRule } from './persistence'
 import type { AppState, Championship, NewId, Preset, ScheduledEvent } from './model'
@@ -80,8 +79,8 @@ function datesOf(e: ScheduledEvent, from: number, to: number): string[] {
 }
 
 /** The championship an event makes: its preset, with the official timing of its format. */
-export function eventChampionshipInput(preset: Preset, e: ScheduledEvent) {
-  const rule = ruleFor(gameOf(preset), e.name)
+export function eventChampionshipInput(preset: Preset, e: ScheduledEvent, store: Pick<AppState, 'formatRules'> = { formatRules: {} }) {
+  const rule = effectiveRule(store, gameOf(preset), e.name)
   return { ...championshipInputFromPreset(preset), name: e.name, ...(rule ? timingFromRule(rule) : {}) }
 }
 
@@ -89,7 +88,7 @@ export function eventChampionshipInput(preset: Preset, e: ScheduledEvent) {
 function expectedLength(state: AppState, e: ScheduledEvent): number {
   const p = state.presets.find((x) => x.id === e.presetId)
   if (!p) return FALLBACK_LENGTH
-  const c = eventChampionshipInput(p, e)
+  const c = eventChampionshipInput(p, e, state)
   return c.totalRounds * (c.durationMs + (c.overtimeEnabled ? c.overtimeDurationMs : 0) + state.settings.roundBreakMs)
 }
 
@@ -137,7 +136,7 @@ export function openCheckins(state: AppState, now: number, newId: NewId): AppSta
     const preset = state.presets.find((p) => p.id === entry.event.presetId) ?? state.presets[0]
     if (!preset) continue
     const before = new Set(next.championships.map((c) => c.id))
-    next = applyCommand(next, { type: 'championship/create', input: eventChampionshipInput(preset, entry.event) }, now, newId)
+    next = applyCommand(next, { type: 'championship/create', input: eventChampionshipInput(preset, entry.event, next) }, now, newId)
     const made = next.championships.find((c) => !before.has(c.id))
     if (made) next = { ...next, scheduleLinks: { ...next.scheduleLinks, [entry.key]: made.id } }
   }

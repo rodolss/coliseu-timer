@@ -1,3 +1,4 @@
+import type { FormatRule } from './format-rules'
 import type { TimerState } from './timer'
 
 export type BuiltinSoundId = 'classic' | 'beep' | 'bell' | 'siren'
@@ -170,6 +171,11 @@ export interface AppState {
   settings: Settings
   /** Tournament formats you created, per game (a game id, or "outros"). */
   customFormats: Record<string, string[]>
+  /**
+   * The store's own times per format (game key → format → rule): an official format it changed, or
+   * one it created. They win over the official values, which a later version may correct.
+   */
+  formatRules: Record<string, Record<string, FormatRule>>
   /** Ended tournaments, newest last. */
   history: TournamentRecord[]
   /** The store's calendar of tournaments. */

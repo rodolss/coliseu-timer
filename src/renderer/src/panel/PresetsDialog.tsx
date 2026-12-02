@@ -20,6 +20,9 @@ import { ColorPicker } from './ColorPicker'
 import { MediaPicker } from './MediaPicker'
 import { TimerConfigFields } from './TimerConfigFields'
 import { FormBlock } from './TournamentParts'
+import { FormatRulesEditor } from './FormatRulesEditor'
+import '../styles/format-rules.css'
+import { gameOf } from '@shared/game-formats'
 
 const NEW_PRESET: PresetInput = {
   name: '',
@@ -181,8 +184,24 @@ function PresetForm({ preset, state, onDone }: { preset: Preset | null; state: A
             <MediaPicker value={input.image} onChange={(image) => set({ image })} />
           </div>
         </FormBlock>
-        <FormBlock step={2} title="Tempo, mensagens da TV e alarme">
+        <FormBlock step={2} title="Tempo padrão, mensagens da TV e alarme">
+          <p className="field-hint">Valem quando o campeonato não tem formato escolhido. Cada formato tem os seus tempos, logo abaixo.</p>
           <TimerConfigFields value={input} onChange={(config) => set(config)} previewDeviceId={state.settings.panelAudioDeviceId} />
+        </FormBlock>
+        <FormBlock step={3} title="Formatos e tempos">
+          <p className="field-hint">
+            Ao escolher o formato num campeonato ou no calendário, ele já vem com estes tempos. Os oficiais seguem as regras de cada
+            editora; mude o que quiser (é salvo na hora) e volte ao oficial quando precisar.
+          </p>
+          <FormatRulesEditor
+            state={state}
+            game={gameOf(input)}
+            fallback={{
+              minutes: Math.max(1, Math.round(input.durationMs / 60000)),
+              overtimeMinutes: input.overtimeEnabled ? Math.round(input.overtimeDurationMs / 60000) : null,
+              endMessage: input.endMessage
+            }}
+          />
         </FormBlock>
         {error && (
           <p className="form-error" role="alert">

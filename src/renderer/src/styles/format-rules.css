@@ -1,0 +1,129 @@
+/* The formats of a game and their times, inside the model's editor. */
+
+.format-rules {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.format-rules__head,
+.format-rules__row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.2fr) 6.5rem minmax(11rem, 1fr) minmax(10rem, 1.6fr) 7.5rem;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.format-rules__head {
+  padding: 0 0.6rem 0.2rem;
+  color: #71717a;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.format-rules__row {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.format-rules__row.is-changed {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.06);
+}
+
+.format-rules__name {
+  display: grid;
+  min-width: 0;
+}
+
+.format-rules__name strong {
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.format-rules__tag {
+  color: #71717a;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.format-rules__tag--changed {
+  color: #fbbf24;
+}
+
+.format-rules__tag--custom {
+  color: #60a5fa;
+}
+
+.format-rules__num {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #a1a1aa;
+  font-size: 0.78rem;
+}
+
+.format-rules__num .input {
+  width: 4.2rem;
+  height: 2.1rem;
+  padding: 0.3rem 0.5rem;
+}
+
+.format-rules__extra {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.format-rules__unlimited {
+  min-width: 5.6rem;
+  color: #a1a1aa;
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+.format-rules__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #a1a1aa;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.format-rules__toggle input {
+  accent-color: var(--red);
+}
+
+.format-rules__message {
+  height: 2.1rem;
+  font-size: 0.8rem;
+}
+
+.format-rules__action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.format-rules__add {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.format-rules__add .input {
+  height: 2.2rem;
+}
+
+/* The editor gets room for the table. */
+.dialog:has(.format-rules) {
+  width: min(100%, 64rem);
+}

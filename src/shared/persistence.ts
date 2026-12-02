@@ -16,7 +16,7 @@ import type {
   TvLayout
 } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
-import { FORMAT_RULES, MAIN_FORMAT, type FormatRule } from './format-rules'
+import { FORMAT_RULES, MAIN_FORMAT, sanitizeRule, type FormatRule } from './format-rules'
 import { logoRef, type GameLogoId } from './game-logos'
 import { tickTimer, type TimerState, type TimerStatus } from './timer'
 
@@ -27,7 +27,7 @@ export const DEFAULT_ALARM_PLAYS_FINAL = 2
 export const MAX_ALARM_PLAYS = 10
 export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
-export const PRESET_RULES_VERSION = 1
+export const PRESET_RULES_VERSION = 2
 
 export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' }
 
@@ -92,7 +92,7 @@ export function timingFromRule(rule: FormatRule): Pick<Preset, 'durationMs' | 'o
 }
 
 export function defaultState(newId: NewId): AppState {
-  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {}, history: [], schedule: [], scheduleLinks: {} }
+  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {}, formatRules: {}, history: [], schedule: [], scheduleLinks: {} }
 }
 
 export function parseSound(raw: unknown): SoundRef {
@@ -230,6 +230,21 @@ function parseCustomFormats(raw: unknown): Record<string, string[]> {
   return out
 }
 
+function parseFormatRules(raw: unknown): Record<string, Record<string, FormatRule>> {
+  if (!isObj(raw)) return {}
+  const out: Record<string, Record<string, FormatRule>> = {}
+  for (const [game, formats] of Object.entries(raw)) {
+    if (!isObj(formats)) continue
+    const rules: Record<string, FormatRule> = {}
+    for (const [name, rule] of Object.entries(formats)) {
+      const ok = sanitizeRule(rule)
+      if (ok && name.trim()) rules[name.trim()] = ok
+    }
+    if (Object.keys(rules).length) out[game] = rules
+  }
+  return out
+}
+
 function parseSettings(raw: unknown): Settings {
   if (!isObj(raw)) return { ...DEFAULT_SETTINGS }
   return {
@@ -273,9 +288,20 @@ export function parseState(raw: unknown, now: number, newId: NewId): AppState {
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  const state: AppState = fixFormatNames({ version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) })
+  const state: AppState = fixFormatNames({ version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), formatRules: parseFormatRules(raw.formatRules), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) })
   const withLogos = state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
-  return withLogos.settings.presetRulesVersion >= PRESET_RULES_VERSION ? withLogos : applyPresetRules(withLogos, newId)
+  // Version 1: the shipped presets take the official times once. Later versions only correct what
+  // changed, and only where the store kept the old official value (its own choices stay).
+  const upgraded = withLogos.settings.presetRulesVersion >= 1 ? withLogos : applyPresetRules(withLogos, newId)
+  return upgraded.settings.presetRulesVersion >= PRESET_RULES_VERSION ? upgraded : riftboundSixtyMinutes(upgraded)
+}
+
+/** Version 2 (Riot, March 2026): Riftbound rounds are 60 minutes; a preset still on the old 55 follows. */
+function riftboundSixtyMinutes(state: AppState): AppState {
+  const presets = state.presets.map((p) =>
+    p.name.trim().toUpperCase() === 'RIFTBOUND' && p.durationMs === 55 * 60_000 ? { ...p, durationMs: 60 * 60_000 } : p
+  )
+  return { ...state, presets, settings: { ...state.settings, presetRulesVersion: PRESET_RULES_VERSION } }
 }
 
 /**
