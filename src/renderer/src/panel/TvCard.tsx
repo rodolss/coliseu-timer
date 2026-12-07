@@ -5,6 +5,7 @@ import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
 import { remainingAt } from '@shared/timer'
 import { dispatch } from '../api'
+import { colorVars } from '../colors'
 import { ChevronIcon, CloseIcon, EyeOffIcon, GearIcon, MessageIcon } from '../components/icons'
 import { Menu } from '../components/Menu'
 import { TimerFace } from '../components/TimerFace'
@@ -303,7 +304,7 @@ function MiniSlot({ tvId, index, championship: c, onThisTv, now, lockedUntil }: 
     <div
       className={`mini-slot${over ? ' mini-slot--over' : ''}`}
       data-testid="mini-slot"
-      style={{ '--c': c.color } as CSSProperties}
+      style={colorVars(c.color)}
       {...dropTarget(setOver, (id) => {
         if (!onThisTv.has(id)) assign(id)
       })}

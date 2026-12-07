@@ -3,6 +3,7 @@ import type { PresetInput } from '@shared/commands'
 import { formatTime } from '@shared/format'
 import type { AppState, Preset } from '@shared/model'
 import { DEFAULT_COLOR } from '@shared/palette'
+import { NO_PRIZE } from '@shared/prize'
 import {
   DEFAULT_ALARM_PLAYS_FINAL,
   DEFAULT_ALARM_PLAYS_TIME_UP,
@@ -30,7 +31,8 @@ const NEW_PRESET: PresetInput = {
   alarmPlaysTimeUp: DEFAULT_ALARM_PLAYS_TIME_UP,
   alarmPlaysFinal: DEFAULT_ALARM_PLAYS_FINAL,
   sound: DEFAULT_SOUND,
-  volume: 1
+  volume: 1,
+  prize: NO_PRIZE
 }
 
 export function durationLabel(ms: number): string {

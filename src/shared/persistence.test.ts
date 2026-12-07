@@ -29,7 +29,10 @@ function sampleState(): AppState {
         liveWindow: null,
         ended: false,
         startedAt: null,
-        endedAt: null
+        endedAt: null,
+        players: null,
+        firstTable: null,
+        tablesUntil: null
       }
     ],
     tvs: [
@@ -72,7 +75,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108 })
     expect(s.version).toBe(1)
   })
 })
@@ -175,6 +178,18 @@ test('the TV rotation is kept, and anything invalid means no rotation', () => {
   expect(parseState(s, NOW, idGen()).tvs[0]!.rotation).toBe(0)
   delete s.tvs[0].rotation
   expect(parseState(s, NOW, idGen()).tvs[0]!.rotation).toBe(0)
+})
+
+test('where the organizer left the desktop widget is remembered; a broken or missing place means its usual corner', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.settings.widgetPlace = { x: 120, y: 900, anchor: 'bottom' }
+  expect(parseState(s, NOW, idGen()).settings.widgetPlace).toEqual({ x: 120, y: 900, anchor: 'bottom' })
+  for (const broken of [{ x: 'a', y: 1, anchor: 'top' }, { x: 1, y: 1, anchor: 'middle' }, { x: 1, y: null, anchor: 'top' }, { x: Infinity, y: 1, anchor: 'top' }, 7, 'top']) {
+    s.settings.widgetPlace = broken
+    expect(parseState(s, NOW, idGen()).settings.widgetPlace).toBeNull()
+  }
+  delete s.settings.widgetPlace
+  expect(parseState(s, NOW, idGen()).settings.widgetPlace).toBeNull()
 })
 
 test('screens the user removed a TV from are remembered', () => {
@@ -282,4 +297,53 @@ test('Riftbound rounds move to 60 minutes once, only where the store kept the ol
   const riftbound = (s: ReturnType<typeof parseState>) => s.presets.find((p) => p.name === 'RIFTBOUND')!.durationMs / 60000
   expect(riftbound(parseState(JSON.parse(JSON.stringify(old(55))), 0, idGen()))).toBe(60)
   expect(riftbound(parseState(JSON.parse(JSON.stringify(old(45))), 0, idGen()))).toBe(45) // the store's own choice stays
+})
+
+test('data saved before players were asked reads as not told (null), and a saved count is kept', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  for (const c of s.championships) delete c.players
+  s.history = [{ id: 'h1', name: 'Standard', game: null, rounds: 4, startedAt: 1, endedAt: 2, durationMs: 1 }]
+  const parsed = parseState(s, NOW, idGen())
+  expect(parsed.championships.every((c) => c.players === null)).toBe(true)
+  expect(parsed.history[0]!.players).toBeNull()
+  s.championships[0].players = 14
+  s.history[0].players = 14
+  const kept = parseState(s, NOW, idGen())
+  expect(kept.championships[0]!.players).toBe(14)
+  expect(kept.history[0]!.players).toBe(14)
+})
+
+test('data saved before tables were asked reads as not told, and saved tables are kept', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  for (const c of s.championships) {
+    delete c.firstTable
+    delete c.tablesUntil
+  }
+  delete s.settings.storeCapacity
+  const parsed = parseState(s, NOW, idGen())
+  expect(parsed.championships.every((c) => c.firstTable === null && c.tablesUntil === null)).toBe(true)
+  expect(parsed.settings.storeCapacity).toBe(108)
+  s.championships[0].firstTable = 9
+  s.championships[0].tablesUntil = NOW + 1000
+  s.settings.storeCapacity = 80
+  const kept = parseState(s, NOW, idGen())
+  expect(kept.championships[0]).toMatchObject({ firstTable: 9, tablesUntil: NOW + 1000 })
+  expect(kept.settings.storeCapacity).toBe(80)
+  s.championships[0].firstTable = -1
+  s.settings.storeCapacity = 'muitos'
+  const broken = parseState(s, NOW, idGen())
+  expect(broken.championships[0]!.firstTable).toBeNull()
+  expect(broken.settings.storeCapacity).toBe(108)
+})
+
+test('models and championships saved before prizes existed get their game prize settings', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  for (const p of s.presets) delete p.prize
+  for (const c of s.championships) delete c.prize
+  const parsed = parseState(s, NOW, idGen())
+  expect(parsed.presets.find((p) => p.name === 'RIFTBOUND')!.prize).toMatchObject({ entry: 35, passOn: 7, storePercent: 20 })
+  expect(parsed.presets.find((p) => p.name === 'LORCANA')!.prize.entry).toBe(0)
+  expect(parsed.championships[0]!.prize.entry).toBe(20) // the sample championship is a MAGIC one
+  s.presets[0].prize = { unit: 'boosters', entry: 0.5, passOn: 0, storePercent: 0, fixedPot: null }
+  expect(parseState(s, NOW, idGen()).presets[0]!.prize).toMatchObject({ unit: 'boosters', entry: 0.5 })
 })

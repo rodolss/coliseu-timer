@@ -13,7 +13,8 @@ const record = (id: string, game: string, name: string, month: number, day: numb
   rounds: 4,
   startedAt: at(month, day, 14),
   endedAt: at(month, day, 14) + hours * 3_600_000,
-  durationMs: hours * 3_600_000
+  durationMs: hours * 3_600_000,
+  players: null
 })
 
 const history = [
@@ -63,4 +64,12 @@ test('a tournament is deleted from the history after a confirmation', () => {
 test('with no tournament ended yet it says how the list fills up', () => {
   render(<HistoryPage state={makeState()} now={NOW} />)
   expect(screen.getByText('Nenhum torneio encerrado ainda')).toBeInTheDocument()
+})
+
+test('a tournament whose players were told shows them in the list', () => {
+  const withPlayers = makeState({ history: [{ ...record('r9', 'magic', 'Modern', 11, 20, 3), players: 12 }, record('r8', 'magic', 'Legacy', 11, 19, 3)] })
+  render(<HistoryPage state={withPlayers} now={NOW} />)
+  const rows = screen.getAllByTestId('history-row').map((r) => r.textContent)
+  expect(rows[0]).toContain('12 jogadores')
+  expect(rows[1]).not.toContain('jogador')
 })

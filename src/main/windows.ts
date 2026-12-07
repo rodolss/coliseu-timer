@@ -1,8 +1,11 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, Menu, nativeImage, screen, Tray } from 'electron'
 import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
-import { widgetChampionships, widgetSize } from '@shared/widget'
+import { widgetBounds, widgetChampionships, widgetSize } from '@shared/widget'
+import type { PeekGuard } from './peek-guard'
 import type { Store } from './store'
+import { placeFullscreen } from './tv-placement'
+import { createWidgetDrag } from './widget-drag'
 import { lockNavigation, windowPreferences } from './window-security'
 
 const BACKGROUND = '#050505'
@@ -17,6 +20,8 @@ export interface WindowManager {
   identify(): void
   listDisplays(): DisplayInfo[]
   allWindows(): BrowserWindow[]
+  /** The widget's page says the organizer started or stopped dragging it. */
+  widgetDrag(phase: 'start' | 'end'): void
 }
 
 interface TvWindow {
@@ -25,7 +30,7 @@ interface TvWindow {
   applied: string
 }
 
-export function createWindowManager(store: Store): WindowManager {
+export function createWindowManager(store: Store, peek?: PeekGuard): WindowManager {
   const preload = join(__dirname, '../preload/index.js')
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   let panel: BrowserWindow | null = null
@@ -38,6 +43,19 @@ export function createWindowManager(store: Store): WindowManager {
   })
 
   const webPreferences = windowPreferences(preload)
+
+  /** The organizer can drag the widget anywhere on the main screen; it remembers the place. */
+  const drag = createWidgetDrag({
+    cursor: () => screen.getCursorScreenPoint(),
+    getBounds: () => (widget && !widget.isDestroyed() ? widget.getBounds() : null),
+    setPosition: (x, y) => widget?.setPosition(x, y),
+    workArea: () => screen.getPrimaryDisplay().workArea,
+    onDrop: (widgetPlace) => store.dispatch({ type: 'settings/update', patch: { widgetPlace } }),
+    every: (fn, ms) => {
+      const timer = setInterval(fn, ms)
+      return () => clearInterval(timer)
+    }
+  })
 
   /** Every window goes through here once: lock it to the app's own pages, then load its view. */
   function load(win: BrowserWindow, query: Record<string, string>): void {
@@ -101,10 +119,9 @@ export function createWindowManager(store: Store): WindowManager {
     const state = store.getState()
     const rows = state.settings.showWidget ? widgetChampionships(state).length : 0
     const wanted = rows > 0 && !panelInFront()
+    if (!wanted) drag.cancel()
     if (!wanted && (!widget || widget.isDestroyed())) return
-    const { width, height } = widgetSize(Math.max(1, rows))
-    const work = screen.getPrimaryDisplay().workArea
-    const bounds = { width, height, x: work.x + work.width - width - 12, y: work.y + work.height - height - 12 }
+    const bounds = widgetBounds(state.settings.widgetPlace, widgetSize(Math.max(1, rows)), screen.getPrimaryDisplay().workArea)
     if (!widget || widget.isDestroyed()) {
       widget = new BrowserWindow({
         ...bounds,
@@ -130,7 +147,8 @@ export function createWindowManager(store: Store): WindowManager {
       })
       return
     }
-    widget.setBounds(bounds)
+    // While it is dragged, the window follows the cursor; it settles where it is let go.
+    if (!drag.dragging()) widget.setBounds(bounds)
     // Never hidden and shown again: a transparent window that was hidden stops receiving the
     // mouse on Windows (the click on it would do nothing the second time). It stays open, and is
     // either seen and clickable, or invisible and click-through.
@@ -189,6 +207,8 @@ export function createWindowManager(store: Store): WindowManager {
       title: 'ColiseuTCG Timer — TV',
       webPreferences
     })
+    // The timers stay on the TVs while the organizer hovers the taskbar's thumbnails.
+    peek?.exclude(win.getNativeWindowHandle())
     win.on('close', (event) => {
       if (quitting) return
       event.preventDefault()
@@ -231,11 +251,7 @@ export function createWindowManager(store: Store): WindowManager {
       win.showInactive()
       return
     }
-    const bounds = plan.bounds!
-    if (win.isFullScreen()) win.setFullScreen(false)
-    win.setBounds(bounds)
-    win.showInactive()
-    win.setFullScreen(true)
+    placeFullscreen(win, plan.bounds!)
     // A TV display shows only the timer, unless the operator released that screen.
     setOnTop(win, plan.onTop)
   }
@@ -310,6 +326,7 @@ export function createWindowManager(store: Store): WindowManager {
     syncTvWindows,
     identify,
     listDisplays,
-    allWindows: () => BrowserWindow.getAllWindows()
+    allWindows: () => BrowserWindow.getAllWindows(),
+    widgetDrag: (phase) => (phase === 'start' ? drag.start() : drag.end())
   }
 }

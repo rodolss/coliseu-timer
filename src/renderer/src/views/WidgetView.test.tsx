@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { pauseTimer, startTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
 import { WidgetView } from './WidgetView'
@@ -7,16 +7,84 @@ import { WidgetView } from './WidgetView'
 test('the widget shows each running championship with its logo, format and time; a click opens the panel', async () => {
   const base = makeChampionship({ name: 'Commander', image: 'logo:magic', durationMs: 90 * 60_000 })
   const running = { ...base, startedAt: Date.now(), timer: startTimer(base.timer, Date.now()) }
-  const idle = makeChampionship({ name: 'Pauper' }) // ready: nothing to watch yet
-  const { api } = installFakeApi(makeState({ championships: [running, idle] }))
+  const { api } = installFakeApi(makeState({ championships: [running] }))
   render(<WidgetView />)
   const widget = await screen.findByRole('button', { name: 'Abrir o painel' })
   expect(widget).toHaveTextContent('Commander')
-  expect(widget).not.toHaveTextContent('Pauper')
   expect(widget).toHaveTextContent(/01:(29|30):\d\d/)
   expect(widget.querySelector('img')).toBeInTheDocument()
   fireEvent.click(widget)
   expect(api.focusPanel).toHaveBeenCalled()
+})
+
+test('a championship not started yet shows too, with its full time, and says Pronto', async () => {
+  const running = makeChampionship({ name: 'Commander' })
+  const on = { ...running, startedAt: Date.now(), timer: startTimer(running.timer, Date.now()) }
+  const ready = makeChampionship({ name: 'Pauper', durationMs: 50 * 60_000 })
+  installFakeApi(makeState({ championships: [ready, on] }))
+  render(<WidgetView />)
+  const row = (await screen.findByText('Pauper')).closest('.widget__row')!
+  expect(row).toHaveTextContent('Pronto')
+  expect(row).toHaveTextContent('50:00')
+  expect(screen.getAllByTestId('widget-ready')).toHaveLength(1) // only the one not started
+})
+
+/** Presses on the widget at (100, 100), moves through the given points, and lets go. */
+function dragWidget(widget: HTMLElement, points: [number, number][], options: { release?: boolean } = {}) {
+  fireEvent.pointerDown(widget, { pointerId: 1, button: 0, buttons: 1, screenX: 100, screenY: 100 })
+  for (const [screenX, screenY] of points) fireEvent.pointerMove(widget, { pointerId: 1, buttons: 1, screenX, screenY })
+  if (options.release !== false) {
+    const [screenX, screenY] = points.at(-1) ?? [100, 100]
+    fireEvent.pointerUp(widget, { pointerId: 1, button: 0, buttons: 0, screenX, screenY })
+    fireEvent.click(widget)
+  }
+}
+
+async function widgetWithOneTimer() {
+  const base = makeChampionship({ name: 'Commander' })
+  const fake = installFakeApi(makeState({ championships: [{ ...base, startedAt: Date.now(), timer: startTimer(base.timer, Date.now()) }] }))
+  render(<WidgetView />)
+  return { api: fake.api, widget: await screen.findByRole('button', { name: 'Abrir o painel' }) }
+}
+
+test('pressing and moving more than a few pixels drags the widget instead of opening the panel', async () => {
+  const { api, widget } = await widgetWithOneTimer()
+  dragWidget(widget, [
+    [103, 100],
+    [130, 140],
+    [200, 180]
+  ])
+  expect(vi.mocked(api.widgetDrag).mock.calls).toEqual([['start'], ['end']])
+  expect(api.focusPanel).not.toHaveBeenCalled()
+})
+
+test('grabbing the widget by its game logo moves the widget, not a copy of the picture', async () => {
+  const base = makeChampionship({ name: 'Commander', image: 'logo:magic' })
+  installFakeApi(makeState({ championships: [{ ...base, startedAt: Date.now(), timer: startTimer(base.timer, Date.now()) }] }))
+  render(<WidgetView />)
+  const logo = (await screen.findByRole('button', { name: 'Abrir o painel' })).querySelector('img')!
+  // fireEvent returns false when the page cancelled the browser's own picture drag.
+  expect(fireEvent.dragStart(logo)).toBe(false)
+})
+
+test('a small wobble while clicking is still a click', async () => {
+  const { api, widget } = await widgetWithOneTimer()
+  dragWidget(widget, [
+    [102, 101],
+    [103, 102]
+  ])
+  expect(api.widgetDrag).not.toHaveBeenCalled()
+  expect(api.focusPanel).toHaveBeenCalledTimes(1)
+})
+
+test('if the release is missed, the next move with no button pressed ends the drag', async () => {
+  const { api, widget } = await widgetWithOneTimer()
+  dragWidget(widget, [[160, 160]], { release: false })
+  fireEvent.pointerMove(widget, { pointerId: 1, buttons: 0, screenX: 170, screenY: 165 })
+  expect(vi.mocked(api.widgetDrag).mock.calls).toEqual([['start'], ['end']])
+  // The next press starts afresh: a plain click opens the panel.
+  dragWidget(widget, [])
+  expect(api.focusPanel).toHaveBeenCalledTimes(1)
 })
 
 test('a paused timer says so in the widget', async () => {

@@ -13,6 +13,7 @@ export interface DisplayControls {
   listDisplays(): DisplayInfo[]
   identify(): void
   focusPanel(): void
+  widgetDrag(phase: 'start' | 'end'): void
 }
 
 const MEDIA_FILTERS: Record<'image' | 'sound', FileFilter> = {
@@ -47,6 +48,9 @@ export function registerIpc(store: Store, displays: DisplayControls, mediaDir: s
   })
   ipcMain.on(IPC.identify, () => displays.identify())
   ipcMain.on(IPC.focusPanel, () => displays.focusPanel())
+  ipcMain.on(IPC.widgetDrag, (_event, phase: unknown) => {
+    if (phase === 'start' || phase === 'end') displays.widgetDrag(phase)
+  })
   ipcMain.handle(IPC.pickMedia, async (event, kind: unknown): Promise<PickedMedia | null> => {
     if (kind !== 'image' && kind !== 'sound') return null
     const owner = BrowserWindow.fromWebContents(event.sender)

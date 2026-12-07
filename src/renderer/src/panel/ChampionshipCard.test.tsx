@@ -27,11 +27,22 @@ const running = (c: Championship): Championship => ({ ...c, timer: startTimer(c.
 const paused = (c: Championship): Championship => ({ ...c, timer: pauseTimer(startTimer(c.timer, NOW - 2000), NOW - 1000) })
 
 describe('ChampionshipCard', () => {
-  test('Iniciar toggles the timer', () => {
+  test('Iniciar toggles the timer (the first time, after asking the players)', () => {
     const c = makeChampionship()
     renderCard(c)
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pular' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'timer/toggle', id: c.id })
+  })
+
+  test('the card says how many players the tournament has, once told', () => {
+    renderCard(makeChampionship({ name: 'Modern', players: 12 }))
+    expect(screen.getByText('12 jogadores')).toBeInTheDocument()
+  })
+
+  test('a card without players told says nothing about them', () => {
+    renderCard(makeChampionship({ name: 'Modern' }))
+    expect(screen.queryByText(/jogador/)).not.toBeInTheDocument()
   })
 
   test('a running timer shows Pausar', () => {
@@ -397,5 +408,45 @@ describe('the card puts the championship on a TV, and ends it early', () => {
   test('the status says what the timer is doing', () => {
     renderCard(running(makeChampionship({ name: 'MAGIC' })))
     expect(screen.getAllByText('Em andamento').some((el) => el.classList.contains('status-pill--live'))).toBe(true)
+  })
+})
+
+test('the card menu opens the prizes', () => {
+  const c = makeChampionship({ name: 'Modern', players: 12 })
+  renderCard(c)
+  menuAction('Modern', /Premiação/)
+  expect(screen.getByRole('dialog', { name: /Premiação/ })).toBeInTheDocument()
+  expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 240')
+})
+
+describe('the tables on the card', () => {
+  test('the card says which tables the tournament uses, once told', () => {
+    renderCard(makeChampionship({ name: 'Modern', players: 16, firstTable: 9 }))
+    expect(screen.getByText('Mesas 9 a 16')).toBeInTheDocument()
+  })
+
+  test('the menu puts the tables back on the TV for a few minutes', () => {
+    const c = makeChampionship({ name: 'Modern', players: 16, firstTable: 9 })
+    renderCard(c)
+    menuAction('Modern', /Mostrar mesas na TV/)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/showTables', id: c.id })
+  })
+
+  test('without tables told there is nothing to show', () => {
+    renderCard(makeChampionship({ name: 'Modern', players: 16 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Modern' }))
+    expect(screen.queryByRole('menuitem', { name: /Mostrar mesas na TV/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('a light color (white, yellow)', () => {
+  test('the buttons painted in it get dark text, so they can be read', () => {
+    const { container } = renderCard(makeChampionship({ name: 'Magic', color: '#ffffff' }))
+    expect((container.querySelector('.champ') as HTMLElement).style.getPropertyValue('--on-c')).toBe('#111111')
+  })
+
+  test('the usual colors keep white text', () => {
+    const { container } = renderCard(makeChampionship({ name: 'Lorcana', color: '#7c3aed' }))
+    expect((container.querySelector('.champ') as HTMLElement).style.getPropertyValue('--on-c')).toBe('#ffffff')
   })
 })

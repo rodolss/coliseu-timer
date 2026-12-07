@@ -146,6 +146,33 @@ describe('forecast on the TV', () => {
   })
 })
 
+describe('the tables on the TV', () => {
+  const told = (partial = {}) =>
+    makeChampionship({ name: 'Standard', players: 16, firstTable: 9, startedAt: NOW - 60_000, tablesUntil: NOW + 4 * 60_000, ...partial })
+
+  test('for a few minutes after they are told, the slot shows which tables the players use, beside the timer', () => {
+    const c = told()
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    const tables = screen.getByTestId('tv-tables')
+    expect(tables).toHaveTextContent('Mesas')
+    expect(tables).toHaveTextContent('9 a 16')
+    expect(tables).toHaveTextContent('16 jogadores')
+    expect(screen.getByTestId('timer-face')).toBeInTheDocument()
+  })
+
+  test('a single table reads "Mesa 5"', () => {
+    const c = told({ players: 2, firstTable: 5 })
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(screen.getByTestId('tv-tables')).toHaveTextContent('Mesa5')
+  })
+
+  test('gone once the time is over', () => {
+    const c = told({ tablesUntil: NOW - 1 })
+    render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+    expect(screen.queryByTestId('tv-tables')).not.toBeInTheDocument()
+  })
+})
+
 describe('calendar slides on a TV without timers', () => {
   // Today 15 s, next 8 days 35 s, Coliseu 15 s: a 65 s cycle, the same on every TV.
   const CYCLE = 65_000

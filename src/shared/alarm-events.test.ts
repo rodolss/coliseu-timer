@@ -3,6 +3,7 @@ import { alarmEvents } from './alarms'
 import { slotMessage } from './format'
 import type { Championship } from './model'
 import { createTimer, pauseTimer, startTimer, tickTimer } from './timer'
+import { NO_PRIZE } from './prize'
 
 function champ(partial: Partial<Championship> = {}, overtime = true): Championship {
   const durationMs = 1000
@@ -21,6 +22,10 @@ function champ(partial: Partial<Championship> = {}, overtime = true): Championsh
     ended: false,
     startedAt: null,
     endedAt: null,
+    players: null,
+    firstTable: null,
+    tablesUntil: null,
+    prize: NO_PRIZE,
     durationMs,
     overtimeEnabled: overtime,
     overtimeDurationMs: overtime ? 60000 : 0,

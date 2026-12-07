@@ -70,6 +70,7 @@ export function PanelView() {
   const update = useUpdate()
   const [page, setPage] = useState<PanelPage>('live')
   const [dialog, setDialog] = useState<PanelDialog>(null)
+  const [notesOpen, setNotesOpen] = useState(false)
   const { blocked, progress } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true, {
     ready: state !== null
   })
@@ -105,7 +106,9 @@ export function PanelView() {
   // it offers to resume only when nothing runs and Pausar tudo left timers paused.
   const resumeMode = !anyRunning && isPauseAllActive(state)
   // First time the program opens after an update: show what is new, once.
-  const patchNotes = update && state.settings.lastSeenVersion !== update.current ? notesFor(update.current) : null
+  // The notes of the running version: shown by themselves once after an update, and from the version under the clock.
+  const versionNotes = update ? notesFor(update.current) : null
+  const patchNotes = versionNotes && (notesOpen || state.settings.lastSeenVersion !== versionNotes.version) ? versionNotes : null
   const today = localDate(now)
   const todayCount = boardEntries(state, now).filter((e) => localDate(e.startAt) === today && e.status !== 'running').length
   const closePage = () => setPage('live')
@@ -149,7 +152,15 @@ export function PanelView() {
         <div className="rail__foot">
           <time className="rail__clock">{formatClock(now)}</time>
           <span className="rail__date">{formatLongDate(now)}</span>
-          {update && <span className="rail__version">Versão {update.current}</span>}
+          {update &&
+            (versionNotes ? (
+              <button type="button" className="rail__version rail__version--notes" aria-label={`Novidades da versão ${update.current}`} title="Ver as novidades desta versão" onClick={() => setNotesOpen(true)}>
+                Versão {update.current}
+                <span className="rail__notes">Novidades</span>
+              </button>
+            ) : (
+              <span className="rail__version">Versão {update.current}</span>
+            ))}
         </div>
       </aside>
 
@@ -241,7 +252,13 @@ export function PanelView() {
 
       <PanelDialogs dialog={dialog} state={state} onClose={() => setDialog(null)} />
       {patchNotes && (
-        <PatchNotesDialog notes={patchNotes} onClose={() => dispatch({ type: 'settings/update', patch: { lastSeenVersion: patchNotes.version } })} />
+        <PatchNotesDialog
+          notes={patchNotes}
+          onClose={() => {
+            setNotesOpen(false)
+            if (state.settings.lastSeenVersion !== patchNotes.version) dispatch({ type: 'settings/update', patch: { lastSeenVersion: patchNotes.version } })
+          }}
+        />
       )}
       <Toaster />
     </div>

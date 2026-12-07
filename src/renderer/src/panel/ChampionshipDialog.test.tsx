@@ -104,6 +104,41 @@ describe('ChampionshipDialog — edit', () => {
     const cmd = dispatch.mock.calls[0]![0]
     expect(cmd).toMatchObject({ type: 'championship/update', id: c.id, patch: { round: 3, name: 'MAGIC' } })
   })
+
+  test('the players can be corrected later, and the rounds follow (20 players → 5 rounds)', () => {
+    const c = makeChampionship({ name: 'MAGIC', players: 12, totalRounds: 4 })
+    render(<ChampionshipDialog mode={{ kind: 'edit', championship: c }} state={state} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Jogadores')).toHaveValue(12)
+    fill('Jogadores', '20')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    expect(dispatch.mock.calls[0]![0]).toMatchObject({ type: 'championship/update', id: c.id, patch: { players: 20, totalRounds: 5 } })
+  })
+
+  test('fewer players never take the rounds below the round being played', () => {
+    const c = makeChampionship({ name: 'MAGIC', players: 30, totalRounds: 5, round: 4 })
+    render(<ChampionshipDialog mode={{ kind: 'edit', championship: c }} state={state} onClose={vi.fn()} />)
+    fill('Jogadores', '6') // 3 rounds would be suggested, but round 4 is on
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    expect(dispatch.mock.calls[0]![0]).toMatchObject({ patch: { players: 6, totalRounds: 4 } })
+  })
+
+  test('the first table can be corrected later', () => {
+    const c = makeChampionship({ name: 'MAGIC', players: 16, firstTable: 1 })
+    render(<ChampionshipDialog mode={{ kind: 'edit', championship: c }} state={state} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Primeira mesa')).toHaveValue(1)
+    fill('Primeira mesa', '9')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    expect(dispatch.mock.calls[0]![0]).toMatchObject({ type: 'championship/update', id: c.id, patch: { players: 16, firstTable: 9 } })
+  })
+
+  test('saving it as a preset does not take the players along', () => {
+    const c = makeChampionship({ name: 'MAGIC', players: 12 })
+    render(<ChampionshipDialog mode={{ kind: 'edit', championship: c }} state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByLabelText('Salvar também como novo modelo'))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    const presetCmd = dispatch.mock.calls.map((call) => call[0]).find((cmd) => cmd.type === 'preset/create')
+    expect(presetCmd && 'input' in presetCmd ? presetCmd.input : {}).not.toHaveProperty('players')
+  })
 })
 
 test('without overtime the form still explains the wait for results', () => {

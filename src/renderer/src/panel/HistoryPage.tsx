@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GAME_LOGOS } from '@shared/game-logos'
+import { playersLabel } from '@shared/format'
 import { formatDuration } from '@shared/history'
 import type { AppState, TournamentRecord } from '@shared/model'
 import { dispatch } from '../api'
@@ -131,6 +132,7 @@ export function HistoryPage({ state, now }: { state: AppState; now: number }) {
                     </span>
                     <span className="history__rounds">
                       {r.rounds} {r.rounds === 1 ? 'rodada' : 'rodadas'}
+                      {r.players !== null && ` · ${playersLabel(r.players)}`}
                     </span>
                     <strong className="history__duration">{formatDuration(r.durationMs)}</strong>
                     <button

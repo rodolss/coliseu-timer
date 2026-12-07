@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Championship } from '@shared/model'
+import { NO_PRIZE } from '@shared/prize'
 import { createTimer, startTimer, tickTimer } from '@shared/timer'
 import { TimerFace } from './TimerFace'
 
@@ -20,6 +21,10 @@ function championship(timer = createTimer(3000000, { overtimeEnabled: true, over
     ended: false,
     startedAt: null,
     endedAt: null,
+    players: null,
+    firstTable: null,
+    tablesUntil: null,
+    prize: NO_PRIZE,
     durationMs: 3000000,
     overtimeEnabled: true,
     overtimeDurationMs: 300000,

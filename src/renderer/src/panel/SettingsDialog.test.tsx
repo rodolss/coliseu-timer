@@ -73,6 +73,31 @@ describe('SettingsDialog', () => {
   })
 })
 
+describe('the store', () => {
+  const CAPACITY = 'Capacidade da loja (jogadores ao mesmo tempo)'
+
+  test('its capacity, in players: 108 is 54 tables of two', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    goTo('Sua loja')
+    const input = screen.getByLabelText(CAPACITY)
+    expect(input).toHaveValue(108)
+    expect(screen.getByText(/54 mesas de 2 jogadores/)).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: '80' } })
+    fireEvent.blur(input)
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { storeCapacity: 80 } })
+  })
+
+  test('a capacity that is not a number of players goes back to the saved one', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    goTo('Sua loja')
+    const input = screen.getByLabelText(CAPACITY)
+    fireEvent.change(input, { target: { value: '1' } })
+    fireEvent.blur(input)
+    expect(fake.dispatch).not.toHaveBeenCalled()
+    expect(input).toHaveValue(108)
+  })
+})
+
 describe('tournaments', () => {
   test('the usual break between rounds, in minutes', () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
@@ -88,8 +113,8 @@ describe('tournaments', () => {
     const withHistory = {
       ...state,
       history: [
-        { id: 'r1', name: 'Standard', game: 'magic', rounds: 4, startedAt: day(20, 14), endedAt: day(20, 18), durationMs: 4 * 3_600_000 },
-        { id: 'r2', name: 'Pré-release', game: 'pokemon', rounds: 5, startedAt: day(27, 9), endedAt: day(27, 14), durationMs: (5 * 60 + 12) * 60_000 }
+        { id: 'r1', name: 'Standard', game: 'magic', rounds: 4, startedAt: day(20, 14), endedAt: day(20, 18), durationMs: 4 * 3_600_000, players: null },
+        { id: 'r2', name: 'Pré-release', game: 'pokemon', rounds: 5, startedAt: day(27, 9), endedAt: day(27, 14), durationMs: (5 * 60 + 12) * 60_000, players: null }
       ]
     }
     render(<SettingsDialog state={withHistory} onClose={vi.fn()} />)
@@ -170,4 +195,14 @@ test('the desktop widget can be turned off (on by default)', () => {
   expect(box).toBeChecked()
   fireEvent.click(box)
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { showWidget: false } })
+})
+
+test('the desktop widget can go back to its corner once it was dragged away', () => {
+  const moved = { ...state, settings: { ...state.settings, widgetPlace: { x: 40, y: 60, anchor: 'top' as const } } }
+  const { rerender } = render(<SettingsDialog state={moved} onClose={vi.fn()} />)
+  goTo('Computador')
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar o widget para o canto' }))
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { widgetPlace: null } })
+  rerender(<SettingsDialog state={state} onClose={vi.fn()} />)
+  expect(screen.getByRole('button', { name: 'Voltar o widget para o canto' })).toBeDisabled()
 })

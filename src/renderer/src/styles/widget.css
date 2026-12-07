@@ -17,6 +17,9 @@ html.widget-root #root {
   background: transparent;
   cursor: pointer;
   text-align: left;
+  /* It is dragged around: no text selection, no touch scrolling. */
+  user-select: none;
+  touch-action: none;
 }
 
 .widget__row {
@@ -135,4 +138,13 @@ html.widget-root #root {
 
 .widget__status {
   white-space: nowrap;
+}
+
+/* Not started yet: shown with its full time, quieter than the timers that are on. */
+.widget__status--ready {
+  color: #a1a1aa;
+}
+
+.widget__row:has(.widget__status--ready) .widget__time {
+  opacity: 0.6;
 }

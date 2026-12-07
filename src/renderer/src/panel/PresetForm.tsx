@@ -11,6 +11,7 @@ import { toast } from '../components/toast'
 import { ColorPicker } from './ColorPicker'
 import { FormatRulesEditor } from './FormatRulesEditor'
 import { LogoPicker } from './LogoPicker'
+import { PrizeFields } from './PrizeFields'
 import '../styles/format-rules.css'
 
 const soundKey = (sound: SoundRef) => (sound.kind === 'builtin' ? `builtin:${sound.id}` : 'file')
@@ -134,6 +135,14 @@ export function PresetForm({ preset, state, onDone, blank }: { preset: Preset | 
             <p>Escolhido o formato num campeonato ou no calendário, ele já vem com estes tempos. Os formatos são salvos na hora.</p>
           </header>
           <FormatRulesEditor state={state} game={gameOf(input)} fallback={fallback} onFallbackChange={setFallback} />
+        </section>
+
+        <section className="model-section">
+          <header className="model-section__head">
+            <h3>Premiação</h3>
+            <p>Calculada sozinha quando você informa os jogadores ao começar o torneio. Dá para ajustar em cada torneio.</p>
+          </header>
+          <PrizeFields value={input.prize} onChange={(prize) => set({ prize })} examplePlayers={16} />
         </section>
 
         <section className="model-section">

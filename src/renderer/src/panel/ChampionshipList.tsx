@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { startLockedUntil } from '@shared/commands'
 import { assignDisplays, type DisplayInfo } from '@shared/displays'
 import { forecastEnd } from '@shared/history'
 import type { AppState } from '@shared/model'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
+import { busyTables, storeTables, tablesInUse } from '@shared/tables'
+import { TablesIcon } from '../components/icons'
 import { ChampionshipCard } from './ChampionshipCard'
+import { TablesDialog } from './TablesDialog'
 
 interface Props {
   state: AppState
@@ -24,6 +28,9 @@ export function ChampionshipList({ state, now, onCreate, onEdit, onCalendar, ala
   const choosable = state.tvs.filter((tv) => !assigned?.get(tv.id)?.primary)
   const count = state.championships.length
   const running = state.championships.filter((c) => c.timer.status === 'running').length
+  const [showTables, setShowTables] = useState(false)
+  const tables = storeTables(state.settings.storeCapacity)
+  const inUse = tablesInUse(tables, busyTables(state.championships, ''))
   return (
     <section className="champ-list" aria-label="Campeonatos">
       <header className="section-head">
@@ -31,7 +38,27 @@ export function ChampionshipList({ state, now, onCreate, onEdit, onCalendar, ala
           Campeonatos <span className="section-head__count">{count}</span>
         </h2>
         <span className="section-head__hint">{count === 0 ? 'Nenhum ativo' : running > 0 ? `${running} em andamento` : `${count} ${count === 1 ? 'ativo' : 'ativos'}`}</span>
+        {/* How the tournaments are spread over the store's tables. */}
+        {count > 0 && (
+          <button
+            type="button"
+            className="tables-chip"
+            aria-label="Ver mesas"
+            title={`${inUse} de ${tables} mesas em uso`}
+            onClick={() => setShowTables(true)}
+          >
+            <TablesIcon />
+            <span>Ver mesas</span>
+            <span className="tables-chip__meter" aria-hidden="true">
+              <span style={{ width: `${tables ? (inUse / tables) * 100 : 0}%` }} />
+            </span>
+            <span className="tables-chip__count">
+              {inUse}/{tables}
+            </span>
+          </button>
+        )}
       </header>
+      {showTables && <TablesDialog state={state} now={now} onClose={() => setShowTables(false)} />}
       {count === 0 ? (
         <div className="empty-state">
           <div className="empty-state__art" aria-hidden="true">

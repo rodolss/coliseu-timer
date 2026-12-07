@@ -173,3 +173,18 @@ export const ChevronIcon = () => (
     <path d="M6 9l6 6 6-6" />
   </Svg>
 )
+
+export const TrophyIcon = () => (
+  <Svg>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6v4H9z" />
+  </Svg>
+)
+
+/** The store's long tables, seen from above: two of them with seats on each side. */
+export const TablesIcon = () => (
+  <Svg>
+    <rect x="5" y="3" width="4" height="18" rx="1" />
+    <rect x="15" y="3" width="4" height="18" rx="1" />
+    <path d="M2.5 7v2M2.5 15v2M11.5 7v2M11.5 15v2M21.5 7v2M21.5 15v2M12.5 7v2M12.5 15v2" />
+  </Svg>
+)

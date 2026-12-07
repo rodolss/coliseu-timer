@@ -45,6 +45,7 @@ describe('TvCard', () => {
     const tv = makeTv({ slots: [magic.id] })
     renderTv(tv, [magic])
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar MAGIC' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pular' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'timer/toggle', id: magic.id })
   })
 })
@@ -174,6 +175,12 @@ describe('adding championships to a TV', () => {
     renderTv(tv, [magic])
     fireEvent.drop(screen.getByTestId('tv-add'), { dataTransfer: { types: [DRAG_TYPE], getData: () => magic.id } })
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  test('a championship in a light color gets dark text on its buttons in the preview', () => {
+    const magic = makeChampionship({ color: '#ffffff' })
+    renderTv(makeTv({ layout: 1, slots: [magic.id] }), [magic])
+    expect(screen.getByTestId('mini-slot').style.getPropertyValue('--on-c')).toBe('#111111')
   })
 
   test('the preview shows only the championships on the TV, and a resting screen when none', () => {

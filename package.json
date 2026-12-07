@@ -16,7 +16,9 @@
     "dist": "electron-vite build && electron-builder --win",
     "postinstall": "install-electron",
     "release": "npm version minor -m \"release: v%s\" && git push --follow-tags",
-    "leia-me": "electron scripts/leia-me-pdf.mjs"
+    "leia-me": "electron scripts/leia-me-pdf.mjs",
+    "patch-gifs": "vite build --config scripts/patch-gifs/vite.config.mjs && electron scripts/patch-gifs/record.mjs",
+    "novidades": "vite build --config scripts/patch-gifs/vite.config.mjs && electron scripts/patch-gifs/preview.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
@@ -32,6 +34,7 @@
     "electron-vite": "^6.0.0",
     "jsdom": "^31.0.1",
     "marked": "^18.3.0",
+    "omggif": "^1.0.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^6.0.3",

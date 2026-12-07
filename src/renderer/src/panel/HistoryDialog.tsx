@@ -1,3 +1,4 @@
+import { playersLabel } from '@shared/format'
 import { formatDuration } from '@shared/history'
 import { GAME_LOGOS } from '@shared/game-logos'
 import type { TournamentRecord } from '@shared/model'
@@ -42,6 +43,7 @@ export function HistoryDialog({ history, onClose }: { history: TournamentRecord[
               </span>
               <span className="history__rounds">
                 {r.rounds} {r.rounds === 1 ? 'rodada' : 'rodadas'}
+                {r.players !== null && ` · ${playersLabel(r.players)}`}
               </span>
               <strong className="history__duration">{formatDuration(r.durationMs)}</strong>
               <button

@@ -177,6 +177,45 @@
   font-size: 0.7rem;
 }
 
+/* The version opens its notes again: a quiet link with a small "Novidades" tag. */
+.rail__version--notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+
+.rail__notes {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid rgba(225, 6, 19, 0.35);
+  border-radius: 999px;
+  background: rgba(225, 6, 19, 0.12);
+  color: var(--red-soft);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.rail__version--notes:hover {
+  color: var(--text);
+}
+
+.rail__version--notes:hover .rail__notes {
+  border-color: rgba(225, 6, 19, 0.7);
+  background: rgba(225, 6, 19, 0.24);
+}
+
 /* ================================================================ Pages */
 
 .stage {
@@ -586,6 +625,679 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.champ__players,
+.champ__tables {
+  flex-shrink: 0;
+  color: #e4e4e7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- Starting a tournament: players and rounds, tables, prizes, beside a summary ---------- */
+
+.start-tournament-dialog .dialog__body {
+  padding-top: 0.4rem;
+}
+
+.start-tournament__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem 1.2rem;
+}
+
+.start-tournament__players {
+  flex: 1 1 16rem;
+}
+
+.start-tournament__rounds {
+  width: 7rem;
+}
+
+.start-tournament__first {
+  width: 9rem;
+}
+
+/* The two numbers asked first, typed big. */
+.start-tournament .input--big {
+  height: 3rem;
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.start-tournament .field-hint,
+.start-tournament .form-error {
+  margin: 0;
+}
+
+/* "Mesas 9 a 16 · 8 mesas para 16 jogadores", beside the first table. */
+.start-tables__status {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 0.1rem;
+  margin: 0;
+  padding-bottom: 0.2rem;
+}
+
+.start-tables__status strong {
+  color: var(--c, #fff);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+.start-tables__status span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* Another tournament already uses some of these tables: a warning, not a stop. */
+.start-tournament__clash {
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-left: 3px solid var(--ot);
+  border-radius: 0.4rem;
+  background: rgba(255, 152, 0, 0.1);
+  color: var(--ot-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* The store's tables at a glance. */
+.table-map {
+  display: grid;
+  gap: 0.45rem;
+}
+
+/* The floor: the long tables left to right; each one's tables from the bottom up, a seat on each side. */
+.table-map__floor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.85rem 0.5rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.table-map__long {
+  --seat: 0.45rem;
+  --gap: 0.12rem;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.2rem;
+  padding: 0.3rem 0;
+  border-radius: 0.3rem;
+  /* The long table's top, between its two rows of seats. */
+  background: linear-gradient(
+    90deg,
+    transparent calc(var(--seat) + var(--gap) / 2),
+    #262321 calc(var(--seat) + var(--gap) / 2),
+    #262321 calc(100% - var(--seat) - var(--gap) / 2),
+    transparent calc(100% - var(--seat) - var(--gap) / 2)
+  );
+}
+
+.table-map__table {
+  display: grid;
+  grid-template-columns: var(--seat) 1.6rem var(--seat);
+  align-items: center;
+  gap: var(--gap);
+  padding: 0;
+  border: 0;
+  border-radius: 0.3rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button.table-map__table {
+  cursor: pointer;
+}
+
+.table-map__table:focus-visible {
+  outline: 2px solid var(--red-soft);
+  outline-offset: 2px;
+}
+
+.table-map__seat {
+  height: 0.95rem;
+  border-radius: 0.2rem;
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.table-map__num {
+  display: grid;
+  place-items: center;
+  height: 1.35rem;
+  margin: 0 0.1rem;
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  transition: background var(--dur, 160ms) ease, color var(--dur, 160ms) ease;
+}
+
+button.table-map__table:hover .table-map__num {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.table-map__table[data-state='mine'] .table-map__num {
+  background: color-mix(in srgb, var(--red) 80%, #000);
+  color: #fff;
+}
+
+.table-map__table[data-state='mine'] .table-map__seat {
+  background: var(--red-soft);
+}
+
+/* The first table: where the organizer clicked (or the one suggested). */
+.table-map__table[data-first] .table-map__num {
+  box-shadow: 0 0 0 2px #fff inset;
+}
+
+.table-map__table[data-state='busy'] .table-map__num {
+  background: color-mix(in srgb, var(--c, #888) 32%, #1a1a1a);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.table-map__table[data-state='busy'] .table-map__seat {
+  background: color-mix(in srgb, var(--c, #888) 70%, #000);
+}
+
+.table-map__table[data-state='clash'] .table-map__num {
+  background: repeating-linear-gradient(135deg, var(--ot) 0 4px, color-mix(in srgb, var(--red) 70%, #000) 4px 8px);
+  color: #fff;
+}
+
+.table-map__table[data-state='clash'] .table-map__seat {
+  background: var(--ot);
+}
+
+/* Past the store's last table: there is no such table. */
+.table-map__table[data-state='over'] .table-map__num,
+.table-map__table[data-state='outside'] .table-map__num {
+  outline: 1px dashed var(--red-soft);
+  outline-offset: -1px;
+  background: rgba(225, 6, 19, 0.1);
+  color: var(--red-soft);
+}
+
+.table-map__table[data-state='outside'] {
+  opacity: 0.45;
+}
+
+.table-map__table[data-state='over'] .table-map__seat,
+.table-map__table[data-state='outside'] .table-map__seat {
+  background: rgba(225, 6, 19, 0.25);
+}
+
+/* ---------- "Ver mesas": a chip in the championships header, with how full the store is ---------- */
+
+.tables-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  margin-left: 0.35rem;
+  padding: 0 0.8rem 0 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  color: #f4f4f5;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur, 160ms) ease, background var(--dur, 160ms) ease, transform var(--dur, 160ms) ease;
+}
+
+.tables-chip svg {
+  color: var(--red-soft);
+}
+
+.tables-chip:hover {
+  border-color: color-mix(in srgb, var(--red) 65%, transparent);
+  background: linear-gradient(180deg, rgba(225, 6, 19, 0.16), rgba(225, 6, 19, 0.05));
+  transform: translateY(-1px);
+}
+
+.tables-chip:focus-visible {
+  outline: 2px solid var(--red-soft);
+  outline-offset: 2px;
+}
+
+.tables-chip__meter {
+  width: 2.6rem;
+  height: 0.32rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tables-chip__meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--red), var(--red-soft));
+}
+
+.tables-chip__count {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- "Mesas da loja": how full it is, the floor, and each tournament with its game ---------- */
+
+.tables-stats {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1.25fr;
+  gap: 0.8rem;
+  margin-bottom: 1.1rem;
+}
+
+.tables-stat {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem 0.9rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md, 0.6rem);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+}
+
+.tables-stat__label {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tables-stat__value {
+  margin: 0;
+  color: #d4d4d8;
+  font-size: 0.9rem;
+}
+
+.tables-stat__value strong {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tables-stat__note {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* Where the next tournament fits: the good news, in green. */
+.tables-stat--gap {
+  border-color: rgba(60, 207, 110, 0.28);
+  background: linear-gradient(160deg, rgba(25, 163, 74, 0.14), rgba(255, 255, 255, 0.015));
+}
+
+.tables-stat--gap .tables-stat__label {
+  color: #3ccf6e;
+}
+
+.tables-stat--gap .tables-stat__value strong {
+  font-size: 1.3rem;
+}
+
+/* How full the store is: a share for each tournament, in its color. */
+.tables-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.45rem;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tables-bar__part {
+  flex-grow: 0;
+  flex-shrink: 0;
+  background: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent);
+  transition: opacity var(--dur, 160ms) ease;
+}
+
+.tables-bar__part[data-dim] {
+  opacity: 0.25;
+}
+
+.tables-dialog__layout {
+  display: grid;
+  grid-template-columns: auto minmax(15rem, 1fr);
+  gap: 1.3rem;
+  align-items: start;
+}
+
+.tables-dialog__floor {
+  display: grid;
+  gap: 0.55rem;
+}
+
+/* The store's floor, with a faint dotted grid like a plan. */
+.tables-dialog .table-map__floor {
+  padding: 1rem 0.7rem;
+  background-color: rgba(255, 255, 255, 0.015);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.tables-dialog__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.tables-dialog__hint span {
+  color: var(--red-soft);
+  font-weight: 700;
+}
+
+.tables-dialog__side {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.tables-dialog__empty {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-md, 0.6rem);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tables-dialog__list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A tournament: its game's logo, round and status, and its tables in its color. */
+.tables-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.65rem 0.85rem 0.65rem 0.65rem;
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--c);
+  border-radius: var(--radius-md, 0.6rem);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 15%, #151515), #121212 65%);
+  outline: none;
+  transition: border-color var(--dur, 160ms) ease, box-shadow var(--dur, 160ms) ease, transform var(--dur, 160ms) ease;
+}
+
+.tables-card[tabindex] {
+  cursor: default;
+}
+
+.tables-card[data-focus] {
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent), 0 6px 22px color-mix(in srgb, var(--c) 22%, transparent);
+  transform: translateX(-2px);
+}
+
+.tables-card[data-none] {
+  border-left-style: dashed;
+  opacity: 0.75;
+}
+
+.tables-card__logo {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 0.7rem;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 28%, #1d1d1d), #0e0e0e 75%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+.tables-card__logo img {
+  max-width: 82%;
+  max-height: 70%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.tables-card__initial {
+  color: color-mix(in srgb, var(--c) 60%, #fff);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.tables-card__info {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.tables-card__title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.tables-card__title strong {
+  overflow: hidden;
+  font-size: 0.98rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tables-card__title small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.tables-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tables-card .round-pill {
+  padding: 0.1rem 0.42rem;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--c) 24%, transparent);
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.tables-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.tables-card__status::before {
+  content: '';
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: #71717a;
+}
+
+.tables-card__status[data-running] {
+  color: #86efac;
+}
+
+.tables-card__status[data-running]::before {
+  background: #3ccf6e;
+  box-shadow: 0 0 6px #3ccf6e;
+}
+
+.tables-card__tables {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+  text-align: right;
+}
+
+.tables-card__tables strong {
+  color: color-mix(in srgb, var(--c) 45%, #fff);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.tables-card__tables small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+/* Pointing at a tournament: its tables light up on the floor, the rest dim. */
+.table-map__table {
+  transition: opacity var(--dur, 160ms) ease;
+}
+
+.table-map__table[data-dim] {
+  opacity: 0.22;
+}
+
+.table-map__table[data-focus] .table-map__num {
+  background: color-mix(in srgb, var(--c) 60%, #111);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 80%, #fff), 0 0 10px color-mix(in srgb, var(--c) 65%, transparent);
+  color: #fff;
+}
+
+@media (max-width: 860px) {
+  .tables-stats,
+  .tables-dialog__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.table-map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.table-map__legend span::before {
+  content: '';
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.35rem;
+  border-radius: 0.2rem;
+  vertical-align: -0.08rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.table-map__legend [data-state='mine']::before {
+  background: color-mix(in srgb, var(--red) 78%, #000);
+}
+
+.table-map__legend [data-state='busy']::before {
+  background: #3a3a3a;
+}
+
+.prize-dialog__adjust {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.prize-dialog__adjust {
+  margin-top: 1.25rem;
+  margin-bottom: 0.6rem;
+}
+
+.prize-dialog__players {
+  margin: 0 0 0.6rem;
+  font-weight: 600;
+}
+
+/* Entry, pass-on, store share and fixed pot, side by side. */
+.prize-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+.prize-fields__example {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* The pot and the prize of each place. */
+.prize-table {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.prize-table__pot {
+  margin: 0;
+  color: var(--muted);
+}
+
+.prize-table__pot strong {
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.prize-table__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prize-table__row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.prize-table__row:first-child {
+  background: color-mix(in srgb, #eab308 22%, transparent);
+}
+
+.prize-table__place {
+  min-width: 1.6rem;
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .champ .round-pill {
