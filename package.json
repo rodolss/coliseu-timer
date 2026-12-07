@@ -1,7 +1,7 @@
 {
   "name": "coliseu-timer",
   "productName": "ColiseuTCG Timer",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Painel central de timers para campeonatos ColiseuTCG",
   "main": "./out/main/index.js",
   "author": "ColiseuTCG",
