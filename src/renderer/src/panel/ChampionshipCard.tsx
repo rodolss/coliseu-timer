@@ -1,17 +1,20 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import { formatClock, formatTime, isLastRoundOver, roundLabel, statusLabel, visualState } from '@shared/format'
+import { useEffect, useState } from 'react'
+import { formatClock, formatTime, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
+import { tableRange, tablesLabel, TABLES_ON_TV_MS } from '@shared/tables'
 import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
-import { FlagIcon, LinkIcon, LiveIcon, MoreIcon, PencilIcon, ResetIcon, ShareIcon, TrashIcon, TvIcon } from '../components/icons'
+import { FlagIcon, LinkIcon, LiveIcon, MoreIcon, PencilIcon, ResetIcon, ShareIcon, TrashIcon, TrophyIcon, TvIcon } from '../components/icons'
 import { Menu, MenuDivider, MenuItem, MenuLabel } from '../components/Menu'
 import { TimerFace } from '../components/TimerFace'
 import { toast } from '../components/toast'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
+import { colorVars } from '../colors'
 import { imageSrc, mediaSrc } from '../media'
 import { gameName } from './labels'
+import { PrizeDialog } from './PrizeDialog'
 import { SnapshotDialog } from './SnapshotDialog'
 import { TimerControls } from './TimerControls'
 import { DRAG_TYPE } from './TvCard'
@@ -58,7 +61,7 @@ function status(c: Championship, now: number, lockedUntil: number | null): { tex
   return { text, tone: 'neutral' }
 }
 
-type Confirm = 'remove' | 'reset' | 'end' | null
+type Confirm = 'remove' | 'reset' | 'end' | 'prize' | null
 
 /**
  * One championship, as the organizer runs it: who it is and how it is going on top, the clock and
@@ -91,6 +94,7 @@ export function ChampionshipCard({
   const [picking, setPicking] = useState(false)
   const running = c.timer.status === 'running'
   const pill = status(c, now, startLockedUntil)
+  const tables = tableRange(c.players, c.firstTable)
 
   const save = () => {
     const name = draft.trim()
@@ -109,7 +113,7 @@ export function ChampionshipCard({
     <article
       className="champ"
       data-state={c.ended ? 'ended' : visualState(c.timer, now)}
-      style={{ '--c': c.color } as CSSProperties}
+      style={colorVars(c.color)}
       draggable={!editing}
       onDragStart={(e) => {
         e.dataTransfer.setData(DRAG_TYPE, c.id)
@@ -150,6 +154,8 @@ export function ChampionshipCard({
           )}
           <span className="champ__sub">
             <span className="round-pill">{roundLabel(c.round, c.totalRounds)}</span>
+            {c.players !== null && <span className="champ__players">{playersLabel(c.players)}</span>}
+            {tables && <span className="champ__tables">{tablesLabel(tables)}</span>}
             <span className="champ__game">{gameName(c)}</span>
           </span>
         </div>
@@ -167,6 +173,29 @@ export function ChampionshipCard({
               >
                 Editar {c.name}
               </MenuItem>
+              <MenuItem
+                icon={<TrophyIcon />}
+                hint={c.players === null ? 'Pote e prêmios por colocação' : `Pote e prêmios de ${playersLabel(c.players)}`}
+                onSelect={() => {
+                  close()
+                  setConfirm('prize')
+                }}
+              >
+                Premiação
+              </MenuItem>
+              {tables && !c.ended && (
+                <MenuItem
+                  icon={<TvIcon />}
+                  hint={`${tablesLabel(tables)} por ${TABLES_ON_TV_MS / 60_000} minutos`}
+                  onSelect={() => {
+                    close()
+                    dispatch({ type: 'championship/showTables', id: c.id })
+                    toast('Mesas na TV')
+                  }}
+                >
+                  Mostrar mesas na TV
+                </MenuItem>
+              )}
               {!c.ended && (
                 <MenuItem
                   icon={<ResetIcon />}
@@ -348,6 +377,7 @@ export function ChampionshipCard({
 
       {picking && <SnapshotDialog championship={c} onClose={() => setPicking(false)} />}
 
+      {confirm === 'prize' && <PrizeDialog championship={c} onClose={() => setConfirm(null)} />}
       {confirm === 'remove' && (
         <ConfirmDialog
           title={`Remover ${c.name}?`}

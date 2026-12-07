@@ -1337,6 +1337,10 @@
   max-width: 14rem;
 }
 
+.settings-capacity {
+  max-width: 22rem;
+}
+
 .history {
   display: grid;
   gap: 0.35rem;
@@ -2169,32 +2173,264 @@
 
 /* ---------- Patch notes: what is new, shown after an update ---------- */
 
-.patch-notes {
-  display: grid;
-  gap: 0.8rem;
-  margin: 0.4rem 0 0;
-  padding: 0;
-  list-style: none;
+/* ---------- What is new: one change per page, with its animation ---------- */
+
+.patch-dialog {
+  width: min(100%, 64rem);
+  background:
+    radial-gradient(60rem 22rem at 18% -6rem, rgba(225, 6, 19, 0.13), transparent 70%),
+    linear-gradient(180deg, #161616, var(--surface) 9rem);
 }
 
-.patch-notes li {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--red);
-  border-radius: 0.5rem;
-  background: var(--raised);
-}
-
-.patch-notes strong {
-  font-size: 0.92rem;
-}
-
-.patch-notes span {
+.patch-dialog__headline {
+  margin: 0 0 1.1rem;
   color: var(--steel);
-  font-size: 0.84rem;
-  line-height: 1.45;
+  font-size: 0.95rem;
+}
+
+.patch-page {
+  --k: var(--red);
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+  gap: 1.75rem;
+  align-items: center;
+  min-height: 0;
+}
+
+.patch-page[data-kind='melhoria'] {
+  --k: #3b82f6;
+}
+
+.patch-page[data-kind='correcao'] {
+  --k: #22c55e;
+}
+
+/* The animation, in a lit frame of the change's colour. */
+.patch-page__media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--k) 30%, rgba(255, 255, 255, 0.08));
+  border-radius: 1rem;
+  background: radial-gradient(circle at 50% 0%, #1a1a1a, #090909 75%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 50px color-mix(in srgb, var(--k) 18%, transparent);
+}
+
+.patch-page__media::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 28%);
+  pointer-events: none;
+  content: '';
+}
+
+.patch-page__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* No animation for this change: a poster with its kind and its number. */
+.patch-poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--k) 42%, transparent), transparent 55%),
+    radial-gradient(circle at 85% 95%, color-mix(in srgb, var(--k) 22%, transparent), transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 2rem 2rem,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 2rem 2rem,
+    #0b0b0b;
+}
+
+.patch-poster__icon {
+  width: 30%;
+  height: auto;
+  color: color-mix(in srgb, var(--k) 75%, #fff);
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--k) 70%, transparent));
+}
+
+.patch-poster__number {
+  position: absolute;
+  right: 1.4rem;
+  bottom: 0.4rem;
+  color: transparent;
+  font-family: var(--font-num);
+  font-size: 6.5rem;
+  font-weight: 700;
+  line-height: 1;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.16);
+}
+
+.patch-page__text {
+  display: grid;
+  align-content: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.patch-page__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.patch-tag {
+  padding: 0.22rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--k) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--k) 16%, transparent);
+  color: color-mix(in srgb, var(--k) 55%, #fff);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.patch-page__count {
+  color: var(--steel);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.patch-page__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.patch-page__body {
+  margin: 0;
+  color: #d6d1ca;
+  font-size: 1rem;
+  line-height: 1.62;
+}
+
+.patch-page__where {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.2rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 2px solid var(--k);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.88rem;
+}
+
+.patch-page__where-label {
+  color: color-mix(in srgb, var(--k) 55%, #fff);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* A turn of the page: the frame slides in from the side it came from, the text rises after it. */
+.patch-page__media {
+  animation: patch-from-right 460ms var(--ease) both;
+}
+
+.patch-page[data-dir='prev'] .patch-page__media {
+  animation-name: patch-from-left;
+}
+
+.patch-page__text > * {
+  animation: patch-rise 480ms var(--ease) both;
+}
+
+.patch-page__text > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.patch-page__text > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.patch-page__text > :nth-child(4) {
+  animation-delay: 180ms;
+}
+
+@keyframes patch-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(2.5rem) scale(0.98);
+  }
+}
+
+@keyframes patch-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-2.5rem) scale(0.98);
+  }
+}
+
+@keyframes patch-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+/* The pages: one bar each, the open one long and red, the ones already seen lighter. */
+.patch-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.patch-steps__step {
+  width: 1.4rem;
+  height: 0.34rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition:
+    width var(--dur) var(--ease),
+    background var(--dur-fast) ease;
+}
+
+.patch-steps__step:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.patch-steps__step[data-seen] {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.patch-steps__step[aria-current='step'] {
+  width: 2.8rem;
+  background: var(--red);
+  box-shadow: 0 0 12px rgba(225, 6, 19, 0.55);
+}
+
+.patch-dialog__next {
+  min-width: 8rem;
+}
+
+@media (max-width: 900px) {
+  .patch-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  .patch-page__heading {
+    font-size: 1.5rem;
+  }
 }
 
 /* ---------- Settings: a side menu and one section at a time ---------- */
@@ -2274,6 +2510,13 @@
     opacity: 0;
     transform: translateY(6px);
   }
+}
+
+/* "Voltar o widget para o canto", right under the widget's switch. */
+.settings-widget-place {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.4rem;
 }
 
 .settings-advanced {

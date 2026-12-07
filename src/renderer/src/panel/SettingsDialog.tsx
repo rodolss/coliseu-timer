@@ -7,6 +7,7 @@ import { Frame } from '../components/Frame'
 import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
 import { updateLabel } from '@shared/update'
 import { normalizeUrl } from '@shared/commands'
+import { storeLayout, storeTables, TABLES_PER_LONG_TABLE, validCapacity } from '@shared/tables'
 import { brandLogo } from '../media'
 import { HistoryDialog } from './HistoryDialog'
 import { ROTATIONS, Switch } from './TvSettingsDialog'
@@ -15,7 +16,7 @@ type SettingsTab = 'telas' | 'loja' | 'torneios' | 'computador'
 
 const TABS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'telas', label: 'Telas e TVs', hint: 'Imagem, som e mensagens' },
-  { id: 'loja', label: 'Sua loja', hint: 'Nome, logo e check-in' },
+  { id: 'loja', label: 'Sua loja', hint: 'Nome, logo, check-in e mesas' },
   { id: 'torneios', label: 'Torneios', hint: 'Histórico e intervalos' },
   { id: 'computador', label: 'Computador', hint: 'Som, mouse e inicialização' }
 ]
@@ -49,6 +50,15 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
   const pickStoreLogo = async () => {
     const picked = await api().pickMedia('image')
     if (picked) dispatch({ type: 'settings/update', patch: { storeLogo: picked.file } })
+  }
+  const capacity = state.settings.storeCapacity
+  const [capacityDraft, setCapacityDraft] = useState(String(capacity))
+  useEffect(() => setCapacityDraft(String(capacity)), [capacity])
+  const saveCapacity = () => {
+    const typed = validCapacity(capacityDraft.trim() === '' ? Number.NaN : Number(capacityDraft))
+    if (typed === null) return setCapacityDraft(String(capacity))
+    if (typed !== capacity) dispatch({ type: 'settings/update', patch: { storeCapacity: typed } })
+    setCapacityDraft(String(typed))
   }
   const breakMinutes = Math.round(state.settings.roundBreakMs / 60_000)
   const [breakDraft, setBreakDraft] = useState(String(breakMinutes))
@@ -260,6 +270,27 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
             }}
           />
         </label>
+        {/* No tournament's tables go past the store's last one (asked when a tournament starts). */}
+        <label className="field settings-capacity">
+          Capacidade da loja (jogadores ao mesmo tempo)
+          <input
+            className="input"
+            type="number"
+            min={2}
+            max={9999}
+            value={capacityDraft}
+            onChange={(e) => setCapacityDraft(e.target.value)}
+            onBlur={saveCapacity}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') saveCapacity()
+            }}
+          />
+        </label>
+        <p className="field-hint">
+          {storeTables(capacity)} mesas de 2 jogadores, em {storeLayout(storeTables(capacity)).length} mesas compridas de {TABLES_PER_LONG_TABLE * 2} lugares
+          ({TABLES_PER_LONG_TABLE} de cada lado). Ao começar um torneio, o programa pergunta a primeira mesa e não deixa a última
+          passar da mesa {storeTables(capacity)}.
+        </p>
       </section>
 
       <section className="settings-section" role="tabpanel" hidden={tab !== 'torneios'}>
@@ -323,10 +354,20 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
         />
         <Switch
           label="Widget do timer na área de trabalho"
-          description="Uma janelinha sempre por cima, acima da hora do Windows, mostra o tempo dos campeonatos quando o painel está fechado, minimizado ou atrás de outras janelas. Clique nela para abrir o painel."
+          description="Uma janelinha sempre por cima mostra o tempo dos campeonatos quando o painel está fechado, minimizado ou atrás de outras janelas. Clique nela para abrir o painel; segure e arraste para pôr onde quiser na tela."
           checked={state.settings.showWidget}
           onChange={(showWidget) => dispatch({ type: 'settings/update', patch: { showWidget } })}
         />
+        <div className="settings-widget-place">
+          <button
+            type="button"
+            className="btn btn--sm btn--ghost"
+            disabled={state.settings.widgetPlace === null}
+            onClick={() => dispatch({ type: 'settings/update', patch: { widgetPlace: null } })}
+          >
+            Voltar o widget para o canto
+          </button>
+        </div>
         <Switch
           label="Avisos falados"
           description="Uma voz anuncia a rodada, o check-in e o fim do tempo, pela saída de som acima."

@@ -3,6 +3,9 @@ import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
 import type { AppState, Championship, DisplayRef, NewId, Preset, ScheduledEvent, Settings, TimerConfig, Tv, TvLayout } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
+import { NO_PRIZE, sanitizePrize } from './prize'
+import { validPlayers } from './swiss'
+import { TABLES_ON_TV_MS, tableRange, validFirstTable } from './tables'
 import {
   acknowledgeTimer,
   addTime,
@@ -25,6 +28,10 @@ export type ChampionshipInput = TimerConfig & {
   color: string
   image: string | null
   round: number
+  /** How many players checked in (only when editing a championship; a new one starts without). */
+  players?: number | null
+  /** Its first table (only when editing a championship; a new one starts without). */
+  firstTable?: number | null
 }
 
 export type PresetInput = Omit<Preset, 'id'>
@@ -41,6 +48,8 @@ export type Command =
   | { type: 'championship/nextRound'; id: string }
   | { type: 'championship/setSnapshot'; id: string; file: string | null }
   | { type: 'championship/setLive'; id: string; source: string | null }
+  /** Shows again, for a few minutes, which tables the tournament uses. */
+  | { type: 'championship/showTables'; id: string }
   | { type: 'championship/end'; id: string }
   | { type: 'history/remove'; id: string }
   | { type: 'championship/setCheckinUrl'; id: string; url: string }
@@ -89,7 +98,8 @@ export function championshipInputFromPreset(p: Preset): ChampionshipInput {
     alarmPlaysTimeUp: p.alarmPlaysTimeUp,
     alarmPlaysFinal: p.alarmPlaysFinal,
     sound: p.sound,
-    volume: p.volume
+    volume: p.volume,
+    prize: p.prize
   }
 }
 
@@ -106,6 +116,7 @@ function sanitizeConfig<T extends TimerConfig & { color: string }>(value: T): T 
     volume: Math.min(1, Math.max(0, value.volume)),
     alarmPlaysTimeUp: clampPlays(value.alarmPlaysTimeUp),
     alarmPlaysFinal: clampPlays(value.alarmPlaysFinal),
+    prize: sanitizePrize(value.prize) ?? NO_PRIZE,
     color: isHexColor(value.color) ? value.color : DEFAULT_COLOR
   }
 }
@@ -136,7 +147,12 @@ function updateChampionship(c: Championship, patch: Partial<ChampionshipInput>, 
   const round = Math.max(1, Math.floor(merged.round) || 1)
   let timer = { ...c.timer, overtimeEnabled: merged.overtimeEnabled, overtimeDurationMs: merged.overtimeDurationMs }
   if (timer.status === 'ready' && merged.durationMs !== c.durationMs) timer = resetTimer(timer, merged.durationMs)
-  return { ...merged, round, timer: tickTimer(timer, now) }
+  const players = validPlayers(merged.players)
+  const firstTable = validFirstTable(merged.firstTable)
+  // Tables told or changed: the TV shows them for a few minutes.
+  const range = tableRange(players, firstTable)
+  const moved = range !== null && (players !== c.players || firstTable !== c.firstTable)
+  return { ...merged, round, players, firstTable, tablesUntil: moved ? now + TABLES_ON_TV_MS : c.tablesUntil, timer: tickTimer(timer, now) }
 }
 
 /**
@@ -183,7 +199,11 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         liveWindow: null,
         ended: false,
         startedAt: null,
-        endedAt: null
+        endedAt: null,
+        // Asked when it starts.
+        players: null,
+        firstTable: null,
+        tablesUntil: null
       }
       return { ...state, championships: [...state.championships, championship] }
     }
@@ -218,7 +238,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         timer: acknowledgeTimer(pauseTimer(x.timer, now))
       }))
       if (c.startedAt === null) return ended
-      const record = { id: newId(), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt }
+      const record = { id: newId(), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt, players: c.players }
       return { ...ended, history: [...ended.history, record] }
     }
     case 'schedule/add': {
@@ -270,6 +290,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
           ? null
           : { ...c, liveWindow: cmd.source, snapshot: cmd.source ? null : c.snapshot, snapshotUntil: cmd.source ? null : c.snapshotUntil }
       )
+    case 'championship/showTables':
+      return mapChampionship(state, cmd.id, (c) => (tableRange(c.players, c.firstTable) ? { ...c, tablesUntil: now + TABLES_ON_TV_MS } : null))
     case 'championship/nextRound':
       return mapChampionship(state, cmd.id, (c) => ({
         ...c,

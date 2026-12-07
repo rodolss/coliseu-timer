@@ -27,6 +27,8 @@ export interface ColiseuApi {
   identifyDisplays(): void
   /** Brings the panel to the front (the desktop widget asks for it when clicked). */
   focusPanel(): void
+  /** The desktop widget is being dragged ('start') or was let go ('end'). */
+  widgetDrag(phase: 'start' | 'end'): void
   pickMedia(kind: 'image' | 'sound'): Promise<PickedMedia | null>
   /** Open windows (browsers etc.) with a preview, to pick one for a print. */
   listWindows(): Promise<WindowSource[]>
@@ -48,6 +50,7 @@ export const IPC = {
   listDisplays: 'displays:list',
   identify: 'displays:identify',
   focusPanel: 'panel:focus',
+  widgetDrag: 'widget:drag',
   pickMedia: 'media:pick',
   listWindows: 'windows:list',
   captureWindow: 'windows:capture',

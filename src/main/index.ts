@@ -11,6 +11,7 @@ import { handleMediaProtocol, registerMediaScheme } from './media'
 import { loadStateFile, writeStateFileAtomic } from './state-file'
 import { createLiveWatch } from './live-watch'
 import { createMouseLock } from './mouse-lock'
+import { createPeekGuard } from './peek-guard'
 import { createStore } from './store'
 import { isPermissionAllowed } from './window-security'
 import { createUpdater } from './updater'
@@ -72,7 +73,7 @@ function start(): void {
   // Loading may upgrade saved data (e.g. a print's leave time, game logos): save it, so a restart
   // does not start those over.
   store.saveNow()
-  windows = createWindowManager(store)
+  windows = createWindowManager(store, createPeekGuard({ scriptPath: join(userData, 'peek.ps1') }))
   // The mouse stays on the main screen (it is freed when the program closes, even if it crashes).
   mouseLock = createMouseLock({ scriptPath: join(userData, 'mouse.ps1'), parentPid: process.pid })
   mouseLock.set(store.getState().settings.lockMouse)

@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
 import { shouldAlarm } from '@shared/alarms'
-import { formatClock, formatTime, roundLabel, slotMessage, visualState } from '@shared/format'
+import { formatClock, formatTime, playersLabel, roundLabel, slotMessage, visualState } from '@shared/format'
 import { formatDuration } from '@shared/history'
+import { tablesOnTv } from '@shared/tables'
 import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
 import { Crossfade } from '../components/Crossfade'
@@ -36,6 +37,8 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
   const alert = shouldAlarm(championship, now)
   // Shared content (a print or a window shown live) takes the slot; the timer becomes a strip on top.
   const shared = championship.snapshot !== null || championship.liveWindow !== null
+  // Right after the tables are told: which ones the players use, beside the timer.
+  const tables = tablesOnTv(championship, now)
   return (
     <section
       className={`tv-slot${alert ? ' tv-slot--alert' : ''}`}
@@ -64,7 +67,7 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
         )}
       </header>
       {/* The slot's content cross-fades: timer, check-in QR code, shared content, tournament over. */}
-      <Crossfade id={championship.liveWindow ? `live:${championship.liveWindow}` : championship.snapshot ? 'print' : championship.ended ? 'ended' : checkin ? 'checkin' : 'timer'} className="tv-slot__body">
+      <Crossfade id={championship.liveWindow ? `live:${championship.liveWindow}` : championship.snapshot ? 'print' : championship.ended ? 'ended' : checkin ? 'checkin' : tables ? 'tables' : 'timer'} className="tv-slot__body">
       {championship.liveWindow ? (
         <LiveWindow sourceId={championship.liveWindow} className="tv-slot__print" />
       ) : championship.snapshot ? (
@@ -93,6 +96,15 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
               </span>
             )}
             {checkin.price && <span className="tv-slot__qr-price">{checkin.price}</span>}
+          </div>
+        </div>
+      ) : tables ? (
+        <div className="tv-slot__face tv-slot__face--tables">
+          <TimerFace championship={championship} now={now} size="tv" />
+          <div className="tv-slot__tables" data-testid="tv-tables">
+            <span className="tv-slot__tables-label">{tables.first === tables.last ? 'Mesa' : 'Mesas'}</span>
+            <strong className="tv-slot__tables-range">{tables.first === tables.last ? tables.first : `${tables.first} a ${tables.last}`}</strong>
+            {championship.players !== null && <span className="tv-slot__tables-players">{playersLabel(championship.players)}</span>}
           </div>
         </div>
       ) : (

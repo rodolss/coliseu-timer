@@ -14,6 +14,7 @@ const api: ColiseuApi = {
   listDisplays: () => ipcRenderer.invoke(IPC.listDisplays),
   identifyDisplays: () => ipcRenderer.send(IPC.identify),
   focusPanel: () => ipcRenderer.send(IPC.focusPanel),
+  widgetDrag: (phase) => ipcRenderer.send(IPC.widgetDrag, phase),
   pickMedia: (kind) => ipcRenderer.invoke(IPC.pickMedia, kind),
   listWindows: () => ipcRenderer.invoke(IPC.listWindows),
   captureWindow: (id) => ipcRenderer.invoke(IPC.captureWindow, id),

@@ -1,5 +1,7 @@
 import type { FormatRule } from './format-rules'
+import type { PrizeConfig } from './prize'
 import type { TimerState } from './timer'
+import type { WidgetPlace } from './widget'
 
 export type BuiltinSoundId = 'classic' | 'beep' | 'bell' | 'siren'
 
@@ -22,6 +24,8 @@ export interface TimerConfig {
   alarmPlaysTimeUp: number
   /** How many times the alarm sound plays when overtime is over (0 = silent). */
   alarmPlaysFinal: number
+  /** How the prizes are worked out (entry, pass-on, store share, fixed pot). */
+  prize: PrizeConfig
 }
 
 export interface Preset extends TimerConfig {
@@ -54,6 +58,12 @@ export interface Championship extends TimerConfig {
   endedAt: number | null
   /** This tournament's own check-in link (a weekly event gets a new one each week); '' = none. */
   checkinUrl?: string
+  /** How many players checked in (asked when it starts), or null when not told. */
+  players: number | null
+  /** The first of its tables (two players to a table), asked when it starts; null when not told. */
+  firstTable: number | null
+  /** Until when the TV shows which tables it uses (epoch ms), set when they are told. */
+  tablesUntil: number | null
 }
 
 /** A tournament that was ended: kept to forecast how long the next ones will take. */
@@ -68,6 +78,8 @@ export interface TournamentRecord {
   startedAt: number
   endedAt: number
   durationMs: number
+  /** How many players it had, or null when not told. */
+  players: number | null
 }
 
 /** A tournament on the store's calendar. */
@@ -161,8 +173,12 @@ export interface Settings {
   lockMouse: boolean
   /** A small always-on-top timer on the desktop, above the Windows clock, while the panel is not in front. */
   showWidget: boolean
+  /** Where the organizer dragged the widget to (null = its usual corner, above the clock). */
+  widgetPlace: WidgetPlace | null
   /** The version whose patch notes the operator has seen ('' = none yet). */
   lastSeenVersion: string
+  /** How many players the store seats at once (two to a table): no tournament's tables go past it. */
+  storeCapacity: number
 }
 
 export interface AppState {

@@ -293,7 +293,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108 })
   })
 })
 
@@ -488,5 +488,97 @@ describe('a window shown live on the TV', () => {
     const { s, id } = fresh()
     const live = applyCommand(s, { type: 'championship/setLive', id, source: 'window:1:0' }, 0, newId)
     expect(parseState(JSON.parse(JSON.stringify(live)), 0, newId).championships[0]!.liveWindow).toBeNull()
+  })
+})
+
+test('a championship remembers how many players it has; anything but a whole number from 1 means not told', () => {
+  const s = withChampionship()
+  const id = s.championships[0]!.id
+  expect(s.championships[0]!.players).toBeNull()
+  expect(run(s, [{ type: 'championship/update', id, patch: { players: 12, totalRounds: 4 } }]).championships[0]).toMatchObject({ players: 12, totalRounds: 4 })
+  expect(run(s, [{ type: 'championship/update', id, patch: { players: 12.7 } }]).championships[0]!.players).toBe(12)
+  for (const players of [0, -3, Number.NaN, null]) {
+    expect(run(s, [{ type: 'championship/update', id, patch: { players } }]).championships[0]!.players).toBeNull()
+  }
+  // Starting another championship from a preset never brings players along.
+  expect(run(base, [{ type: 'championship/create', input: { ...championshipInputFromPreset(magic()), players: 30 } }]).championships[0]!.players).toBeNull()
+})
+
+describe('the tables a tournament uses', () => {
+  test('its first table is kept as a whole number from 1; anything else means not told', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    expect(s.championships[0]).toMatchObject({ firstTable: null, tablesUntil: null })
+    expect(run(s, [{ type: 'championship/update', id, patch: { players: 16, firstTable: 9.4 } }]).championships[0]!.firstTable).toBe(9)
+    for (const firstTable of [0, -2, Number.NaN, null]) {
+      expect(run(s, [{ type: 'championship/update', id, patch: { firstTable } }]).championships[0]!.firstTable).toBeNull()
+    }
+    // A new championship from a preset never brings tables along.
+    expect(run(base, [{ type: 'championship/create', input: { ...championshipInputFromPreset(magic()), firstTable: 5 } }]).championships[0]!.firstTable).toBeNull()
+  })
+
+  test('telling the tables puts them on the TV for five minutes; an edit that keeps them does not', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    const told = run(s, [{ type: 'championship/update', id, patch: { players: 16, firstTable: 9 } }], NOW)
+    expect(told.championships[0]!.tablesUntil).toBe(NOW + 5 * 60_000)
+    const later = NOW + 10 * 60_000
+    const renamed = run(told, [{ type: 'championship/update', id, patch: { name: 'Pioneer', players: 16, firstTable: 9 } }], later)
+    expect(renamed.championships[0]!.tablesUntil).toBe(NOW + 5 * 60_000)
+    const moved = run(told, [{ type: 'championship/update', id, patch: { firstTable: 20 } }], later)
+    expect(moved.championships[0]!.tablesUntil).toBe(later + 5 * 60_000)
+    const morePlayers = run(told, [{ type: 'championship/update', id, patch: { players: 18 } }], later)
+    expect(morePlayers.championships[0]!.tablesUntil).toBe(later + 5 * 60_000)
+  })
+
+  test('without players or a first table there is nothing to show', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    expect(run(s, [{ type: 'championship/update', id, patch: { players: 16 } }]).championships[0]!.tablesUntil).toBeNull()
+    expect(run(s, [{ type: 'championship/update', id, patch: { firstTable: 3 } }]).championships[0]!.tablesUntil).toBeNull()
+  })
+
+  test('"Mostrar mesas na TV" shows them again for five minutes', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    const told = run(s, [{ type: 'championship/update', id, patch: { players: 16, firstTable: 9 } }], NOW)
+    const later = NOW + 30 * 60_000
+    expect(run(told, [{ type: 'championship/showTables', id }], later).championships[0]!.tablesUntil).toBe(later + 5 * 60_000)
+    // Nothing to show without tables.
+    expect(run(s, [{ type: 'championship/showTables', id }], later).championships[0]!.tablesUntil).toBeNull()
+  })
+})
+
+test('the store seats 108 players at once until the organizer says otherwise', () => {
+  expect(base.settings.storeCapacity).toBe(108)
+  expect(run(base, [{ type: 'settings/update', patch: { storeCapacity: 80 } }]).settings.storeCapacity).toBe(80)
+})
+
+test('the history keeps how many players an ended tournament had', () => {
+  const s = withChampionship()
+  const id = s.championships[0]!.id
+  const ended = run(s, [{ type: 'championship/update', id, patch: { players: 9 } }, { type: 'timer/toggle', id }, { type: 'championship/end', id }])
+  expect(ended.history.at(-1)).toMatchObject({ players: 9 })
+})
+
+describe('prize settings', () => {
+  test('a game model starts with its prize settings, and a championship takes them from its model', () => {
+    const rift = base.presets.find((p) => p.name === 'RIFTBOUND')!
+    expect(rift.prize).toEqual({ unit: 'money', entry: 35, passOn: 7, storePercent: 20, fixedPot: null })
+    const s = run(base, [{ type: 'championship/create', input: championshipInputFromPreset(rift) }])
+    expect(s.championships[0]!.prize).toEqual(rift.prize)
+  })
+
+  test('a championship prize can be adjusted for that tournament, kept in range', () => {
+    const s = withChampionship()
+    const id = s.championships[0]!.id
+    const after = run(s, [{ type: 'championship/update', id, patch: { prize: { unit: 'money', entry: 25, passOn: 0, storePercent: 150, fixedPot: null } } }])
+    expect(after.championships[0]!.prize).toEqual({ unit: 'money', entry: 25, passOn: 0, storePercent: 100, fixedPot: null })
+    expect(after.presets[0]!.prize.entry).toBe(20) // the model stays as it was
+  })
+
+  test('a model can change its prize settings', () => {
+    const s = run(base, [{ type: 'preset/update', id: magic().id, patch: { prize: { ...magic().prize, unit: 'boosters', entry: 0.5 } } }])
+    expect(s.presets[0]!.prize).toMatchObject({ unit: 'boosters', entry: 0.5 })
   })
 })

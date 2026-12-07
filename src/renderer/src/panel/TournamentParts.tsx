@@ -71,7 +71,16 @@ export function FormBlock({ step, title, action, children }: { step: number; tit
 }
 
 /** What this tournament will be, beside the form: it updates while the operator fills it. */
-export function SummaryCard({ preset, title, rows }: { preset: Preset | null | undefined; title: string; rows: { label: string; value: string }[] }) {
+export function SummaryCard({
+  preset,
+  title,
+  rows
+}: {
+  /** The game: its color, logo and name (a model, or a tournament's own). */
+  preset: Pick<Preset, 'color' | 'image' | 'name'> | null | undefined
+  title: string
+  rows: { label: string; value: string }[]
+}) {
   return (
     <aside className="summary" style={{ '--c': preset?.color ?? 'var(--red)' } as CSSProperties} aria-label="Resumo">
       <div className="summary__game">

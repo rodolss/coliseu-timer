@@ -1,0 +1,111 @@
+/* What every scene shares: a page of the program's colours, the drawn mouse and the captions. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.scene-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  margin: -2px 0 0 -3px;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+
+.scene-cursor svg {
+  display: block;
+  transition: transform 90ms ease;
+  transform-origin: 4px 3px;
+}
+
+.scene-cursor[data-down] svg {
+  transform: scale(0.84);
+}
+
+.scene-ripple {
+  position: fixed;
+  z-index: 2147483646;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(225, 6, 19, 0.8);
+  animation: scene-ripple 620ms cubic-bezier(0.22, 0.9, 0.24, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes scene-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+/* A caption pinned on top of a scene ("Antes", "Agora", "Cabo solto"). */
+.scene-caption {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(12, 12, 12, 0.88);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  transform: translateX(-50%);
+  animation: scene-caption-in 360ms cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+
+.scene-caption::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--dot, var(--red));
+  box-shadow: 0 0 10px var(--dot, var(--red));
+  content: '';
+}
+
+.scene-caption[data-tone='good'] {
+  --dot: #22c55e;
+}
+
+.scene-caption[data-tone='bad'] {
+  --dot: #ef4444;
+}
+
+@keyframes scene-caption-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -0.6rem);
+  }
+}
+
+/*
+ * What moves too slowly to see in a few seconds (the TV's drift against burn-in, its sheen) still
+ * changes every pixel of every frame: kept still, so the GIFs stay small.
+ */
+.tv-orbit,
+.tv-idle__drift,
+.tv-idle__drift-y,
+.tv--board::after,
+.tv--idle::after {
+  animation: none !important;
+}

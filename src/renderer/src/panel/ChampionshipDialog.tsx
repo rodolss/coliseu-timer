@@ -3,6 +3,9 @@ import { championshipInputFromPreset, type ChampionshipInput, type PresetInput }
 import { effectiveRule, gameOf } from '@shared/game-formats'
 import type { AppState, Championship, TimerConfig } from '@shared/model'
 import { DEFAULT_COLOR } from '@shared/palette'
+import { NO_PRIZE } from '@shared/prize'
+import { swissRounds, validPlayers } from '@shared/swiss'
+import { validFirstTable } from '@shared/tables'
 import {
   DEFAULT_ALARM_PLAYS_FINAL,
   DEFAULT_ALARM_PLAYS_TIME_UP,
@@ -41,7 +44,8 @@ const BLANK: ChampionshipInput = {
   alarmPlaysTimeUp: DEFAULT_ALARM_PLAYS_TIME_UP,
   alarmPlaysFinal: DEFAULT_ALARM_PLAYS_FINAL,
   sound: DEFAULT_SOUND,
-  volume: 1
+  volume: 1,
+  prize: NO_PRIZE
 }
 
 function initialInput(mode: ChampionshipDialogMode, state: AppState): ChampionshipInput {
@@ -62,7 +66,10 @@ function initialInput(mode: ChampionshipDialogMode, state: AppState): Championsh
       alarmPlaysTimeUp: c.alarmPlaysTimeUp,
       alarmPlaysFinal: c.alarmPlaysFinal,
       sound: c.sound,
-      volume: c.volume
+      volume: c.volume,
+      players: c.players,
+      firstTable: c.firstTable,
+      prize: c.prize
     }
   }
   const first = state.presets[0]
@@ -71,7 +78,7 @@ function initialInput(mode: ChampionshipDialogMode, state: AppState): Championsh
 }
 
 function toPresetInput(input: ChampionshipInput): PresetInput {
-  const { presetId: _presetId, round: _round, ...preset } = input
+  const { presetId: _presetId, round: _round, players: _players, firstTable: _firstTable, ...preset } = input
   return preset
 }
 
@@ -169,6 +176,37 @@ export function ChampionshipDialog({ mode, state, onClose }: Props) {
             }
           >
             <p className="tform__timing">{timingLine(input)}</p>
+            {/* A late player or a drop: the Swiss rounds follow, never below the round being played. */}
+            {!creating && (
+              <div className="form-row">
+              <label className="field form-row__narrow">
+                Jogadores
+                <input
+                  className="input"
+                  type="number"
+                  min={1}
+                  max={9999}
+                  value={input.players ?? ''}
+                  onChange={(e) => {
+                    const players = validPlayers(e.target.value === '' ? Number.NaN : Number(e.target.value))
+                    set(players ? { players, totalRounds: Math.max(input.round, swissRounds(players)) } : { players: null })
+                  }}
+                />
+              </label>
+              {/* Tables moved: the TV shows the new ones for a few minutes. */}
+              <label className="field form-row__narrow">
+                Primeira mesa
+                <input
+                  className="input"
+                  type="number"
+                  min={1}
+                  max={9999}
+                  value={input.firstTable ?? ''}
+                  onChange={(e) => set({ firstTable: validFirstTable(e.target.value === '' ? Number.NaN : Number(e.target.value)) })}
+                />
+              </label>
+              </div>
+            )}
             {adjusting && (
               <div className="tform__adjust">
                 <label className="field form-row__narrow">

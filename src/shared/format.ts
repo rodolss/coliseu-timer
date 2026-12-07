@@ -20,6 +20,11 @@ export function roundLabel(round: number, total: number): string {
   return round <= total ? `RODADA ${round} DE ${total}` : `RODADA ${round}`
 }
 
+/** "12 jogadores", "1 jogador". */
+export function playersLabel(players: number): string {
+  return `${players} ${players === 1 ? 'jogador' : 'jogadores'}`
+}
+
 export function statusLabel(t: TimerState, now: number): string {
   if (t.status === 'finished') return 'Tempo encerrado'
   if (isWaitingResults(t, now)) return t.status === 'paused' ? 'Aguardando resultados (pausado)' : 'Aguardando resultados'

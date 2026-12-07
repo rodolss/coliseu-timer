@@ -57,8 +57,25 @@ test('the first time after an update, the notes of the new version show once', a
   api.getUpdate = () => Promise.resolve({ current: '1.6.0', status: { kind: 'current' } })
   render(<PanelView />)
   expect(await screen.findByRole('dialog', { name: 'Novidades da versão 1.6.0' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Entendi' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar janela' }))
   expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { lastSeenVersion: '1.6.0' } })
+})
+
+test('the version under the clock opens its notes again, any time', async () => {
+  const seen = makeState()
+  installFakeApi({ ...seen, settings: { ...seen.settings, lastSeenVersion: '1.6.0' } }).api.getUpdate = () => Promise.resolve({ current: '1.6.0', status: { kind: 'current' } })
+  render(<PanelView />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Novidades da versão 1.6.0' }))
+  expect(screen.getByRole('dialog', { name: 'Novidades da versão 1.6.0' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar janela' }))
+  expect(screen.queryByRole('dialog', { name: /Novidades/ })).not.toBeInTheDocument()
+})
+
+test('a version without notes shows just its number', async () => {
+  installFakeApi(makeState()).api.getUpdate = () => Promise.resolve({ current: '0.0.1', status: { kind: 'current' } })
+  render(<PanelView />)
+  expect(await screen.findByText('Versão 0.0.1')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Novidades/ })).not.toBeInTheDocument()
 })
 
 test('no notes when they were already seen, or the version has none', async () => {

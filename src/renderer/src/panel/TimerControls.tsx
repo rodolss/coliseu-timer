@@ -5,6 +5,7 @@ import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { NextIcon, PauseIcon, PlayIcon } from '../components/icons'
+import { StartTournamentDialog } from './StartTournamentDialog'
 
 interface Props {
   championship: Championship
@@ -27,7 +28,11 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
   // The round is over (time up, or waiting for results with no overtime): starting makes no
   // sense any more; the next step is Próxima rodada.
   const roundOver = c.timer.status === 'finished' || isWaitingResults(c.timer, now)
-  const toggle = () => dispatch({ type: 'timer/toggle', id: c.id })
+  // The very first start ends the check-in: ask how many players there are (the rounds follow).
+  const [asking, setAsking] = useState(false)
+  const firstStart = c.startedAt === null && c.timer.status === 'ready'
+  const toggle = () => (firstStart ? setAsking(true) : dispatch({ type: 'timer/toggle', id: c.id }))
+  const startDialog = asking && <StartTournamentDialog championship={c} onClose={() => setAsking(false)} />
 
   if (alarming) {
     return (
@@ -60,6 +65,7 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
         <button type="button" className="btn btn--sm" aria-label={`Adicionar 1 minuto a ${c.name}`} onClick={() => dispatch({ type: 'timer/add', id: c.id, ms: 60000 })}>
           +1min
         </button>
+        {startDialog}
       </div>
     )
   }
@@ -122,6 +128,7 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
           O timer desta rodada ainda está correndo. Ele será zerado e ficará pronto para a próxima rodada.
         </ConfirmDialog>
       )}
+      {startDialog}
       {confirm === 'last' && (
         <Dialog
           title="Esta era a última rodada prevista"

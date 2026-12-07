@@ -19,6 +19,11 @@ import { DEFAULT_COLOR, isHexColor } from './palette'
 import { FORMAT_RULES, MAIN_FORMAT, sanitizeRule, type FormatRule } from './format-rules'
 import { logoRef, type GameLogoId } from './game-logos'
 import { tickTimer, type TimerState, type TimerStatus } from './timer'
+import { gameOf } from './game-formats'
+import { defaultPrize, sanitizePrize } from './prize'
+import { validPlayers } from './swiss'
+import { DEFAULT_CAPACITY, validCapacity, validFirstTable } from './tables'
+import type { WidgetPlace } from './widget'
 
 export const DEFAULT_OVERTIME_MS = 5 * 60000
 export const DEFAULT_FINAL_MESSAGE = 'REPORTEM OS RESULTADOS'
@@ -29,7 +34,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 2
 
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, lastSeenVersion: '' }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -62,7 +67,8 @@ export function defaultPresets(newId: NewId): Preset[] {
     name,
     color,
     image: logoRef(logo),
-    ...mainFormatTiming(logo)
+    ...mainFormatTiming(logo),
+    prize: defaultPrize(logo)
   })
   return [
     game('MAGIC', 'magic', '#d97706'),
@@ -118,7 +124,9 @@ function parseTimerConfig(raw: Raw): TimerConfig | null {
     volume: isNum(raw.volume) ? clamp(raw.volume, 0, 1) : 1,
     finalMessage: strOr(raw.finalMessage, DEFAULT_FINAL_MESSAGE),
     alarmPlaysTimeUp: isNum(raw.alarmPlaysTimeUp) ? clamp(Math.floor(raw.alarmPlaysTimeUp), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_TIME_UP,
-    alarmPlaysFinal: isNum(raw.alarmPlaysFinal) ? clamp(Math.floor(raw.alarmPlaysFinal), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_FINAL
+    alarmPlaysFinal: isNum(raw.alarmPlaysFinal) ? clamp(Math.floor(raw.alarmPlaysFinal), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_FINAL,
+    // Saved before prizes existed: the game's own settings.
+    prize: sanitizePrize(raw.prize) ?? defaultPrize(gameOf({ image: isNonEmptyString(raw.image) ? raw.image : null, name: typeof raw.name === 'string' ? raw.name : '' }))
   }
 }
 
@@ -180,6 +188,9 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     ended: boolOr(raw.ended, false),
     startedAt: isNum(raw.startedAt) ? raw.startedAt : null,
     endedAt: isNum(raw.endedAt) ? raw.endedAt : null,
+    players: validPlayers(raw.players),
+    firstTable: validFirstTable(raw.firstTable),
+    tablesUntil: isNum(raw.tablesUntil) ? raw.tablesUntil : null,
     ...(normalizeUrl(raw.checkinUrl) ? { checkinUrl: normalizeUrl(raw.checkinUrl) } : {}),
     ...parseSnapshot(raw, now),
     // A live window cannot outlive the program (its capture id is only good while it runs).
@@ -264,8 +275,17 @@ function parseSettings(raw: unknown): Settings {
     hideMainTv: boolOr(raw.hideMainTv, false),
     lockMouse: boolOr(raw.lockMouse, true),
     showWidget: boolOr(raw.showWidget, true),
-    lastSeenVersion: strOr(raw.lastSeenVersion, '')
+    widgetPlace: parseWidgetPlace(raw.widgetPlace),
+    lastSeenVersion: strOr(raw.lastSeenVersion, ''),
+    storeCapacity: validCapacity(raw.storeCapacity) ?? DEFAULT_CAPACITY
   }
+}
+
+/** A saved widget place, or null (its usual corner) when it is missing or broken. */
+function parseWidgetPlace(raw: unknown): WidgetPlace | null {
+  if (!isObj(raw) || !isNum(raw.x) || !isNum(raw.y)) return null
+  if (raw.anchor !== 'top' && raw.anchor !== 'bottom') return null
+  return { x: raw.x, y: raw.y, anchor: raw.anchor }
 }
 
 function parseList<T>(raw: unknown, parse: (item: unknown) => T | null): T[] {
@@ -347,7 +367,7 @@ function parseHistory(raw: unknown): TournamentRecord[] {
   return raw.flatMap((r): TournamentRecord[] => {
     if (!isObj(r) || !isNonEmptyString(r.id) || typeof r.name !== 'string') return []
     if (!isNum(r.rounds) || !isNum(r.startedAt) || !isNum(r.endedAt) || !isNum(r.durationMs)) return []
-    return [{ id: r.id, name: r.name, game: typeof r.game === 'string' ? r.game : null, rounds: r.rounds, startedAt: r.startedAt, endedAt: r.endedAt, durationMs: r.durationMs }]
+    return [{ id: r.id, name: r.name, game: typeof r.game === 'string' ? r.game : null, rounds: r.rounds, startedAt: r.startedAt, endedAt: r.endedAt, durationMs: r.durationMs, players: validPlayers(r.players) }]
   })
 }
 

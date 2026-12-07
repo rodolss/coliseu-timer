@@ -253,9 +253,7 @@
   background: var(--red);
 }
 
-/* Going from the resting screen to the first championship (and back) fades instead of cutting. */
-.tv__grid,
-
+/* How a TV view comes in (an ended tournament's screen). */
 @keyframes tv-appear {
   from {
     opacity: 0;
@@ -940,6 +938,81 @@
 
   .tv-slot__qr {
     width: 48cqmin;
+  }
+}
+
+/* Right after the tables are told: which ones the players use, beside the timer (under it on a
+   standing slot), in the tournament's color, for a few minutes. */
+.tv-slot__face--tables {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqmin;
+}
+
+.tv-slot__face--tables .timer-face {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tv-slot__tables {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  align-self: center;
+  gap: 0.6cqmin;
+  width: 38cqmin;
+  padding: 3cqmin 2cqmin 2.6cqmin;
+  border: 1px solid color-mix(in srgb, var(--c, var(--red)) 55%, transparent);
+  border-radius: 2.2cqmin;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c, var(--red)) 22%, transparent), rgba(255, 255, 255, 0.02));
+  text-align: center;
+  animation: tables-in 600ms var(--ease, ease-out) both;
+}
+
+.tv-slot__tables-label {
+  color: color-mix(in srgb, var(--c, var(--red)) 45%, #fff);
+  font-family: var(--font-title);
+  font-size: 3.4cqmin;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.tv-slot__tables-range {
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 9cqmin;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tv-slot__tables-players {
+  color: #d4d4d4;
+  font-family: var(--font-title);
+  font-size: 2.8cqmin;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@keyframes tables-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@container (orientation: portrait) {
+  .tv-slot__face--tables {
+    flex-direction: column;
+  }
+
+  .tv-slot__tables {
+    width: 56cqmin;
   }
 }
 

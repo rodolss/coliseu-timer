@@ -1,15 +1,109 @@
 /**
  * What changed in each version, in the operator's words. The panel shows the notes of the running
- * version once, the first time it opens after an update. Add an entry here with every release.
+ * version once, the first time it opens after an update, one change per page. Add an entry here with
+ * every release, with an animation of each change where one helps (`npm run patch-gifs`).
  */
+
+/** What a change is: shown as a tag on its page. */
+export type ChangeKind = 'novo' | 'melhoria' | 'correcao'
+
+export interface PatchItem {
+  heading: string
+  text: string
+  kind?: ChangeKind
+  /** Where to find it in the program ("Campeonatos › Ver mesas"). */
+  where?: string
+  /** A short animation of the change, in src/renderer/src/assets/patch-notes/ ("1.10.0/widget.gif"). */
+  media?: string
+}
+
 export interface PatchNote {
   version: string
   /** Short headline and the list of changes. */
   title: string
-  items: { heading: string; text: string }[]
+  items: PatchItem[]
 }
 
 export const PATCH_NOTES: PatchNote[] = [
+  {
+    version: '1.10.0',
+    title: 'Mesas da loja, premiação automática e um widget que vai aonde você quiser',
+    items: [
+      {
+        heading: 'Cada torneio nas suas mesas',
+        kind: 'novo',
+        text: 'No fim do check-in, informe os jogadores e a partir de qual mesa o torneio vai. O programa sugere a primeira mesa livre, mostra o mapa da loja com as mesas dos outros torneios e não deixa passar da capacidade. Clique numa mesa do mapa para começar nela.',
+        where: 'Iniciar um torneio › Mesas',
+        media: '1.10.0/mesas-inicio.gif'
+      },
+      {
+        heading: 'Mesas na TV',
+        kind: 'novo',
+        text: 'Assim que as mesas são escolhidas, a TV do torneio mostra por 5 minutos onde os jogadores sentam, como “Mesas 9 a 16”. Para mostrar de novo, é só pedir no menu do torneio.',
+        where: 'Menu ⋯ do torneio › Mostrar mesas na TV',
+        media: '1.10.0/mesas-tv.gif'
+      },
+      {
+        heading: 'Ver mesas',
+        kind: 'novo',
+        text: 'O botão no topo dos campeonatos mostra quantas mesas estão em uso e abre o mapa da loja: cada torneio na sua cor e com a logo do jogo, as mesas livres e o maior espaço livre para o próximo torneio. Passe o mouse num torneio para acender as mesas dele.',
+        where: 'Campeonatos › Ver mesas',
+        media: '1.10.0/ver-mesas.gif'
+      },
+      {
+        heading: 'Capacidade da loja',
+        kind: 'novo',
+        text: 'Diga quantos jogadores a loja comporta ao mesmo tempo. Com 108 lugares são 54 mesas, em 9 mesas compridas de 12 lugares. É o limite do mapa e da escolha das mesas.',
+        where: 'Configurações › Sua loja',
+        media: '1.10.0/capacidade.gif'
+      },
+      {
+        heading: 'Rodadas pelo número de jogadores',
+        kind: 'novo',
+        text: 'Com os jogadores do check-in, o programa sugere as rodadas do suíço: 8 jogadores jogam 3 rodadas, 16 jogam 4, 32 jogam 5. Dá para mudar o número sugerido, e os jogadores aparecem no cartão do torneio.',
+        where: 'Iniciar um torneio › Jogadores e rodadas',
+        media: '1.10.0/rodadas.gif'
+      },
+      {
+        heading: 'Premiação automática',
+        kind: 'novo',
+        text: 'Com a inscrição de cada jogo no modelo, o programa calcula o pote e o prêmio de cada colocação, já descontando o repasse e a parte da loja. Ajuste só para um torneio, ou copie a premiação pronta para mandar no grupo.',
+        where: 'Iniciar um torneio › Premiação, e menu ⋯ › Premiação',
+        media: '1.10.0/premiacao.gif'
+      },
+      {
+        heading: 'Widget arrastável',
+        kind: 'melhoria',
+        text: 'Arraste o widget do timer para qualquer lugar da tela, e ele lembra onde ficou. Um clique sem arrastar continua abrindo o painel.',
+        where: 'Widget da área de trabalho',
+        media: '1.10.0/widget.gif'
+      },
+      {
+        heading: 'A TV volta sozinha',
+        kind: 'correcao',
+        text: 'Se o cabo HDMI de uma TV solta e volta, o timer reaparece na TV certa, em tela cheia, sem cobrir o painel do notebook.',
+        media: '1.10.0/tv-reconecta.gif'
+      },
+      {
+        heading: 'As TVs não somem mais',
+        kind: 'correcao',
+        text: 'Passar o mouse nas miniaturas da barra de tarefas do Windows deixava as janelas transparentes, e os timers sumiam das TVs. Agora as TVs ficam sempre à mostra.',
+        media: '1.10.0/espiar.gif'
+      },
+      {
+        heading: 'Botões legíveis em qualquer cor',
+        kind: 'correcao',
+        text: 'Em torneios de cor clara, como o branco do Magic ou o amarelo do Pokémon, a letra dos botões fica escura sozinha para dar para ler.',
+        media: '1.10.0/cores-claras.gif'
+      },
+      {
+        heading: 'Novidades em páginas',
+        kind: 'melhoria',
+        text: 'Esta tela: uma novidade por página, com uma animação de como funciona. Use as setas do teclado para passar, e reveja quando quiser clicando na versão, embaixo do relógio.',
+        where: 'Menu lateral › Versão'
+      }
+    ]
+  },
   {
     version: '1.9.0',
     title: 'Torneios em destaque e tempos por formato',
