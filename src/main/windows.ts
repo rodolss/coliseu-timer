@@ -5,6 +5,7 @@ import { widgetBounds, widgetChampionships, widgetSize } from '@shared/widget'
 import type { PeekGuard } from './peek-guard'
 import type { Store } from './store'
 import { placeFullscreen } from './tv-placement'
+import { planWindowChanges, widgetAction } from './tv-window-sync'
 import { createWidgetDrag } from './widget-drag'
 import { lockNavigation, windowPreferences } from './window-security'
 
@@ -32,11 +33,24 @@ interface TvWindow {
   applied: string
 }
 
-export function createWindowManager(store: Store, peek?: PeekGuard): WindowManager {
+export interface WindowManagerOptions {
+  /** The TVs whose window is open and working changed (the panel sounds the others' alarms). */
+  onLiveTvsChange?: (tvIds: string[]) => void
+}
+
+export function createWindowManager(store: Store, peek?: PeekGuard, options: WindowManagerOptions = {}): WindowManager {
   const preload = join(__dirname, '../preload/index.js')
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   let panel: BrowserWindow | null = null
   const tvWindows = new Map<string, TvWindow>()
+  // TV windows whose page has loaded and whose process is alive.
+  const live = new Set<string>()
+  const setLive = (tvId: string, on: boolean): void => {
+    if (live.has(tvId) === on) return
+    if (on) live.add(tvId)
+    else live.delete(tvId)
+    options.onLiveTvsChange?.([...live])
+  }
   let tray: Tray | null = null
   let widget: BrowserWindow | null = null
   let quitting = false
@@ -122,9 +136,16 @@ export function createWindowManager(store: Store, peek?: PeekGuard): WindowManag
     const rows = state.settings.showWidget ? widgetChampionships(state).length : 0
     const wanted = rows > 0 && !panelInFront()
     if (!wanted) drag.cancel()
-    if (!wanted && (!widget || widget.isDestroyed())) return
+    const action = widgetAction(rows, wanted, !!widget && !widget.isDestroyed())
+    if (action === 'none') return
+    if (action === 'close') {
+      // Nothing to show: the window goes (an invisible one would only use memory).
+      widget!.destroy()
+      widget = null
+      return
+    }
     const bounds = widgetBounds(state.settings.widgetPlace, widgetSize(Math.max(1, rows)), screen.getPrimaryDisplay().workArea)
-    if (!widget || widget.isDestroyed()) {
+    if (action === 'open') {
       widget = new BrowserWindow({
         ...bounds,
         show: false,
@@ -149,14 +170,16 @@ export function createWindowManager(store: Store, peek?: PeekGuard): WindowManag
       })
       return
     }
+    const win = widget!
     // While it is dragged, the window follows the cursor; it settles where it is let go.
-    if (!drag.dragging()) widget.setBounds(bounds)
-    // Never hidden and shown again: a transparent window that was hidden stops receiving the
-    // mouse on Windows (the click on it would do nothing the second time). It stays open, and is
-    // either seen and clickable, or invisible and click-through.
-    widget.setOpacity(wanted ? 1 : 0)
-    widget.setIgnoreMouseEvents(!wanted)
-    if (wanted && !widget.isVisible() && !widget.webContents.isLoading()) widget.showInactive()
+    if (!drag.dragging()) win.setBounds(bounds)
+    // Never hidden and shown again while there is something to show: a transparent window that was
+    // hidden stops receiving the mouse on Windows (the click on it would do nothing the second
+    // time). It is either seen and clickable, or invisible and click-through.
+    const shown = action === 'show'
+    win.setOpacity(shown ? 1 : 0)
+    win.setIgnoreMouseEvents(!shown)
+    if (shown && !win.isVisible() && !win.webContents.isLoading()) win.showInactive()
   }
 
   function createTray(): void {
@@ -216,6 +239,17 @@ export function createWindowManager(store: Store, peek?: PeekGuard): WindowManag
       event.preventDefault()
       win.hide()
     })
+    // Live once its page has loaded; not live once it is gone or its process died.
+    const current = () => tvWindows.get(tvId)?.win === win
+    win.webContents.on('did-finish-load', () => {
+      if (current()) setLive(tvId, true)
+    })
+    win.webContents.on('render-process-gone', () => {
+      if (current()) setLive(tvId, false)
+    })
+    win.on('closed', () => {
+      if (current() || !tvWindows.has(tvId)) setLive(tvId, false)
+    })
     load(win, { view: 'tv', id: tvId })
     return { win, framed, applied: '' }
   }
@@ -243,11 +277,6 @@ export function createWindowManager(store: Store, peek?: PeekGuard): WindowManag
       return
     }
     if (plan.mode !== 'fullscreen') win.setAlwaysOnTop(false)
-    if (plan.mode === 'hidden') {
-      win.setFullScreen(false)
-      win.hide()
-      return
-    }
     if (plan.mode === 'windowed') {
       win.setFullScreen(false)
       win.showInactive()
@@ -258,29 +287,23 @@ export function createWindowManager(store: Store, peek?: PeekGuard): WindowManag
     setOnTop(win, plan.onTop)
   }
 
+  function closeTv(tvId: string): void {
+    const entry = tvWindows.get(tvId)
+    if (!entry) return
+    tvWindows.delete(tvId)
+    setLive(tvId, false)
+    entry.win.destroy()
+  }
+
   function syncTvWindows(): void {
     const state = store.getState()
     const plans = planTvWindows(state.tvs, listDisplays(), state.settings.testMode)
-    const wanted = new Set(plans.map((p) => p.tvId))
-
-    for (const [tvId, entry] of tvWindows) {
-      if (!wanted.has(tvId)) {
-        entry.win.destroy()
-        tvWindows.delete(tvId)
-      }
-    }
-
+    const changes = planWindowChanges(plans, tvWindows, new Set())
+    for (const tvId of changes.close) closeTv(tvId)
+    for (const { tvId, framed } of changes.open) tvWindows.set(tvId, createTvWindow(tvId, framed))
     for (const plan of plans) {
-      const framed = plan.mode === 'windowed'
-      let entry = tvWindows.get(plan.tvId)
-      if (entry && entry.framed !== framed && plan.mode !== 'hidden') {
-        entry.win.destroy()
-        entry = undefined
-      }
-      if (!entry) {
-        entry = createTvWindow(plan.tvId, framed)
-        tvWindows.set(plan.tvId, entry)
-      }
+      const entry = tvWindows.get(plan.tvId)
+      if (!entry) continue
       const tv = state.tvs.find((t) => t.id === plan.tvId)
       entry.win.setTitle(`ColiseuTCG Timer — ${tv?.name ?? 'TV'}`)
       apply(entry, plan)
@@ -330,6 +353,6 @@ export function createWindowManager(store: Store, peek?: PeekGuard): WindowManag
     listDisplays,
     allWindows: () => BrowserWindow.getAllWindows(),
     widgetDrag: (phase) => (phase === 'start' ? drag.start() : drag.end()),
-    liveTvIds: () => [...tvWindows.keys()]
+    liveTvIds: () => [...live]
   }
 }

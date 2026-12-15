@@ -75,7 +75,10 @@ function start(): void {
   // Loading may upgrade saved data (e.g. a print's leave time, game logos): save it, so a restart
   // does not start those over.
   store.saveNow()
-  windows = createWindowManager(store, createPeekGuard({ scriptPath: join(userData, 'peek.ps1') }))
+  windows = createWindowManager(store, createPeekGuard({ scriptPath: join(userData, 'peek.ps1') }), {
+    // The panel sounds the alarms of the TVs that have no live window.
+    onLiveTvsChange: (tvIds) => windows?.allWindows().forEach((win) => win.webContents.send(IPC.liveTvsChanged, tvIds))
+  })
   // The mouse stays on the main screen (it is freed when the program closes, even if it crashes).
   mouseLock = createMouseLock({ scriptPath: join(userData, 'mouse.ps1'), parentPid: process.pid })
   mouseLock.set(store.getState().settings.lockMouse)
