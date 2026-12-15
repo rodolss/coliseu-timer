@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { IPC, type ColiseuApi } from '@shared/api'
+import { IPC, type ColiseuApi, type TvNotice } from '@shared/api'
 import type { AppState } from '@shared/model'
 import type { UpdateInfo } from '@shared/update'
 
@@ -32,6 +32,11 @@ const api: ColiseuApi = {
     const listener = (_event: IpcRendererEvent, ids: string[]): void => cb(ids)
     ipcRenderer.on(IPC.liveTvsChanged, listener)
     return () => ipcRenderer.removeListener(IPC.liveTvsChanged, listener)
+  },
+  onNotice: (cb) => {
+    const listener = (_event: IpcRendererEvent, kind: TvNotice): void => cb(kind)
+    ipcRenderer.on(IPC.notice, listener)
+    return () => ipcRenderer.removeListener(IPC.notice, listener)
   }
 }
 

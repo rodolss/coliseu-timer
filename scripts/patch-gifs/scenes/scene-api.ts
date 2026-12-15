@@ -39,7 +39,8 @@ export function installSceneApi(initial: AppState, version: string): SceneApi {
     getSystemInfo: () => Promise.resolve({ totalMemoryGb: 8 }),
     // In the pictures every TV has its window: the panel sounds nothing for them.
     getLiveTvs: () => Promise.resolve(state.tvs.map((tv) => tv.id)),
-    onLiveTvs: () => () => undefined
+    onLiveTvs: () => () => undefined,
+    onNotice: () => () => undefined
   }
   window.coliseu = api
   return { state: () => state, dispatch, set }

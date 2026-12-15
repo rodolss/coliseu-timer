@@ -6,23 +6,24 @@ import { CheckIcon } from './icons'
  * bottom of the panel and leave by themselves. Any part of the panel calls toast(); the Toaster
  * (once, in the panel) shows them.
  */
-type Listener = (text: string) => void
+type Listener = (text: string, ms: number) => void
 const listeners = new Set<Listener>()
 
-export function toast(text: string): void {
-  for (const listener of listeners) listener(text)
-}
-
 const TOAST_MS = 3200
+
+/** Shows a message for a few seconds (or ms, for one that must not be missed). */
+export function toast(text: string, ms = TOAST_MS): void {
+  for (const listener of listeners) listener(text, ms)
+}
 
 export function Toaster() {
   const [items, setItems] = useState<{ id: number; text: string }[]>([])
   useEffect(() => {
     let next = 0
-    const add: Listener = (text) => {
+    const add: Listener = (text, ms) => {
       const id = ++next
       setItems((list) => [...list.slice(-2), { id, text }])
-      window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), TOAST_MS)
+      window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), ms)
     }
     listeners.add(add)
     return () => {

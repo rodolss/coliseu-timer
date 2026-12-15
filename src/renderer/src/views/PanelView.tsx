@@ -13,7 +13,7 @@ import { useSpeaker } from '../audio/Speaker'
 import { useSpeechesAhead } from '../audio/useSpeechesAhead'
 import { CalendarIcon, ChartIcon, GearIcon, LiveIcon, MonitorIcon, PauseIcon, PlayIcon, PlusIcon, StackIcon } from '../components/icons'
 import { Page } from '../components/Page'
-import { Toaster } from '../components/toast'
+import { toast, Toaster } from '../components/toast'
 import { useAppState, useDisplays, useLiveTvs, useNow, useUpdate } from '../hooks'
 import { brandLogo, brandName } from '../media'
 import { CalendarDialog } from '../panel/CalendarDialog'
@@ -88,6 +88,14 @@ export function PanelView() {
   useSpeechesAhead(state, state?.settings.voiceAnnouncements ?? false)
   // A TV with no live window (no screen, opening, reopening after a crash) is sounded from here.
   const liveTvs = useLiveTvs()
+  // The TVs' process crashed and they reopened by themselves (or kept crashing and were left closed).
+  useEffect(
+    () =>
+      api().onNotice((kind) =>
+        kind === 'reopened' ? toast('As TVs travaram e foram reabertas.') : toast('As TVs travaram várias vezes. Feche e abra o programa de novo.', 60_000)
+      ),
+    []
+  )
 
   // N: a new championship, from any page (never while typing, never over another window).
   useEffect(() => {

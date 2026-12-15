@@ -1,12 +1,14 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, Menu, nativeImage, screen, Tray } from 'electron'
+import { app, BrowserWindow, Menu, nativeImage, screen, Tray, type WebContents } from 'electron'
+import type { TvNotice } from '@shared/api'
 import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
 import { widgetBounds, widgetChampionships, widgetSize } from '@shared/widget'
 import { createOpenQueue } from './open-queue'
 import type { PeekGuard } from './peek-guard'
 import type { Store } from './store'
 import { placeFullscreen } from './tv-placement'
+import { createTvRecovery } from './tv-recovery'
 import { planWindowChanges, widgetAction } from './tv-window-sync'
 import { createWidgetDrag } from './widget-drag'
 import { lockNavigation, windowPreferences } from './window-security'
@@ -38,6 +40,8 @@ interface TvWindow {
 export interface WindowManagerOptions {
   /** The TVs whose window is open and working changed (the panel sounds the others' alarms). */
   onLiveTvsChange?: (tvIds: string[]) => void
+  /** The TVs' process crashed: they were reopened, or left closed after crashing too often. */
+  onNotice?: (kind: TvNotice) => void
 }
 
 export function createWindowManager(store: Store, peek?: PeekGuard, options: WindowManagerOptions = {}): WindowManager {
@@ -99,12 +103,56 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
   const opening = new Set<string>()
   let widgetOpening = false
 
+  const recovery = createTvRecovery({
+    now: Date.now,
+    schedule: (fn, ms) => {
+      const timer = setTimeout(fn, ms)
+      return () => clearTimeout(timer)
+    },
+    restart: reopenTvs,
+    notify: (kind) => options.onNotice?.(kind)
+  })
+
+  /** The shared process of the TVs crashing or hanging, seen from any of its windows, reopens them all. */
+  function watchProcess(contents: WebContents, isCurrent: () => boolean): void {
+    contents.on('render-process-gone', () => {
+      if (!quitting && isCurrent()) recovery.crashed()
+    })
+    contents.on('unresponsive', () => {
+      if (quitting || !isCurrent()) return
+      recovery.unresponsive(() => {
+        if (!contents.isDestroyed()) contents.forcefullyCrashRenderer()
+      })
+    })
+    contents.on('responsive', () => recovery.responsive())
+  }
+
+  /** After a crash: every TV window, the widget and the host are made again, from the current plan. */
+  function reopenTvs(): void {
+    if (quitting) return
+    for (const tvId of [...tvWindows.keys()]) closeTv(tvId)
+    opening.clear()
+    if (widget) {
+      const gone = widget
+      widget = null
+      if (!gone.isDestroyed()) gone.destroy()
+    }
+    widgetOpening = false
+    const old = host
+    host = null
+    queue.reset()
+    if (old && !old.isDestroyed()) old.destroy()
+    syncTvWindows()
+    updateWidget()
+  }
+
   function ensureHost(): void {
     if (host && !host.isDestroyed()) return
     const win = new BrowserWindow({ show: false, skipTaskbar: true, title: 'ColiseuTCG Timer — TVs', backgroundColor: BACKGROUND, webPreferences })
     host = win
     const contents = win.webContents
     contents.on('will-navigate', (event) => event.preventDefault())
+    watchProcess(contents, () => host === win)
     // Only the windows the main process asked for, with the options it chose.
     contents.setWindowOpenHandler((details) => queue.handleOpen(details))
     contents.on('did-create-window', (child, details) => queue.created(child, { url: details.url, frameName: details.frameName }))
@@ -215,6 +263,7 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
         widgetOpening = false
         widget = win
         lockNavigation(win.webContents, url)
+        watchProcess(win.webContents, () => widget === win)
         win.setAlwaysOnTop(true, 'screen-saver')
         win.once('ready-to-show', () => {
           if (!win.isDestroyed()) win.showInactive()
@@ -321,6 +370,7 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
     win.webContents.on('render-process-gone', () => {
       if (current()) setLive(tvId, false)
     })
+    watchProcess(win.webContents, current)
     win.on('closed', () => {
       if (current() || !tvWindows.has(tvId)) setLive(tvId, false)
     })

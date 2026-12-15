@@ -77,7 +77,9 @@ function start(): void {
   store.saveNow()
   windows = createWindowManager(store, createPeekGuard({ scriptPath: join(userData, 'peek.ps1') }), {
     // The panel sounds the alarms of the TVs that have no live window.
-    onLiveTvsChange: (tvIds) => windows?.allWindows().forEach((win) => win.webContents.send(IPC.liveTvsChanged, tvIds))
+    onLiveTvsChange: (tvIds) => windows?.allWindows().forEach((win) => win.webContents.send(IPC.liveTvsChanged, tvIds)),
+    // The panel tells the organizer when the TVs crashed and reopened.
+    onNotice: (kind) => windows?.allWindows().forEach((win) => win.webContents.send(IPC.notice, kind))
   })
   // The mouse stays on the main screen (it is freed when the program closes, even if it crashes).
   mouseLock = createMouseLock({ scriptPath: join(userData, 'mouse.ps1'), parentPid: process.pid })

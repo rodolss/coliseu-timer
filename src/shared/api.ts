@@ -25,6 +25,8 @@ export interface PickedMedia {
 }
 
 /** What the preload exposes to every window as `window.coliseu`. */
+export type TvNotice = 'reopened' | 'gave-up'
+
 export interface ColiseuApi {
   getState(): Promise<AppState>
   onState(cb: (state: AppState) => void): () => void
@@ -52,6 +54,8 @@ export interface ColiseuApi {
   /** The TVs whose window is open and working (the panel sounds the alarms of the others). */
   getLiveTvs(): Promise<string[]>
   onLiveTvs(cb: (tvIds: string[]) => void): () => void
+  /** The TVs' process crashed: they were reopened, or they crashed too often and were left closed. */
+  onNotice(cb: (kind: TvNotice) => void): () => void
 }
 
 export const IPC = {
@@ -71,5 +75,6 @@ export const IPC = {
   speak: 'voice:speak',
   getSystemInfo: 'system:info',
   getLiveTvs: 'tvs:live:get',
-  liveTvsChanged: 'tvs:live'
+  liveTvsChanged: 'tvs:live',
+  notice: 'panel:notice'
 } as const

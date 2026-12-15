@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { pauseTimer, startTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
@@ -121,4 +121,14 @@ test('with no championship the live screen invites to create one', async () => {
   installFakeApi(makeState())
   render(<PanelView />)
   expect(await screen.findByText('Nenhum campeonato rodando')).toBeInTheDocument()
+})
+
+test('a notice from the TVs shows as a message', async () => {
+  const { emitNotice } = installFakeApi(makeState())
+  render(<PanelView />)
+  await screen.findByRole('button', { name: 'PAUSAR TUDO' })
+  act(() => emitNotice('reopened'))
+  expect(screen.getByText('As TVs travaram e foram reabertas.')).toBeInTheDocument()
+  act(() => emitNotice('gave-up'))
+  expect(screen.getByText('As TVs travaram várias vezes. Feche e abra o programa de novo.')).toBeInTheDocument()
 })
