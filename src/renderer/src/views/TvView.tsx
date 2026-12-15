@@ -12,10 +12,11 @@ import { useSpeaker } from '../audio/Speaker'
 import { Crossfade } from '../components/Crossfade'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { Ticker } from '../components/Ticker'
-import { useAppState, useDeviceKey, useNow } from '../hooks'
+import { useAppState, useDeviceKey, useLiteClass, useNow } from '../hooks'
 import { brandLogo, brandName } from '../media'
 import '../styles/tv.css'
 import '../styles/tv-premium.css'
+import '../styles/lite.css'
 import { CalendarSlides, RestScreen } from './CalendarSlides'
 import { TvSlot } from './TvSlot'
 
@@ -139,6 +140,7 @@ export function TvView({ tvId }: { tvId: string }) {
   const state = useAppState()
   const now = useNow()
   const tv = state?.tvs.find((t) => t.id === tvId)
+  useLiteClass(state?.settings.liteMode ?? false)
   const deviceKey = useDeviceKey()
   // Only the alarms no other output already plays (the panel, or an earlier TV on this output).
   const audible = state && tv ? tvAlarmIds(state, tv.id, deviceKey) : null

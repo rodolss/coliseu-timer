@@ -4,9 +4,10 @@ import type { Championship } from '@shared/model'
 import { remainingAt } from '@shared/timer'
 import { WIDGET_MAX_ROWS, widgetChampionships } from '@shared/widget'
 import { api } from '../api'
-import { useAppState, useNow } from '../hooks'
+import { useAppState, useLiteClass, useNow } from '../hooks'
 import { imageSrc } from '../media'
 import '../styles/widget.css'
+import '../styles/lite.css'
 
 /** How far (in pixels) the mouse may move while pressed and still count as a click. */
 const CLICK_SLOP = 4
@@ -19,6 +20,7 @@ const CLICK_SLOP = 4
 export function WidgetView() {
   const state = useAppState()
   const now = useNow()
+  useLiteClass(state?.settings.liteMode ?? false)
   // The window is transparent: nothing of the page's own backdrop may show behind the cards.
   useEffect(() => {
     document.documentElement.classList.add('widget-root')

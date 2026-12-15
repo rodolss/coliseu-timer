@@ -1,0 +1,46 @@
+/*
+ * Modo leve: the TVs and the widget drop their decorative, never-ending animations (each one keeps
+ * a layer being redrawn on the graphics card, every frame, on every TV). What players must see
+ * stays: the end-of-time flashing, overtime glow, the scrolling message, the board scrolling, the
+ * check-in blink, the burn-in orbit and the short entrance/cross-fade animations.
+ * Every rule starts with html.lite, so it wins over tv.css and tv-premium.css.
+ */
+
+/* Rest screen and calendar: the huge slow glows and the drifting logo. */
+html.lite .tv--idle::before,
+html.lite .tv--idle::after,
+html.lite .tv-idle__drift,
+html.lite .tv-idle__drift-y {
+  animation: none;
+}
+
+/* Holofote (featured tournament): sparks, light beams, spinning star, floating logo, gold sweep. */
+html.lite .fs-sparks {
+  display: none;
+}
+
+html.lite .fs__beams span,
+html.lite .fs__kicker span {
+  animation: none;
+}
+
+html.lite .fs__logo {
+  animation-name: hero-pop, none;
+}
+
+html.lite .fs__title {
+  animation-name: title-in, none;
+}
+
+html.lite .fs__open {
+  animation-name: kicker-in, none;
+}
+
+/* Board: the featured row's glow/halo and the running dot. */
+html.lite .board__row--featured {
+  animation-name: board-flip, none;
+}
+
+html.lite .board__row[data-status='running'] .board__status::before {
+  animation: none;
+}

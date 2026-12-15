@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { pauseTimer, startTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
@@ -105,4 +105,14 @@ test('paused during the extra time it still says paused', async () => {
   installFakeApi(makeState({ championships: [pausedInExtra] }))
   render(<WidgetView />)
   expect(await screen.findByTestId('widget-paused')).toHaveTextContent('Pausado · extra')
+})
+
+test('Modo leve marks the widget page too, and leaves it when turned off', async () => {
+  const base = makeState()
+  const lite = { ...base, settings: { ...base.settings, liteMode: true } }
+  const { emit } = installFakeApi(lite)
+  render(<WidgetView />)
+  await waitFor(() => expect(document.documentElement).toHaveClass('lite'))
+  act(() => emit({ ...lite, settings: { ...lite.settings, liteMode: false } }))
+  await waitFor(() => expect(document.documentElement).not.toHaveClass('lite'))
 })

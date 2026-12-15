@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { formatTime } from '@shared/format'
 import { startTimer, tickTimer } from '@shared/timer'
@@ -644,4 +644,15 @@ describe('featured tournament screen', () => {
     render(<TvScreen tv={onlyFeatured} championships={[]} now={at} state={{ ...s0, schedule: [{ ...featured, featured: false }] }} />)
     expect(screen.queryByTestId('tv-featured')).not.toBeInTheDocument()
   })
+})
+
+test('Modo leve marks the page, and leaves it when turned off', async () => {
+  const tv = makeTv()
+  const base = makeState({ tvs: [tv] })
+  const lite = { ...base, settings: { ...base.settings, liteMode: true } }
+  const { emit } = installFakeApi(lite)
+  render(<TvView tvId={tv.id} />)
+  await waitFor(() => expect(document.documentElement).toHaveClass('lite'))
+  act(() => emit({ ...lite, settings: { ...lite.settings, liteMode: false } }))
+  await waitFor(() => expect(document.documentElement).not.toHaveClass('lite'))
 })

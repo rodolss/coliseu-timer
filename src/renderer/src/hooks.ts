@@ -23,6 +23,16 @@ export function useAppState(): AppState | null {
   return state
 }
 
+/** Modo leve: marks the page (html.lite) while it is on, for styles/lite.css. */
+export function useLiteClass(enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) return
+    const root = document.documentElement
+    root.classList.add('lite')
+    return () => root.classList.remove('lite')
+  }, [enabled])
+}
+
 export function useNow(intervalMs = 250): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
