@@ -51,6 +51,25 @@ export function visualState(t: TimerState, now: number): VisualState {
   return t.status
 }
 
+/** From this much time left a timer turns yellow (the last minutes of the round). */
+export const WARN_MS = 5 * 60_000
+
+/** The colour a timer shows: not started, green, yellow (last 5 minutes), red (from zero on). */
+export type TimerPhase = 'idle' | 'ok' | 'warn' | 'over'
+
+/**
+ * Every timer of the program (TV, panel, widget) is painted by this: green while there is time,
+ * yellow in the last 5 minutes, red once time is up (extra time, waiting for results, finished).
+ * A paused timer keeps the colour of the time it has left.
+ */
+export function timerPhase(t: TimerState, now: number): TimerPhase {
+  if (t.status === 'ready') return 'idle'
+  if (t.status === 'finished') return 'over'
+  const left = remainingAt(t, now)
+  if (left < 0) return 'over'
+  return left <= WARN_MS ? 'warn' : 'ok'
+}
+
 /** The banner a TV slot shows: the game message once time is up, "Reportem os resultados" after overtime. */
 export function slotMessage(c: { timer: TimerState; endMessage: string; finalMessage: string; ended?: boolean }, now: number): string | null {
   if (c.ended) return null
