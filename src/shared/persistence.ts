@@ -34,7 +34,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 2
 
-export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY }
+export const DEFAULT_SETTINGS: Settings = { openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, liteMode: false }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -97,8 +97,8 @@ export function timingFromRule(rule: FormatRule): Pick<Preset, 'durationMs' | 'o
   }
 }
 
-export function defaultState(newId: NewId): AppState {
-  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS }, customFormats: {}, formatRules: {}, history: [], schedule: [], scheduleLinks: {} }
+export function defaultState(newId: NewId, lowMemory = false): AppState {
+  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS, liteMode: lowMemory }, customFormats: {}, formatRules: {}, history: [], schedule: [], scheduleLinks: {} }
 }
 
 export function parseSound(raw: unknown): SoundRef {
@@ -257,8 +257,8 @@ function parseFormatRules(raw: unknown): Record<string, Record<string, FormatRul
   return out
 }
 
-function parseSettings(raw: unknown): Settings {
-  if (!isObj(raw)) return { ...DEFAULT_SETTINGS }
+function parseSettings(raw: unknown, lowMemory: boolean): Settings {
+  if (!isObj(raw)) return { ...DEFAULT_SETTINGS, liteMode: lowMemory }
   return {
     openAtLogin: boolOr(raw.openAtLogin, DEFAULT_SETTINGS.openAtLogin),
     panelAudioDeviceId: strOr(raw.panelAudioDeviceId, ''),
@@ -277,7 +277,9 @@ function parseSettings(raw: unknown): Settings {
     showWidget: boolOr(raw.showWidget, true),
     widgetPlace: parseWidgetPlace(raw.widgetPlace),
     lastSeenVersion: strOr(raw.lastSeenVersion, ''),
-    storeCapacity: validCapacity(raw.storeCapacity) ?? DEFAULT_CAPACITY
+    storeCapacity: validCapacity(raw.storeCapacity) ?? DEFAULT_CAPACITY,
+    // Missing until the user (or this computer's memory, the first time) decides it.
+    liteMode: boolOr(raw.liteMode, lowMemory)
   }
 }
 
@@ -303,13 +305,15 @@ function parseList<T>(raw: unknown, parse: (item: unknown) => T | null): T[] {
   return out
 }
 
-export function parseState(raw: unknown, now: number, newId: NewId): AppState {
-  if (!isObj(raw) || raw.version !== 1) return defaultState(newId)
+/** `env.lowMemory`: this computer has little memory (Modo leve starts on when the data does not say). */
+export function parseState(raw: unknown, now: number, newId: NewId, env: { lowMemory?: boolean } = {}): AppState {
+  const lowMemory = env.lowMemory ?? false
+  if (!isObj(raw) || raw.version !== 1) return defaultState(newId, lowMemory)
   const presets = Array.isArray(raw.presets) ? parseList(raw.presets, parsePreset) : defaultPresets(newId)
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  const state: AppState = fixFormatNames({ version: 1, presets, championships, tvs, settings: parseSettings(raw.settings), customFormats: parseCustomFormats(raw.customFormats), formatRules: parseFormatRules(raw.formatRules), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) })
+  const state: AppState = fixFormatNames({ version: 1, presets, championships, tvs, settings: parseSettings(raw.settings, lowMemory), customFormats: parseCustomFormats(raw.customFormats), formatRules: parseFormatRules(raw.formatRules), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) })
   const withLogos = state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
   // Version 1: the shipped presets take the official times once. Later versions only correct what
   // changed, and only where the store kept the old official value (its own choices stay).

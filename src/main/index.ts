@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto'
+import { totalmem } from 'node:os'
 import { join } from 'node:path'
 import { app, desktopCapturer, Menu, powerSaveBlocker, screen, session } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { IPC } from '@shared/api'
 import { tvsToAdd } from '@shared/displays'
 import type { AppState } from '@shared/model'
+import { isLowMemory } from '@shared/lite'
 import { parseState } from '@shared/persistence'
 import { registerIpc } from './ipc'
 import { handleMediaProtocol, registerMediaScheme } from './media'
@@ -45,7 +47,7 @@ function start(): void {
   let previous: AppState | null = null
 
   const store = createStore({
-    initial: parseState(loaded.raw, Date.now(), randomUUID),
+    initial: parseState(loaded.raw, Date.now(), randomUUID, { lowMemory: isLowMemory(totalmem()) }),
     now: Date.now,
     newId: randomUUID,
     save: (state) => {

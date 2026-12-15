@@ -75,7 +75,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108 })
+    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108, liteMode: false })
     expect(s.version).toBe(1)
   })
 })
@@ -346,4 +346,35 @@ test('models and championships saved before prizes existed get their game prize 
   expect(parsed.championships[0]!.prize.entry).toBe(20) // the sample championship is a MAGIC one
   s.presets[0].prize = { unit: 'boosters', entry: 0.5, passOn: 0, storePercent: 0, fixedPot: null }
   expect(parseState(s, NOW, idGen()).presets[0]!.prize).toMatchObject({ unit: 'boosters', entry: 0.5 })
+})
+
+describe('Modo leve (liteMode)', () => {
+  const saved = (settings: Record<string, unknown> | undefined) => {
+    const s = JSON.parse(JSON.stringify(sampleState())) as Record<string, unknown>
+    if (settings === undefined) delete s.settings
+    else {
+      const current = { ...(s.settings as Record<string, unknown>), ...settings }
+      delete current.liteMode
+      s.settings = 'liteMode' in settings ? { ...current, liteMode: settings.liteMode } : current
+    }
+    return s
+  }
+
+  test('liteMode follows the computer when the saved data has none', () => {
+    expect(parseState(saved({}), NOW, idGen(), { lowMemory: true }).settings.liteMode).toBe(true)
+    expect(parseState(saved({}), NOW, idGen()).settings.liteMode).toBe(false)
+  })
+
+  test('a saved liteMode wins over the computer', () => {
+    expect(parseState(saved({ liteMode: false }), NOW, idGen(), { lowMemory: true }).settings.liteMode).toBe(false)
+    expect(parseState(saved({ liteMode: true }), NOW, idGen()).settings.liteMode).toBe(true)
+  })
+
+  test('a state with no settings at all also follows the computer', () => {
+    expect(parseState(saved(undefined), NOW, idGen(), { lowMemory: true }).settings.liteMode).toBe(true)
+  })
+
+  test('a brand new install follows the computer too', () => {
+    expect(parseState(null, NOW, idGen(), { lowMemory: true }).settings.liteMode).toBe(true)
+  })
 })

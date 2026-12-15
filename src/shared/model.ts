@@ -179,6 +179,8 @@ export interface Settings {
   lastSeenVersion: string
   /** How many players the store seats at once (two to a table): no tournament's tables go past it. */
   storeCapacity: number
+  /** Modo leve: the TVs and the widget drop their decorative animations, to use far less memory. */
+  liteMode: boolean
 }
 
 export interface AppState {
