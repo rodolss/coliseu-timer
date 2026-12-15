@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { DisplayInfo } from '@shared/displays'
-import { formatTime, roundLabel, visualState } from '@shared/format'
+import { formatTime, roundLabel, timerPhase, visualState } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
 import { remainingAt } from '@shared/timer'
@@ -173,7 +173,7 @@ export function TvCard({
             <span className="tv-chip tv-chip--rest">Tela de descanso</span>
           ) : (
             shown.map(({ championship: c }) => (
-              <span key={c.id} className="tv-chip" data-state={c.ended ? 'ended' : visualState(c.timer, now)} style={{ '--c': c.color } as CSSProperties}>
+              <span key={c.id} className="tv-chip" data-state={c.ended ? 'ended' : visualState(c.timer, now)} data-phase={c.ended ? undefined : timerPhase(c.timer, now)} style={{ '--c': c.color } as CSSProperties}>
                 <span className="color-dot" />
                 <span className="tv-chip__name">{c.name}</span>
                 <time className="tv-chip__time">{c.ended ? 'Fim' : formatTime(remainingAt(c.timer, now))}</time>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
-import { formatTime, visualState } from '@shared/format'
+import { formatTime, timerPhase, visualState } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { remainingAt } from '@shared/timer'
 import { WIDGET_MAX_ROWS, widgetChampionships } from '@shared/widget'
@@ -102,7 +102,7 @@ function Row({ championship: c, now }: { championship: Championship; now: number
   const paused = c.timer.status === 'paused'
   const ready = c.startedAt === null && c.timer.status === 'ready'
   return (
-    <span className="widget__row" data-state={state} data-paused={paused || undefined} style={{ '--c': c.color } as CSSProperties}>
+    <span className="widget__row" data-state={state} data-phase={timerPhase(c.timer, now)} data-paused={paused || undefined} style={{ '--c': c.color } as CSSProperties}>
       <span className="widget__logo">{c.image ? <img src={imageSrc(c.image)} alt="" /> : <span className="color-dot" />}</span>
       <span className="widget__text">
         <span className="widget__name">{c.name}</span>

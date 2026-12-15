@@ -58,7 +58,7 @@
 }
 
 .tv-slot[data-state='overtime'] {
-  border-color: var(--ot);
+  border-color: var(--red);
 }
 
 .tv-slot--alert {
@@ -238,15 +238,25 @@
   border-radius: 0.3em;
   background: color-mix(in srgb, var(--c, var(--red)) 30%, #000);
   color: #fff;
+  transition: color 1s ease, background-color 1s ease;
   font-family: var(--font-num);
   font-size: 1.15em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.tv-slot[data-state='overtime'] .tv-slot__strip-time {
-  background: var(--ot);
-  color: #1a1000;
+/* The compact strip's time, in the colour of every timer: green, yellow (last 5 minutes), red (from zero on). */
+.tv-slot[data-phase='ok'] .tv-slot__strip-time {
+  color: var(--phase-ok-soft);
+}
+
+.tv-slot[data-phase='warn'] .tv-slot__strip-time {
+  color: var(--phase-warn-soft);
+}
+
+.tv-slot[data-phase='over'] .tv-slot__strip-time {
+  background: var(--red);
+  color: #fff;
 }
 
 .tv-slot[data-state='finished'] .tv-slot__strip-time {

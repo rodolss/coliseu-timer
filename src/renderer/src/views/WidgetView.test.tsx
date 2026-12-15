@@ -116,3 +116,12 @@ test('Modo leve marks the widget page too, and leaves it when turned off', async
   act(() => emit({ ...lite, settings: { ...lite.settings, liteMode: false } }))
   await waitFor(() => expect(document.documentElement).not.toHaveClass('lite'))
 })
+
+test('each widget row carries its timer phase', async () => {
+  const base = makeChampionship({ name: 'Commander', durationMs: 50 * 60_000 })
+  const late = { ...base, startedAt: Date.now(), timer: startTimer(base.timer, Date.now() - 47 * 60_000) }
+  installFakeApi(makeState({ championships: [late] }))
+  render(<WidgetView />)
+  const row = (await screen.findByText('Commander')).closest('.widget__row')!
+  expect(row).toHaveAttribute('data-phase', 'warn')
+})

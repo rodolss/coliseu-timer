@@ -70,3 +70,18 @@ test('no logo layer without an image', () => {
   render(<TimerFace championship={championship()} now={0} size="tv" />)
   expect(screen.queryByTestId('timer-face-logo')).not.toBeInTheDocument()
 })
+
+test('the face says its phase: green, yellow, red', () => {
+  const ten = createTimer(600_000, { overtimeEnabled: true, overtimeDurationMs: 300000 })
+  const started = startTimer(ten, 0)
+  const phase = (timer: Championship['timer'], now: number) => {
+    const { unmount } = render(<TimerFace championship={championship(timer)} now={now} size="tv" />)
+    const value = screen.getByTestId('timer-face').getAttribute('data-phase')
+    unmount()
+    return value
+  }
+  expect(phase(ten, 0)).toBe('idle')
+  expect(phase(started, 240_000)).toBe('ok') // 6 min left
+  expect(phase(started, 360_000)).toBe('warn') // 4 min left
+  expect(phase(started, 660_000)).toBe('over') // extra time
+})

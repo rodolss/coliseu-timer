@@ -67,6 +67,7 @@ html.widget-root #root {
 }
 
 .widget__time {
+  transition: color 1s ease;
   font-family: var(--font-num);
   font-size: 24px;
   font-weight: 700;
@@ -74,16 +75,21 @@ html.widget-root #root {
   letter-spacing: -0.02em;
 }
 
-.widget__row[data-state='paused'] .widget__time {
-  color: #fbbf24;
+/* The time in the colour of every timer: green, yellow (last 5 minutes), red (from zero on). */
+.widget__row[data-phase='ok'] .widget__time {
+  color: var(--phase-ok-soft);
+}
+
+.widget__row[data-phase='warn'] .widget__time {
+  color: var(--phase-warn-soft);
+}
+
+.widget__row[data-phase='over'] .widget__time {
+  color: #ff6b74;
 }
 
 .widget__row[data-state='overtime'] {
-  border-color: rgba(251, 146, 60, 0.7);
-}
-
-.widget__row[data-state='overtime'] .widget__time {
-  color: #fb923c;
+  border-color: rgba(225, 6, 19, 0.6);
 }
 
 .widget__row[data-state='finished'] {
@@ -131,7 +137,7 @@ html.widget-root #root {
   border-color: rgba(251, 191, 36, 0.45);
 }
 
-/* Paused in extra time: the time keeps the extra-time colour, a little dimmed. */
+/* Paused, in any phase: the time keeps its colour (green, yellow or red), a little dimmed. */
 .widget__row[data-paused] .widget__time {
   opacity: 0.75;
 }

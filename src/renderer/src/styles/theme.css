@@ -11,6 +11,13 @@
   --steel: #9c9c9c;
   --ot: #ff9800;
   --ot-soft: #ffb74d;
+  /* The colour of every timer: green while there is time, yellow in the last 5 minutes, red from zero on. */
+  --phase-ok: #22c55e;
+  --phase-ok-soft: #4ade80;
+  --phase-warn: #facc15;
+  --phase-warn-soft: #fde047;
+  --phase-over: var(--red);
+  --phase-over-soft: var(--red-soft);
   /* Design tokens: one scale for radius, depth and motion, so every control moves and looks the same. */
   --radius-sm: 0.5rem;
   --radius-md: 0.7rem;
@@ -256,6 +263,13 @@ button {
 
 /* ---------- Timer face (ring + digits), scales with its box ---------- */
 
+/* Registered, so the ring's colour glides from one phase to the next instead of jumping. */
+@property --ring-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a1a1aa;
+}
+
 .timer-face {
   container-type: size;
   display: grid;
@@ -264,6 +278,7 @@ button {
   height: 100%;
   min-height: 0;
   --ring-color: var(--c, var(--red));
+  transition: --ring-color 1s ease;
 }
 
 .timer-face--card {
@@ -294,6 +309,7 @@ button {
 }
 
 .timer-face__time {
+  transition: color 1s ease;
   font-family: var(--font-num);
   font-size: calc(var(--d) * 0.25);
   font-variant-numeric: tabular-nums;
@@ -326,16 +342,38 @@ button {
   opacity: 0.72;
 }
 
-.timer-face[data-state='overtime'] {
-  --ring-color: var(--ot);
+/* The ring and the digits say how much is left: green, yellow (last 5 minutes), red (from zero on).
+   Not started yet: neutral. */
+.timer-face[data-phase='idle'] {
+  --ring-color: #a1a1aa;
 }
 
-.timer-face[data-state='overtime'] .timer-face__time {
-  color: var(--ot-soft);
+.timer-face[data-phase='ok'] {
+  --ring-color: var(--phase-ok);
+}
+
+.timer-face[data-phase='ok'] .timer-face__time {
+  color: var(--phase-ok-soft);
+}
+
+.timer-face[data-phase='warn'] {
+  --ring-color: var(--phase-warn);
+}
+
+.timer-face[data-phase='warn'] .timer-face__time {
+  color: var(--phase-warn-soft);
+}
+
+.timer-face[data-phase='over'] {
+  --ring-color: var(--phase-over);
+}
+
+.timer-face[data-phase='over'] .timer-face__time {
+  color: var(--phase-over-soft);
 }
 
 .timer-face[data-state='overtime'] .timer-face__status {
-  color: var(--ot);
+  color: var(--phase-over-soft);
   animation: overtime-glow 1.2s ease-in-out infinite alternate;
 }
 

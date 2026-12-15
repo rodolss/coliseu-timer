@@ -541,7 +541,7 @@
 }
 
 .champ[data-state='overtime'] {
-  border-color: rgba(251, 146, 60, 0.55);
+  border-color: rgba(225, 6, 19, 0.5);
 }
 
 .champ[data-state='finished'] {
@@ -2306,18 +2306,25 @@ button.chip-btn:hover {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
   color: #fff;
+  transition: color 1s ease;
 }
 
-.tv-chip[data-state='running'] .tv-chip__time {
-  color: #4ade80;
+/* Each chip's time in the colour of every timer: green, yellow (last 5 minutes), red (from zero on). */
+.tv-chip[data-phase='ok'] .tv-chip__time {
+  color: var(--phase-ok-soft);
 }
 
+.tv-chip[data-phase='warn'] .tv-chip__time {
+  color: var(--phase-warn-soft);
+}
+
+.tv-chip[data-phase='over'] .tv-chip__time {
+  color: #ff8a92;
+}
+
+/* Paused: the colour of where it stopped, dimmed. */
 .tv-chip[data-state='paused'] .tv-chip__time {
-  color: #fbbf24;
-}
-
-.tv-chip[data-state='overtime'] .tv-chip__time {
-  color: #fb923c;
+  opacity: 0.72;
 }
 
 .tv-chip[data-state='finished'] {

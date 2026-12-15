@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { shouldAlarm } from '@shared/alarms'
-import { formatClock, formatTime, playersLabel, roundLabel, slotMessage, visualState } from '@shared/format'
+import { formatClock, formatTime, playersLabel, roundLabel, slotMessage, timerPhase, visualState } from '@shared/format'
 import { formatDuration } from '@shared/history'
 import { tablesOnTv } from '@shared/tables'
 import { remainingAt } from '@shared/timer'
@@ -43,6 +43,7 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
     <section
       className={`tv-slot${alert ? ' tv-slot--alert' : ''}`}
       data-state={state}
+      data-phase={championship.ended ? undefined : timerPhase(championship.timer, now)}
       data-testid="tv-slot"
       style={{ '--c': championship.color } as CSSProperties}
     >

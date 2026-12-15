@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { Championship, Tv } from '@shared/model'
+import { startTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState, makeTv } from '../test-utils'
 import { DRAG_TYPE, TvCard } from './TvCard'
 
@@ -216,4 +217,14 @@ describe('TV messages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tirar a mensagem da TV Fundo' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: tv.id, patch: { message: '' } })
   })
+})
+
+test('the TV chips carry the timer phase; an ended tournament has none', () => {
+  const base = makeChampionship({ name: 'MAGIC', durationMs: 50 * 60_000 })
+  const late = { ...base, timer: startTimer(base.timer, NOW - 47 * 60_000) }
+  const done = { ...makeChampionship({ name: 'POKEMON' }), ended: true }
+  const tv = makeTv({ layout: 2, slots: [late.id, done.id] })
+  const { container } = render(<TvCard tv={tv} championships={[late, done]} now={NOW} display={samsung} collapsible open={false} />)
+  const chips = [...container.querySelectorAll('.tv-chip')]
+  expect(chips.map((c) => c.getAttribute('data-phase'))).toEqual(['warn', null])
 })

@@ -656,3 +656,10 @@ test('Modo leve marks the page, and leaves it when turned off', async () => {
   act(() => emit({ ...lite, settings: { ...lite.settings, liteMode: false } }))
   await waitFor(() => expect(document.documentElement).not.toHaveClass('lite'))
 })
+
+test('a TV slot carries its timer phase (its compact strip is painted by it too)', () => {
+  const base = makeChampionship({ name: 'MAGIC', durationMs: 50 * 60_000 })
+  const c = { ...base, timer: startTimer(base.timer, NOW - 46 * 60_000) }
+  render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+  expect(screen.getByTestId('tv-slot')).toHaveAttribute('data-phase', 'warn')
+})
