@@ -8,8 +8,11 @@ export interface NavigableContents {
  * The app only ever shows its own pages. Dropping a file (a logo, a pairings PDF) onto a window
  * or clicking a link would otherwise replace the panel or a TV with that file.
  */
-export function lockNavigation(contents: NavigableContents): void {
-  contents.on('will-navigate', (event) => event.preventDefault())
+export function lockNavigation(contents: NavigableContents, ownPage?: string): void {
+  // A window the host page opened starts empty and then loads its own page: that one load is allowed.
+  contents.on('will-navigate', (event, url) => {
+    if (ownPage === undefined || url !== ownPage) event.preventDefault()
+  })
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
 }
 

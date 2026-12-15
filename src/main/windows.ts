@@ -1,7 +1,9 @@
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, Menu, nativeImage, screen, Tray } from 'electron'
 import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
 import { widgetBounds, widgetChampionships, widgetSize } from '@shared/widget'
+import { createOpenQueue } from './open-queue'
 import type { PeekGuard } from './peek-guard'
 import type { Store } from './store'
 import { placeFullscreen } from './tv-placement'
@@ -73,11 +75,55 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
     }
   })
 
-  /** Every window goes through here once: lock it to the app's own pages, then load its view. */
+  /** The address of one of the app's views (the same page, told which view by its query). */
+  function pageUrl(query: Record<string, string>): string {
+    const search = new URLSearchParams(query).toString()
+    const page = devUrl ?? pathToFileURL(join(__dirname, '../renderer/index.html')).href
+    return new URL(`${page}?${search}`).href
+  }
+
+  /** Every window the main process makes goes through here once: lock it to the app's own pages, then load its view. */
   function load(win: BrowserWindow, query: Record<string, string>): void {
     lockNavigation(win.webContents)
-    if (devUrl) void win.loadURL(`${devUrl}?${new URLSearchParams(query).toString()}`)
-    else void win.loadFile(join(__dirname, '../renderer/index.html'), { query })
+    void win.loadURL(pageUrl(query))
+  }
+
+  /*
+   * The TVs and the widget are opened by a hidden "host" page with window.open, so they all live in
+   * the host's one process instead of one process each (each process costs its own memory, and its
+   * own drawing and image caches). The panel keeps its own process: what the organizer does there
+   * never slows the TVs down.
+   */
+  const queue = createOpenQueue<BrowserWindow>()
+  let host: BrowserWindow | null = null
+  const opening = new Set<string>()
+  let widgetOpening = false
+
+  function ensureHost(): void {
+    if (host && !host.isDestroyed()) return
+    const win = new BrowserWindow({ show: false, skipTaskbar: true, title: 'ColiseuTCG Timer — TVs', backgroundColor: BACKGROUND, webPreferences })
+    host = win
+    const contents = win.webContents
+    contents.on('will-navigate', (event) => event.preventDefault())
+    // Only the windows the main process asked for, with the options it chose.
+    contents.setWindowOpenHandler((details) => queue.handleOpen(details))
+    contents.on('did-create-window', (child, details) => queue.created(child, { url: details.url, frameName: details.frameName }))
+    contents.once('did-finish-load', () =>
+      queue.ready((url, name) => void contents.executeJavaScript(`window.open(${JSON.stringify(url)}, ${JSON.stringify(name)}); 0`, true))
+    )
+    win.on('closed', () => {
+      if (host === win) host = null
+    })
+    void win.loadURL(pageUrl({ view: 'host' }))
+  }
+
+  /** With no TV window and no widget, the host (and its process) goes too. */
+  function dropHostIfIdle(): void {
+    if (tvWindows.size || opening.size || widget || widgetOpening || !host) return
+    const idle = host
+    host = null
+    queue.reset()
+    if (!idle.isDestroyed()) idle.destroy()
   }
 
   function listDisplays(): DisplayInfo[] {
@@ -140,13 +186,18 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
     if (action === 'none') return
     if (action === 'close') {
       // Nothing to show: the window goes (an invisible one would only use memory).
-      widget!.destroy()
+      const gone = widget!
       widget = null
+      gone.destroy()
+      dropHostIfIdle()
       return
     }
     const bounds = widgetBounds(state.settings.widgetPlace, widgetSize(Math.max(1, rows)), screen.getPrimaryDisplay().workArea)
     if (action === 'open') {
-      widget = new BrowserWindow({
+      if (widgetOpening) return
+      widgetOpening = true
+      ensureHost()
+      const options = {
         ...bounds,
         show: false,
         frame: false,
@@ -158,15 +209,24 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
         hasShadow: false,
         title: 'ColiseuTCG Timer — widget',
         webPreferences
-      })
-      widget.setAlwaysOnTop(true, 'screen-saver')
-      load(widget, { view: 'widget' })
-      widget.once('ready-to-show', () => {
-        widget?.showInactive()
+      }
+      const url = pageUrl({ view: 'widget' })
+      void queue.request('widget', url, options).then((win) => {
+        widgetOpening = false
+        widget = win
+        lockNavigation(win.webContents, url)
+        win.setAlwaysOnTop(true, 'screen-saver')
+        win.once('ready-to-show', () => {
+          if (!win.isDestroyed()) win.showInactive()
+          updateWidget()
+        })
+        // (Its page loading also counts: a window opened by a page may not say ready-to-show.)
+        win.webContents.once('did-finish-load', () => updateWidget())
+        win.on('closed', () => {
+          if (widget === win) widget = null
+          dropHostIfIdle()
+        })
         updateWidget()
-      })
-      widget.on('closed', () => {
-        widget = null
       })
       return
     }
@@ -219,8 +279,11 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
     panel.setAlwaysOnTop(false)
   }
 
-  function createTvWindow(tvId: string, framed: boolean): TvWindow {
-    const win = new BrowserWindow({
+  /** Asks the host for a TV's window; once it exists, the current plan is applied to it. */
+  function openTv(tvId: string, framed: boolean): void {
+    opening.add(tvId)
+    ensureHost()
+    const options = {
       width: 1280,
       height: 720,
       show: false,
@@ -231,7 +294,18 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
       backgroundColor: BACKGROUND,
       title: 'ColiseuTCG Timer — TV',
       webPreferences
+    }
+    const url = pageUrl({ view: 'tv', id: tvId })
+    void queue.request(`tv:${tvId}`, url, options).then((win) => {
+      opening.delete(tvId)
+      lockNavigation(win.webContents, url)
+      tvWindows.set(tvId, setupTvWindow(win, tvId, framed))
+      // The plan may have changed while it opened: apply the current one (or close it).
+      syncTvWindows()
     })
+  }
+
+  function setupTvWindow(win: BrowserWindow, tvId: string, framed: boolean): TvWindow {
     // The timers stay on the TVs while the organizer hovers the taskbar's thumbnails.
     peek?.exclude(win.getNativeWindowHandle())
     win.on('close', (event) => {
@@ -250,7 +324,6 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
     win.on('closed', () => {
       if (current() || !tvWindows.has(tvId)) setLive(tvId, false)
     })
-    load(win, { view: 'tv', id: tvId })
     return { win, framed, applied: '' }
   }
 
@@ -298,9 +371,9 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
   function syncTvWindows(): void {
     const state = store.getState()
     const plans = planTvWindows(state.tvs, listDisplays(), state.settings.testMode)
-    const changes = planWindowChanges(plans, tvWindows, new Set())
+    const changes = planWindowChanges(plans, tvWindows, opening)
     for (const tvId of changes.close) closeTv(tvId)
-    for (const { tvId, framed } of changes.open) tvWindows.set(tvId, createTvWindow(tvId, framed))
+    for (const { tvId, framed } of changes.open) openTv(tvId, framed)
     for (const plan of plans) {
       const entry = tvWindows.get(plan.tvId)
       if (!entry) continue
@@ -308,6 +381,7 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
       entry.win.setTitle(`ColiseuTCG Timer — ${tv?.name ?? 'TV'}`)
       apply(entry, plan)
     }
+    dropHostIfIdle()
   }
 
   function identify(): void {

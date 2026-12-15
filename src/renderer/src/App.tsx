@@ -9,6 +9,8 @@ export function App() {
   if (view === 'identify') {
     return <IdentifyView n={params.get('n') ?? '?'} label={params.get('label') ?? ''} primary={params.get('primary') === '1'} />
   }
+  // The hidden page that opens the TV windows (they then share its one process): nothing to show.
+  if (view === 'host') return null
   if (view === 'widget') return <WidgetView />
   if (view === 'tv') return <TvView tvId={params.get('id') ?? ''} />
   return <PanelView />

@@ -27,6 +27,15 @@ test('dropping a file or following a link never navigates a window away', () => 
   expect(wc.fire('will-navigate', 'https://example.com')).toHaveBeenCalled()
 })
 
+test('a window opened by the host still loads its own page, and nothing else', () => {
+  const page = 'file:///C:/app/out/renderer/index.html?view=tv&id=t1'
+  const wc = fakeContents()
+  lockNavigation(wc, page)
+  expect(wc.fire('will-navigate', page)).not.toHaveBeenCalled()
+  expect(wc.fire('will-navigate', 'file:///C:/app/out/renderer/index.html?view=panel')).toHaveBeenCalled()
+  expect(wc.fire('will-navigate', 'https://example.com')).toHaveBeenCalled()
+})
+
 test('pages can never open new windows', () => {
   const wc = fakeContents()
   lockNavigation(wc)
