@@ -15,6 +15,8 @@ export interface DisplayControls {
   identify(): void
   focusPanel(): void
   widgetDrag(phase: 'start' | 'end'): void
+  /** The TVs whose window is open and working. */
+  liveTvIds(): string[]
 }
 
 const MEDIA_FILTERS: Record<'image' | 'sound', FileFilter> = {
@@ -34,6 +36,7 @@ export function registerIpc(store: Store, displays: DisplayControls, mediaDir: s
     }
   })
   ipcMain.handle(IPC.listDisplays, () => displays.listDisplays())
+  ipcMain.handle(IPC.getLiveTvs, () => displays.liveTvIds())
   ipcMain.handle(IPC.listWindows, async (): Promise<WindowSource[]> => {
     const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 480, height: 300 }, fetchWindowIcons: true })
     return pickableWindows(

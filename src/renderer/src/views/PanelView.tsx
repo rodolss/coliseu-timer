@@ -6,6 +6,7 @@ import type { AppState, Championship } from '@shared/model'
 import { assignDisplays } from '@shared/displays'
 import { boardEntries, localDate } from '@shared/schedule'
 import { api, dispatch } from '../api'
+import { TvAudio } from '../audio/TvAudio'
 import { useAlarms } from '../audio/useAlarms'
 import { useAnnouncements } from '../audio/useAnnouncements'
 import { useSpeaker } from '../audio/Speaker'
@@ -13,7 +14,7 @@ import { useSpeechesAhead } from '../audio/useSpeechesAhead'
 import { CalendarIcon, ChartIcon, GearIcon, LiveIcon, MonitorIcon, PauseIcon, PlayIcon, PlusIcon, StackIcon } from '../components/icons'
 import { Page } from '../components/Page'
 import { Toaster } from '../components/toast'
-import { useAppState, useDisplays, useNow, useUpdate } from '../hooks'
+import { useAppState, useDisplays, useLiveTvs, useNow, useUpdate } from '../hooks'
 import { brandLogo, brandName } from '../media'
 import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
@@ -85,6 +86,8 @@ export function PanelView() {
   })
   // The sentences are made ahead (rounds 1 to 10…), so each is said the moment it happens.
   useSpeechesAhead(state, state?.settings.voiceAnnouncements ?? false)
+  // A TV with no live window (no screen, opening, reopening after a crash) is sounded from here.
+  const liveTvs = useLiveTvs()
 
   // N: a new championship, from any page (never while typing, never over another window).
   useEffect(() => {
@@ -261,6 +264,7 @@ export function PanelView() {
         />
       )}
       <Toaster />
+      {liveTvs && state.tvs.filter((tv) => !liveTvs.has(tv.id)).map((tv) => <TvAudio key={tv.id} state={state} tv={tv} now={now} />)}
     </div>
   )
 }

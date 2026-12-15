@@ -1,18 +1,15 @@
 import { useState, type CSSProperties } from 'react'
 import { forecastEnd } from '@shared/history'
-import { tvAlarmIds } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { checkinLinkFor, localDate, localTime, priceLabel, todayBoard } from '@shared/schedule'
 import { remainingAt } from '@shared/timer'
 import { layoutGrid } from '@shared/layout'
 import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
-import { useAlarms } from '../audio/useAlarms'
-import { useAnnouncements } from '../audio/useAnnouncements'
-import { useSpeaker } from '../audio/Speaker'
+import { TvAudio } from '../audio/TvAudio'
 import { Crossfade } from '../components/Crossfade'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { Ticker } from '../components/Ticker'
-import { useAppState, useDeviceKey, useLiteClass, useNow } from '../hooks'
+import { useAppState, useLiteClass, useNow } from '../hooks'
 import { brandLogo, brandName } from '../media'
 import '../styles/tv.css'
 import '../styles/tv-premium.css'
@@ -130,8 +127,6 @@ function needsAttention(c: Championship, now: number): boolean {
   return remainingAt(c.timer, now) <= ATTENTION_MS
 }
 
-const NONE: Championship[] = []
-
 /** Periods of the whole-picture orbit (burn-in protection): unrelated, so the path rarely repeats. */
 const ORBIT_X_MS = 127_000
 const ORBIT_Y_MS = 89_000
@@ -141,19 +136,6 @@ export function TvView({ tvId }: { tvId: string }) {
   const now = useNow()
   const tv = state?.tvs.find((t) => t.id === tvId)
   useLiteClass(state?.settings.liteMode ?? false)
-  const deviceKey = useDeviceKey()
-  // Only the alarms no other output already plays (the panel, or an earlier TV on this output).
-  const audible = state && tv ? tvAlarmIds(state, tv.id, deviceKey) : null
-  const toSound = audible?.size ? state!.championships.filter((c) => audible.has(c.id)) : NONE
-  const { progress } = useAlarms(toSound, now, tv?.audioDeviceId ?? '', true, { ready: state !== null, seedFrom: state?.championships ?? NONE })
-  // A TV says the announcements of the championships whose alarm it sounds (never twice on one output).
-  const speaker = useSpeaker(tv?.audioDeviceId ?? '')
-  useAnnouncements(state, now, {
-    enabled: state?.settings.voiceAnnouncements ?? false,
-    audible: (fact) => fact.championshipId !== null && !!audible?.has(fact.championshipId),
-    progress,
-    say: (ssml, volume) => speaker.say(ssml, volume)
-  })
   const rotation = tv?.rotation ?? 0
   // Against burn-in on every screen this TV shows: the whole picture orbits a few pixels, slowly,
   // on two unrelated periods, timed from the wall clock (taken once when the window opens).
@@ -165,6 +147,7 @@ export function TvView({ tvId }: { tvId: string }) {
         data-testid="tv-orbit"
         style={{ '--orbit-x-delay': `-${orbit.x}ms`, '--orbit-y-delay': `-${orbit.y}ms` } as CSSProperties}
       >
+        {state && tv ? <TvAudio state={state} tv={tv} now={now} /> : null}
         {state && tv ? <TvScreen tv={tv} championships={state.championships} now={now} forecastAt={(c) => forecastEnd(c, state, now)?.at ?? null} state={state} /> : <main className="tv tv--blank" />}
       </div>
     </div>

@@ -22,6 +22,8 @@ export interface WindowManager {
   allWindows(): BrowserWindow[]
   /** The widget's page says the organizer started or stopped dragging it. */
   widgetDrag(phase: 'start' | 'end'): void
+  /** The TVs whose window is open and working. */
+  liveTvIds(): string[]
 }
 
 interface TvWindow {
@@ -327,6 +329,7 @@ export function createWindowManager(store: Store, peek?: PeekGuard): WindowManag
     identify,
     listDisplays,
     allWindows: () => BrowserWindow.getAllWindows(),
-    widgetDrag: (phase) => (phase === 'start' ? drag.start() : drag.end())
+    widgetDrag: (phase) => (phase === 'start' ? drag.start() : drag.end()),
+    liveTvIds: () => [...tvWindows.keys()]
   }
 }

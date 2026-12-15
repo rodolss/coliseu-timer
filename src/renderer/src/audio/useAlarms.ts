@@ -5,6 +5,12 @@ import { AlarmPlayer, type ActiveAlarm, type AlarmProgress } from './AlarmPlayer
 
 type PlayerLike = Pick<AlarmPlayer, 'sync' | 'setDevice' | 'retry' | 'dispose'>
 
+/** Makes the player that sounds the alarms (tests pass a fake one). */
+export type CreatePlayer = (
+  onBlocked: (blocked: boolean) => void,
+  onProgress: (key: string, progress: AlarmProgress | null) => void
+) => PlayerLike
+
 interface Options {
   /** The app state has loaded (until then nothing is known about what was already going on). */
   ready: boolean
@@ -14,10 +20,7 @@ interface Options {
    * starts sounding once its audio outputs are known are covered too.
    */
   seedFrom?: Championship[]
-  createPlayer?: (
-    onBlocked: (blocked: boolean) => void,
-    onProgress: (key: string, progress: AlarmProgress | null) => void
-  ) => PlayerLike
+  createPlayer?: CreatePlayer
 }
 
 /**

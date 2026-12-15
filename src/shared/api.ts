@@ -49,6 +49,9 @@ export interface ColiseuApi {
   speak(ssml: string): Promise<string | null>
   /** About this computer: how much memory it has (Modo leve is recommended up to 8 GB). */
   getSystemInfo(): Promise<SystemInfo>
+  /** The TVs whose window is open and working (the panel sounds the alarms of the others). */
+  getLiveTvs(): Promise<string[]>
+  onLiveTvs(cb: (tvIds: string[]) => void): () => void
 }
 
 export const IPC = {
@@ -66,5 +69,7 @@ export const IPC = {
   updateChanged: 'update:changed',
   installUpdate: 'update:install',
   speak: 'voice:speak',
-  getSystemInfo: 'system:info'
+  getSystemInfo: 'system:info',
+  getLiveTvs: 'tvs:live:get',
+  liveTvsChanged: 'tvs:live'
 } as const

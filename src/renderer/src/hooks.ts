@@ -23,6 +23,25 @@ export function useAppState(): AppState | null {
   return state
 }
 
+/** The TVs whose window is open and working, as the main process says (null until it does). */
+export function useLiveTvs(): ReadonlySet<string> | null {
+  const [live, setLive] = useState<ReadonlySet<string> | null>(null)
+  useEffect(() => {
+    let alive = true
+    const unsubscribe = api().onLiveTvs((ids) => setLive(new Set(ids)))
+    void api()
+      .getLiveTvs()
+      .then((ids) => {
+        if (alive) setLive((current) => current ?? new Set(ids))
+      })
+    return () => {
+      alive = false
+      unsubscribe()
+    }
+  }, [])
+  return live
+}
+
 /** Modo leve: marks the page (html.lite) while it is on, for styles/lite.css. */
 export function useLiteClass(enabled: boolean): void {
   useEffect(() => {

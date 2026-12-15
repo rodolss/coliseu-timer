@@ -36,7 +36,10 @@ export function installSceneApi(initial: AppState, version: string): SceneApi {
     installUpdate: () => undefined,
     speak: () => Promise.resolve(null),
     // The pictures show a store computer: 8 GB.
-    getSystemInfo: () => Promise.resolve({ totalMemoryGb: 8 })
+    getSystemInfo: () => Promise.resolve({ totalMemoryGb: 8 }),
+    // In the pictures every TV has its window: the panel sounds nothing for them.
+    getLiveTvs: () => Promise.resolve(state.tvs.map((tv) => tv.id)),
+    onLiveTvs: () => () => undefined
   }
   window.coliseu = api
   return { state: () => state, dispatch, set }

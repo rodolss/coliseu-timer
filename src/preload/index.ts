@@ -26,7 +26,13 @@ const api: ColiseuApi = {
   },
   installUpdate: () => ipcRenderer.send(IPC.installUpdate),
   speak: (ssml) => ipcRenderer.invoke(IPC.speak, ssml),
-  getSystemInfo: () => ipcRenderer.invoke(IPC.getSystemInfo)
+  getSystemInfo: () => ipcRenderer.invoke(IPC.getSystemInfo),
+  getLiveTvs: () => ipcRenderer.invoke(IPC.getLiveTvs),
+  onLiveTvs: (cb) => {
+    const listener = (_event: IpcRendererEvent, ids: string[]): void => cb(ids)
+    ipcRenderer.on(IPC.liveTvsChanged, listener)
+    return () => ipcRenderer.removeListener(IPC.liveTvsChanged, listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('coliseu', api)

@@ -8,6 +8,7 @@ export { makeChampionship, makeState, makeTv } from './fixtures'
 export function installFakeApi(state: AppState) {
   const dispatch = vi.fn<(cmd: Command) => void>()
   const listeners = new Set<(s: AppState) => void>()
+  const liveListeners = new Set<(ids: string[]) => void>()
   const api: ColiseuApi = {
     getState: () => Promise.resolve(state),
     onState: (cb) => {
@@ -26,8 +27,19 @@ export function installFakeApi(state: AppState) {
     onUpdate: vi.fn(() => () => undefined),
     installUpdate: vi.fn(),
     speak: vi.fn(() => Promise.resolve(null)),
-    getSystemInfo: vi.fn(() => Promise.resolve({ totalMemoryGb: 8 }))
+    getSystemInfo: vi.fn(() => Promise.resolve({ totalMemoryGb: 8 })),
+    // Like the running program: every TV has its window.
+    getLiveTvs: vi.fn(() => Promise.resolve(state.tvs.map((tv) => tv.id))),
+    onLiveTvs: (cb) => {
+      liveListeners.add(cb)
+      return () => liveListeners.delete(cb)
+    }
   }
   window.coliseu = api
-  return { api, dispatch, emit: (next: AppState) => listeners.forEach((cb) => cb(next)) }
+  return {
+    api,
+    dispatch,
+    emit: (next: AppState) => listeners.forEach((cb) => cb(next)),
+    emitLiveTvs: (ids: string[]) => liveListeners.forEach((cb) => cb(ids))
+  }
 }
