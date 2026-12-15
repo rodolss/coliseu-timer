@@ -33,6 +33,19 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
   const [message, setMessage] = useState('')
   const [showHistory, setShowHistory] = useState(false)
   const [tab, setTab] = useState<SettingsTab>('telas')
+  // This computer's memory, for the Modo leve hint (unknown until the main process answers).
+  const [memoryGb, setMemoryGb] = useState<number | null>(null)
+  useEffect(() => {
+    let alive = true
+    void api()
+      .getSystemInfo()
+      .then((info) => {
+        if (alive) setMemoryGb(info.totalMemoryGb)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
   const [storeName, setStoreName] = useState(state.settings.storeName)
   useEffect(() => setStoreName(state.settings.storeName), [state.settings.storeName])
   const saveStoreName = () => {
@@ -368,6 +381,12 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
             Voltar o widget para o canto
           </button>
         </div>
+        <Switch
+          label="Modo leve"
+          description={`Desliga as animações de enfeite das TVs (faíscas, luzes e brilhos) para gastar bem menos memória. Os avisos de fim de tempo continuam. Recomendado para computadores com 8 GB ou menos${memoryGb === null ? '.' : `; este tem ${memoryGb} GB.`}`}
+          checked={state.settings.liteMode}
+          onChange={(liteMode) => dispatch({ type: 'settings/update', patch: { liteMode } })}
+        />
         <Switch
           label="Avisos falados"
           description="Uma voz anuncia a rodada, o check-in e o fim do tempo, pela saída de som acima."

@@ -206,3 +206,13 @@ test('the desktop widget can go back to its corner once it was dragged away', ()
   rerender(<SettingsDialog state={state} onClose={vi.fn()} />)
   expect(screen.getByRole('button', { name: 'Voltar o widget para o canto' })).toBeDisabled()
 })
+
+test('Modo leve can be turned on in Computador, and says how much memory this computer has', async () => {
+  render(<SettingsDialog state={state} onClose={vi.fn()} />)
+  goTo('Computador')
+  const box = screen.getByRole('switch', { name: 'Modo leve' })
+  expect(box).not.toBeChecked()
+  expect(await screen.findByText(/este tem 8 GB\./)).toBeInTheDocument()
+  fireEvent.click(box)
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { liteMode: true } })
+})

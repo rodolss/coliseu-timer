@@ -13,6 +13,12 @@ export interface WindowSource {
   icon: string | null
 }
 
+/** About this computer, for the settings. */
+export interface SystemInfo {
+  /** Installed memory, rounded to whole GB (a "8 GB" computer says 8). */
+  totalMemoryGb: number
+}
+
 export interface PickedMedia {
   file: string
   label: string
@@ -41,6 +47,8 @@ export interface ColiseuApi {
   installUpdate(): void
   /** A WAV file (served as media) saying this SSML with Windows' voices, or null when it cannot. */
   speak(ssml: string): Promise<string | null>
+  /** About this computer: how much memory it has (Modo leve is recommended up to 8 GB). */
+  getSystemInfo(): Promise<SystemInfo>
 }
 
 export const IPC = {
@@ -57,5 +65,6 @@ export const IPC = {
   getUpdate: 'update:get',
   updateChanged: 'update:changed',
   installUpdate: 'update:install',
-  speak: 'voice:speak'
+  speak: 'voice:speak',
+  getSystemInfo: 'system:info'
 } as const

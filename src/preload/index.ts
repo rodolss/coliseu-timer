@@ -25,7 +25,8 @@ const api: ColiseuApi = {
     return () => ipcRenderer.removeListener(IPC.updateChanged, listener)
   },
   installUpdate: () => ipcRenderer.send(IPC.installUpdate),
-  speak: (ssml) => ipcRenderer.invoke(IPC.speak, ssml)
+  speak: (ssml) => ipcRenderer.invoke(IPC.speak, ssml),
+  getSystemInfo: () => ipcRenderer.invoke(IPC.getSystemInfo)
 }
 
 contextBridge.exposeInMainWorld('coliseu', api)

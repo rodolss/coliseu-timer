@@ -1,6 +1,7 @@
+import { totalmem } from 'node:os'
 import { basename } from 'node:path'
 import { BrowserWindow, desktopCapturer, dialog, ipcMain, type FileFilter, type OpenDialogOptions } from 'electron'
-import { IPC, type PickedMedia, type WindowSource } from '@shared/api'
+import { IPC, type PickedMedia, type SystemInfo, type WindowSource } from '@shared/api'
 import type { Command } from '@shared/commands'
 import type { DisplayInfo } from '@shared/displays'
 import { importMediaFile } from './media-files'
@@ -24,6 +25,7 @@ const MEDIA_FILTERS: Record<'image' | 'sound', FileFilter> = {
 export function registerIpc(store: Store, displays: DisplayControls, mediaDir: string, updater: Updater, voice: Voice): void {
   ipcMain.handle(IPC.speak, (_event, ssml: unknown) => (typeof ssml === 'string' && ssml.length < 4000 ? voice.speak(ssml) : null))
   ipcMain.handle(IPC.getState, () => store.getState())
+  ipcMain.handle(IPC.getSystemInfo, (): SystemInfo => ({ totalMemoryGb: Math.round(totalmem() / 1024 ** 3) }))
   ipcMain.handle(IPC.getUpdate, () => updater.info())
   ipcMain.on(IPC.installUpdate, () => updater.installNow())
   ipcMain.on(IPC.command, (_event, cmd: unknown) => {

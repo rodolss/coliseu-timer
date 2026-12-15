@@ -34,7 +34,9 @@ export function installSceneApi(initial: AppState, version: string): SceneApi {
     getUpdate: () => Promise.resolve({ current: version, status: { kind: 'current' } }),
     onUpdate: () => () => undefined,
     installUpdate: () => undefined,
-    speak: () => Promise.resolve(null)
+    speak: () => Promise.resolve(null),
+    // The pictures show a store computer: 8 GB.
+    getSystemInfo: () => Promise.resolve({ totalMemoryGb: 8 })
   }
   window.coliseu = api
   return { state: () => state, dispatch, set }

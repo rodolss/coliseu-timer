@@ -25,7 +25,8 @@ export function installFakeApi(state: AppState) {
     getUpdate: vi.fn(() => Promise.resolve({ current: '1.1.0', status: { kind: 'current' as const } })),
     onUpdate: vi.fn(() => () => undefined),
     installUpdate: vi.fn(),
-    speak: vi.fn(() => Promise.resolve(null))
+    speak: vi.fn(() => Promise.resolve(null)),
+    getSystemInfo: vi.fn(() => Promise.resolve({ totalMemoryGb: 8 }))
   }
   window.coliseu = api
   return { api, dispatch, emit: (next: AppState) => listeners.forEach((cb) => cb(next)) }
