@@ -2957,13 +2957,13 @@
   font-family: var(--font-num);
 }
 
+/* In the corner, clear of every button: it only says something, and never takes a click. */
 .saved-slot {
-  display: flex;
-  justify-content: flex-end;
-  height: 0;
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 20;
+  pointer-events: none;
 }
 
 .saved-badge {

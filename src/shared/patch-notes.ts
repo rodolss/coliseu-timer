@@ -27,7 +27,7 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     version: '1.11.0',
-    title: 'Cronômetros coloridos, Modo leve e menos memória com muitas TVs',
+    title: 'Conteúdo e premiação na TV, cronômetros coloridos e configurações de cara nova',
     items: [
       {
         heading: 'Cores no cronômetro',
@@ -60,7 +60,8 @@ export const PATCH_NOTES: PatchNote[] = [
         heading: 'Configurações de cara nova',
         kind: 'melhoria',
         text: 'Cada assunto ficou no seu cartão, com chaves de ligar e desligar, botões no lugar de listas e o aviso “Salvo” a cada mudança. Também há mensagens prontas para todas as TVs.',
-        where: 'Configurações e a engrenagem de cada TV'
+        where: 'Configurações e a engrenagem de cada TV',
+        media: '1.11.0/configuracoes.gif'
       },
       {
         heading: 'Número de cada tela no painel',

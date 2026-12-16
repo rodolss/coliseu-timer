@@ -85,6 +85,24 @@ export const takes = [
     }
   },
   {
+    name: 'configuracoes',
+    scene: 'configuracoes',
+    viewport: { width: 1080, height: 675 },
+    out: OUT,
+    fps: 12,
+    async play(t) {
+      await t.sleep(900)
+      await t.click('[aria-label="Girar 90° para a direita"]', 900)
+      await t.sleep(1200)
+      await t.click('[aria-label="Normal"]')
+      await t.sleep(700)
+      for (const tab of ['Alarmes', 'Sua loja', 'Computador']) {
+        await t.click(`text:${tab}`, 700)
+        await t.sleep(1700)
+      }
+    }
+  },
+  {
     name: 'modo-leve',
     scene: 'modo-leve',
     // Fits this computer's screen: a wider window is clipped.
