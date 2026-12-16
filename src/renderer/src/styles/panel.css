@@ -3014,3 +3014,164 @@
   animation: none !important;
   transition: none !important;
 }
+
+/* ---------- Registrations, pending payments and reports ---------- */
+
+.roster__summary {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.roster__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.roster__tom {
+  position: relative;
+  cursor: pointer;
+}
+
+.roster__tom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.roster__paste {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.roster__paste textarea {
+  width: 100%;
+  height: auto;
+  padding: 0.6rem;
+}
+
+.roster__fee {
+  max-width: 14rem;
+}
+
+.roster__list,
+.pending {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.8rem;
+  border: 1px solid #262626;
+  border-radius: 0.6rem;
+  background: #141414;
+}
+
+.roster__name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.roster__debt {
+  border: 1px solid #7b5b18;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  background: #31240b;
+  color: #ffd27a;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.roster__pay {
+  min-width: 5rem;
+}
+
+.roster__pay--paid {
+  border-color: #22c55e88;
+  background: #0d2416;
+  color: #4ade80;
+}
+
+.champ__roster {
+  justify-self: start;
+}
+
+.page--roster .scard,
+.roster__search {
+  max-width: 52rem;
+}
+
+.pending {
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.roster__tabs {
+  max-width: 18rem;
+  margin-bottom: 0.8rem;
+}
+
+.reports__month,
+.reports__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reports__month strong {
+  min-width: 11rem;
+  display: inline-block;
+  text-align: center;
+}
+
+.reports__month strong::first-letter {
+  text-transform: uppercase;
+}
+
+.reports__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.reports__table th,
+.reports__table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid #222;
+  text-align: right;
+}
+
+.reports__table th:first-child,
+.reports__table td:first-child {
+  text-align: left;
+}
+
+.reports__table th {
+  color: var(--steel);
+  font-size: 0.72rem;
+}
+
+.reports__bar {
+  display: block;
+  height: 3px;
+  margin-top: 0.25rem;
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.reports__total td {
+  font-weight: 800;
+}

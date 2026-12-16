@@ -80,6 +80,11 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   }
 
   const { cols, rows } = layoutGrid(shown.length as TvLayout)
+  const namesOf = (id: string) => {
+    const entries = state?.rosters.find((r) => r.id === id)?.entries ?? []
+    const byId = new Map(state?.players.map((p) => [p.id, p.name]))
+    return entries.map((e) => byId.get(e.playerId) ?? '').filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }
   // A calendar tournament in check-in shows the QR code to check in, until it starts.
   const checkinFor = (id: string) => {
     const url = state ? checkinLinkFor(state, id, now) : null
@@ -93,7 +98,7 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
       <GrowingSlots
         className="tv__grid"
         items={shown.map(({ championship }) => ({ key: championship.id, value: championship }))}
-        render={(championship) => <TvSlot championship={championship} now={now} forecast={forecastAt?.(championship) ?? null} checkin={checkinFor(championship.id)} />}
+        render={(championship) => <TvSlot names={namesOf(championship.id)} championship={championship} now={now} forecast={forecastAt?.(championship) ?? null} checkin={checkinFor(championship.id)} />}
       />
       {bar()}
     </main>

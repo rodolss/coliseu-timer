@@ -32,9 +32,9 @@ export function ShareList({ shares, now, where, hint, onShare, onAdd, onSwap, on
         const key = shareKey(s)
         return (
           <span key={key} className={`share${s.kind === 'live' ? ' share--live' : ''}`}>
-            {s.kind === 'live' ? <LiveIcon /> : s.kind === 'prize' ? <TrophyIcon /> : <img className="share__thumb" src={mediaSrc(s.file)} alt={`Print na ${where}`} />}
+            {s.kind === 'live' ? <LiveIcon /> : s.kind === 'prize' || s.kind === 'roster' ? <TrophyIcon /> : <img className="share__thumb" src={mediaSrc(s.file)} alt={`Print na ${where}`} />}
             <span className="share__label" title={s.kind === 'live' ? s.name : undefined}>
-              {s.kind === 'live' ? `Ao vivo: ${s.name}` : s.kind === 'prize' ? `Premiação na ${where}` : s.until !== null ? `sai em ${formatTime(Math.max(0, s.until - now))}` : `Print na ${where}`}
+              {s.kind === 'live' ? `Ao vivo: ${s.name}` : s.kind === 'prize' ? `Premiação na ${where}` : s.kind === 'roster' ? `Inscritos na ${where}` : s.until !== null ? `sai em ${formatTime(Math.max(0, s.until - now))}` : `Print na ${where}`}
             </span>
             <button type="button" className="link-btn" onClick={() => onSwap(key)}>
               Trocar Conteúdo

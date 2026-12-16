@@ -7,6 +7,8 @@ import type {
   DisplayRef,
   NewId,
   Preset,
+  Player,
+  Roster,
   Settings,
   SoundRef,
   TimerConfig,
@@ -100,7 +102,7 @@ export function timingFromRule(rule: FormatRule): Pick<Preset, 'durationMs' | 'o
 }
 
 export function defaultState(newId: NewId, lowMemory = false): AppState {
-  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS, liteMode: lowMemory }, customFormats: {}, formatRules: {}, history: [], schedule: [], scheduleLinks: {} }
+  return { version: 1, presets: defaultPresets(newId), championships: [], tvs: [], settings: { ...DEFAULT_SETTINGS, liteMode: lowMemory }, customFormats: {}, formatRules: {}, history: [], players: [], rosters: [], schedule: [], scheduleLinks: {} }
 }
 
 export function parseSound(raw: unknown): SoundRef {
@@ -175,7 +177,7 @@ function parsePrints(raw: unknown, now: number, onScreen: boolean): Share[] {
   if (!Array.isArray(raw)) return []
   return raw
     .flatMap((s): Share[] => {
-      if (isObj(s) && s.kind === 'prize') return onScreen ? [] : [{ kind: 'prize' }]
+      if (isObj(s) && (s.kind === 'prize' || s.kind === 'roster')) return onScreen ? [] : [{ kind: s.kind }]
       if (!isObj(s) || s.kind !== 'print' || !isPrintFile(s.file)) return []
       if (onScreen) return [{ kind: 'print', file: s.file, until: null }]
       const until = isNum(s.until) ? s.until : now + PRINT_MS
@@ -330,7 +332,7 @@ export function parseState(raw: unknown, now: number, newId: NewId, env: { lowMe
   const championships = parseList(raw.championships, (c) => parseChampionship(c, now))
   const ids = new Set(championships.map((c) => c.id))
   const tvs = parseList(raw.tvs, (t) => parseTv(t, ids))
-  const state: AppState = fixFormatNames({ version: 1, presets, championships, tvs, settings: parseSettings(raw.settings, lowMemory), customFormats: parseCustomFormats(raw.customFormats), formatRules: parseFormatRules(raw.formatRules), history: parseHistory(raw.history), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) })
+  const state: AppState = fixFormatNames({ version: 1, presets, championships, tvs, settings: parseSettings(raw.settings, lowMemory), customFormats: parseCustomFormats(raw.customFormats), formatRules: parseFormatRules(raw.formatRules), history: parseHistory(raw.history), players: parseList(raw.players, parsePlayer), rosters: parseList(raw.rosters, parseRoster), schedule: parseSchedule(raw.schedule), scheduleLinks: parseLinks(raw.scheduleLinks) })
   const withLogos = state.settings.gameLogosAdded ? state : addGameLogos(state, newId)
   // Version 1: the shipped presets take the official times once. Later versions only correct what
   // changed, and only where the store kept the old official value (its own choices stay).
@@ -383,12 +385,25 @@ function addGameLogos(state: AppState, newId: NewId): AppState {
   return { ...state, presets, championships, settings: { ...state.settings, gameLogosAdded: true } }
 }
 
+function parsePlayer(raw: unknown): Player | null {
+  if (!isObj(raw) || !isNonEmptyString(raw.id) || !isNonEmptyString(raw.name)) return null
+  return { id: raw.id, name: raw.name, phone: strOr(raw.phone, ''), aliases: Array.isArray(raw.aliases) ? raw.aliases.filter(isNonEmptyString) : [] }
+}
+
+function parseRoster(raw: unknown): Roster | null {
+  if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string' || !isNum(raw.createdAt)) return null
+  const entries = Array.isArray(raw.entries)
+    ? raw.entries.flatMap((e) => (isObj(e) && isNonEmptyString(e.playerId) ? [{ playerId: e.playerId, paidAt: isNum(e.paidAt) ? e.paidAt : null }] : []))
+    : []
+  return { id: raw.id, name: raw.name, game: strOr(raw.game, raw.name), createdAt: raw.createdAt, fee: isNum(raw.fee) && raw.fee >= 0 ? raw.fee : null, entries }
+}
+
 function parseHistory(raw: unknown): TournamentRecord[] {
   if (!Array.isArray(raw)) return []
   return raw.flatMap((r): TournamentRecord[] => {
     if (!isObj(r) || !isNonEmptyString(r.id) || typeof r.name !== 'string') return []
     if (!isNum(r.rounds) || !isNum(r.startedAt) || !isNum(r.endedAt) || !isNum(r.durationMs)) return []
-    return [{ id: r.id, name: r.name, game: typeof r.game === 'string' ? r.game : null, rounds: r.rounds, startedAt: r.startedAt, endedAt: r.endedAt, durationMs: r.durationMs, players: validPlayers(r.players) }]
+    return [{ id: r.id, ...(isNonEmptyString(r.rosterId) ? { rosterId: r.rosterId } : {}), name: r.name, game: typeof r.game === 'string' ? r.game : null, rounds: r.rounds, startedAt: r.startedAt, endedAt: r.endedAt, durationMs: r.durationMs, players: validPlayers(r.players) }]
   })
 }
 

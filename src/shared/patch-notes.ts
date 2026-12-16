@@ -26,56 +26,82 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.12.0',
+    title: 'Inscritos, pagamentos e relatórios: adeus, papel',
+    items: [
+      {
+        heading: 'Lista de inscritos',
+        kind: 'novo',
+        text: 'Cada torneio agora tem a sua lista. Digite os nomes, cole a lista copiada do site do jogo ou leia o arquivo do TOM, e marque quem pagou com um toque. A premiação acompanha o número de inscritos.',
+        where: 'Painel › torneio › Inscritos',
+        media: '1.12.0/inscritos.gif'
+      },
+      {
+        heading: 'Pendências',
+        kind: 'novo',
+        text: 'Quem não pagou um torneio encerrado fica na lista de Pendências até pagar. Quando a pessoa se inscrever de novo, o programa avisa na hora quanto ela deve.',
+        where: 'Menu › Pendências',
+        media: '1.12.0/pendencias.gif'
+      },
+      {
+        heading: 'Relatórios',
+        kind: 'novo',
+        text: 'Inscritos, média e entrada de inscrições por jogo, mês a mês. Em Jogadores, veja quem mais vem, quem mais gasta e quem sumiu há mais de 30 dias.',
+        where: 'Menu › Relatórios',
+        media: '1.12.0/relatorios.gif'
+      },
+      {
+        heading: 'Inscritos na TV',
+        kind: 'novo',
+        text: 'Um botão mostra na TV os nomes e o total de inscritos, para cada um conferir se entrou. Os pagamentos nunca aparecem.',
+        where: 'Painel › torneio › Mostrar inscritos na TV'
+      }
+    ]
+  },
+  {
     version: '1.11.0',
     title: 'Conteúdo e premiação na TV, cronômetros coloridos e configurações de cara nova',
     items: [
       {
         heading: 'Cores no cronômetro',
         kind: 'novo',
-        text: 'O anel do cronômetro já mostra desde o início o que vem pela frente: verde, amarelo (últimos 5 minutos) e vermelho (tempo extra). Ele vai se esvaziando, e o número muda de cor na hora certa. No widget, o número também muda de cor.',
-        media: '1.11.0/cores-timer.gif'
+        text: 'O anel do cronômetro já mostra desde o início o que vem pela frente: verde, amarelo (últimos 5 minutos) e vermelho (tempo extra). Ele vai se esvaziando, e o número muda de cor na hora certa. No widget, o número também muda de cor.'
       },
       {
         heading: 'Compartilhar conteúdo em qualquer tela',
         kind: 'novo',
         text: 'Agora dá para mostrar uma janela ou um print em uma tela, ou em várias de uma vez, sem precisar de torneio. Cabem até dois conteúdos ao mesmo tempo, nas telas e nos torneios. A partir do amarelo (últimos 5 minutos), o timer passa à frente do conteúdo e do slideshow.',
-        where: 'Painel › Telas › Compartilhar Conteúdo',
-        media: '1.11.0/compartilhar-tela.gif'
+        where: 'Painel › Telas › Compartilhar Conteúdo'
       },
       {
         heading: 'Premiação na TV',
         kind: 'novo',
         text: 'Com o torneio encerrado, um botão mostra na TV quanto cada colocação recebe, em crédito na loja ou em boosters. Dá para deixar ao lado do print da classificação.',
-        where: 'Painel › torneio encerrado › Mostrar premiação',
-        media: '1.11.0/premiacao-tv.gif'
+        where: 'Painel › torneio encerrado › Mostrar premiação'
       },
       {
         heading: 'Alarmes em um só lugar',
         kind: 'melhoria',
         text: 'Som, volume, toques, saídas de som e avisos falados agora ficam juntos nas Configurações. Som, volume e toques valem de uma vez para todos os jogos, e cada modelo ainda pode ter os seus.',
-        where: 'Configurações › Alarmes',
-        media: '1.11.0/alarmes.gif'
+        where: 'Configurações › Alarmes'
       },
       {
         heading: 'Configurações de cara nova',
         kind: 'melhoria',
         text: 'Cada assunto ficou no seu cartão, com chaves de ligar e desligar, botões no lugar de listas e o aviso “Salvo” a cada mudança. Também há mensagens prontas para todas as TVs.',
-        where: 'Configurações e a engrenagem de cada TV',
-        media: '1.11.0/configuracoes.gif'
+        where: 'Configurações e a engrenagem de cada TV'
       },
       {
         heading: 'Número de cada tela no painel',
         kind: 'melhoria',
         text: 'Cada TV da lista Telas do painel agora mostra o número da sua tela, o mesmo que aparece nela ao clicar em Identificar. Enquanto as telas mostram os números, eles acendem também no painel, para saber qual é qual na hora.',
-        where: 'Painel › Telas › Identificar',
-        media: '1.11.0/numero-telas.gif'
+        where: 'Painel › Telas › Identificar'
       },
       {
         heading: 'Modo leve',
         kind: 'novo',
         text: 'Em computadores com pouca memória, o Modo leve desliga as animações de enfeite das TVs (faíscas, luzes e brilhos) e o programa fica bem mais leve. Os avisos de fim de tempo continuam piscando. Em computadores com 8 GB ou menos ele já vem ligado, e dá para ligar e desligar quando quiser.',
-        where: 'Configurações › Computador',
-        media: '1.11.0/modo-leve.gif'
+        where: 'Configurações › Computador'
       },
       {
         heading: 'Menos memória com muitas TVs',

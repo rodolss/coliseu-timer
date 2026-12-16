@@ -1,0 +1,63 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { installFakeApi, makeChampionship, makeState } from '../test-utils'
+import { RosterDialog } from './RosterDialog'
+
+const NOW = new Date(2026, 11, 10, 14).getTime()
+const champ = makeChampionship({ id: 'c1', name: 'Commander', players: 2, totalRounds: 4 })
+const players = [
+  { id: 'a', name: 'Ana Souza', phone: '', aliases: [] },
+  { id: 'b', name: 'Bruno Lima', phone: '', aliases: [] }
+]
+const roster = { id: 'c1', name: 'Commander', game: 'Magic: The Gathering', createdAt: NOW, fee: 20, entries: [{ playerId: 'a', paidAt: NOW }, { playerId: 'b', paidAt: null }] }
+const old = { ...roster, id: 'old', createdAt: NOW - 7 * 86_400_000, entries: [{ playerId: 'b', paidAt: null }] }
+const state = makeState({ championships: [champ], players, rosters: [roster, old] })
+
+let dispatch: ReturnType<typeof installFakeApi>['dispatch']
+beforeEach(() => {
+  dispatch = installFakeApi(state).dispatch
+})
+const open = () => render(<RosterDialog id="c1" state={state} now={NOW} onClose={vi.fn()} />)
+const row = (name: string) => within(screen.getByRole('listitem', { name }))
+
+describe('the list of a tournament', () => {
+  test('counts who is registered and paid, and what came in', () => {
+    open()
+    expect(screen.getByTestId('roster-summary')).toHaveTextContent('2 inscritos · 1 pago · Entrada R$ 20')
+  })
+
+  test('one tap marks and unmarks the payment', () => {
+    open()
+    fireEvent.click(row('Bruno Lima').getByRole('button', { name: 'Pagar' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'c1', playerId: 'b', paid: true })
+    fireEvent.click(row('Ana Souza').getByRole('button', { name: 'Pago' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'c1', playerId: 'a', paid: false })
+  })
+
+  test('says who owes from before, and clears it right there', () => {
+    open()
+    const debt = row('Bruno Lima').getByRole('button', { name: /deve R\$ 20 de 03\/12/ })
+    fireEvent.click(debt)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'old', playerId: 'b', paid: true })
+  })
+
+  test('adds a typed name, and pasted names after showing them', () => {
+    open()
+    const input = screen.getByLabelText('Nome do jogador')
+    fireEvent.change(input, { target: { value: 'Caio Reis' } })
+    fireEvent.submit(input.closest('form')!)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/add', id: 'c1', people: [{ name: 'Caio Reis' }] })
+    fireEvent.click(screen.getByRole('button', { name: 'Colar lista' }))
+    fireEvent.change(screen.getByLabelText('Lista copiada do site'), { target: { value: '1. Duda\n2. Edu' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar 2 nomes' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/add', id: 'c1', people: [{ name: 'Duda' }, { name: 'Edu' }] })
+  })
+
+  test('removes who gave up, and offers the rounds the count asks for', () => {
+    open()
+    fireEvent.click(row('Ana Souza').getByRole('button', { name: 'Remover Ana Souza' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/remove', id: 'c1', playerId: 'a' })
+    fireEvent.click(screen.getByRole('button', { name: 'Usar 1 rodada' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { totalRounds: 1 } })
+  })
+})

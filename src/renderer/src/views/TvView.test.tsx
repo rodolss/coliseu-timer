@@ -734,3 +734,15 @@ describe('prizes on the TV', () => {
     expect(screen.getByTestId('tv-prize')).not.toHaveTextContent('crédito')
   })
 })
+
+test('the list on the TV shows names and how many, never who paid', () => {
+  const champ = makeChampionship({ name: 'MAGIC', shares: [{ kind: 'roster' }] })
+  const players = [{ id: 'a', name: 'Ana Souza', phone: '', aliases: [] }, { id: 'b', name: 'Bruno Lima', phone: '', aliases: [] }]
+  const rosters = [{ id: champ.id, name: 'MAGIC', game: 'Magic', createdAt: NOW, fee: 20, entries: [{ playerId: 'a', paidAt: NOW }, { playerId: 'b', paidAt: null }] }]
+  render(<TvScreen tv={makeTv({ slots: [champ.id] })} championships={[champ]} now={NOW} state={makeState({ championships: [champ], players, rosters })} />)
+  const board = screen.getByTestId('tv-roster')
+  expect(board).toHaveTextContent('2 inscritos')
+  expect(board).toHaveTextContent('Ana Souza')
+  expect(board).toHaveTextContent('Bruno Lima')
+  expect(board).not.toHaveTextContent(/pag|R\$/i)
+})

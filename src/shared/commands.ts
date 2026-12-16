@@ -1,3 +1,4 @@
+import type { Roster } from './model'
 import type { SoundRef } from './model'
 import { sanitizeRule, type FormatRule } from './format-rules'
 import { gameOf, hasFormat } from './game-formats'
@@ -18,6 +19,8 @@ import {
   toggleTimer
 } from './timer'
 import { localTime } from './local-time'
+import { GAME_LOGOS } from './game-logos'
+import { nameKey, type Person } from './roster'
 import { putShare, shareKey, type Share, type ShareMode } from './share'
 import { tickState } from './tick'
 
@@ -44,9 +47,15 @@ export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDevic
 export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation' | 'slideshow' | 'showToday' | 'showUpcoming' | 'showFeatured'>>
 
 export type ShareTarget = { championship: string } | { tvs: string[] }
-export type ShareContent = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string } | { kind: 'prize' }
+export type ShareContent = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string } | { kind: 'prize' } | { kind: 'roster' }
 
 export type Command =
+  /** Puts people on a tournament's list, creating the players not known yet. */
+  | { type: 'roster/add'; id: string; people: Person[] }
+  | { type: 'roster/remove'; id: string; playerId: string }
+  | { type: 'roster/pay'; id: string; playerId: string; paid: boolean }
+  | { type: 'roster/fee'; id: string; fee: number | null }
+  | { type: 'player/update'; id: string; name: string; phone: string; aliases: string }
   /** The alarm (repeats, sound, volume) of every model and open tournament. */
   | { type: 'alarms/set'; timeUp?: number; final?: number; sound?: SoundRef; volume?: number }
   | { type: 'championship/create'; input: ChampionshipInput }
@@ -155,6 +164,48 @@ function mapTvs(state: AppState, ids: string[], fn: (t: Tv) => Tv): AppState {
   return tvs.some((tv, i) => tv !== state.tvs[i]) ? { ...state, tvs } : state
 }
 
+function mapRoster(state: AppState, id: string, fn: (r: Roster) => Roster): AppState {
+  return { ...state, rosters: state.rosters.map((r) => (r.id === id ? fn(r) : r)) }
+}
+
+/** The list says how many play: prizes and rounds follow it. */
+function syncPlayers(state: AppState, id: string): AppState {
+  const count = state.rosters.find((r) => r.id === id)?.entries.length ?? 0
+  return { ...state, championships: state.championships.map((c) => (c.id === id ? { ...c, players: count || null } : c)) }
+}
+
+/** The registration price: the calendar's, or else the model's entry when it is money. */
+function rosterFee(state: AppState, c: Championship): number | null {
+  const key = Object.keys(state.scheduleLinks).find((k) => state.scheduleLinks[k] === c.id)
+  const event = key ? state.schedule.find((e) => key.startsWith(`${e.id}@`)) : undefined
+  if (event && event.priceCents !== null) return event.priceCents / 100
+  return c.prize.unit === 'money' && c.prize.entry > 0 ? c.prize.entry : null
+}
+
+function addToRoster(state: AppState, id: string, people: Person[], now: number, newId: NewId): AppState {
+  const c = state.championships.find((x) => x.id === id)
+  const existing = state.rosters.find((r) => r.id === id)
+  if (!c && !existing) return state
+  const logo = c ? GAME_LOGOS.find((g) => g.id === gameOf(c)) : undefined
+  const roster: Roster = existing ?? { id, name: c!.name, game: logo?.label ?? c!.name, createdAt: now, fee: rosterFee(state, c!), entries: [] }
+  const players = [...state.players]
+  const entries = [...roster.entries]
+  for (const person of people) {
+    const name = person.name.replace(/\s+/g, ' ').trim()
+    if (!name) continue
+    const keys = [name, person.alias ?? ''].filter(Boolean).map(nameKey)
+    let player = players.find((p) => [p.name, ...p.aliases].some((known) => keys.includes(nameKey(known))))
+    if (!player) {
+      player = { id: newId(), name, phone: '', aliases: person.alias ? [person.alias] : [] }
+      players.push(player)
+    }
+    if (!entries.some((e) => e.playerId === player.id)) entries.push({ playerId: player.id, paidAt: null })
+  }
+  if (entries.length === roster.entries.length) return state
+  const next = { ...roster, entries }
+  return syncPlayers({ ...state, players, rosters: existing ? state.rosters.map((r) => (r.id === id ? next : r)) : [...state.rosters, next] }, id)
+}
+
 function updateChampionship(c: Championship, patch: Partial<ChampionshipInput>, now: number): Championship | null {
   const merged = sanitizeConfig({ ...c, ...patch })
   if (!merged) return null
@@ -250,7 +301,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         timer: acknowledgeTimer(pauseTimer(x.timer, now))
       }))
       if (c.startedAt === null) return ended
-      const record = { id: newId(), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt, players: c.players }
+      const record = { id: newId(), ...(state.rosters.some((r) => r.id === c.id) ? { rosterId: c.id } : {}), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt, players: c.players }
       return { ...ended, history: [...ended.history, record] }
     }
     case 'schedule/add': {
@@ -289,11 +340,25 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'history/remove':
       return state.history.some((r) => r.id === cmd.id) ? { ...state, history: state.history.filter((r) => r.id !== cmd.id) } : state
+    case 'roster/add':
+      return addToRoster(state, cmd.id, cmd.people, now, newId)
+    case 'roster/remove':
+      return syncPlayers(mapRoster(state, cmd.id, (r) => ({ ...r, entries: r.entries.filter((e) => e.playerId !== cmd.playerId) })), cmd.id)
+    case 'roster/pay':
+      return mapRoster(state, cmd.id, (r) => ({ ...r, entries: r.entries.map((e) => (e.playerId === cmd.playerId ? { ...e, paidAt: cmd.paid ? now : null } : e)) }))
+    case 'roster/fee':
+      return mapRoster(state, cmd.id, (r) => ({ ...r, fee: cmd.fee === null || !Number.isFinite(cmd.fee) ? null : Math.max(0, cmd.fee) }))
+    case 'player/update': {
+      const name = cmd.name.trim()
+      if (!name) return state
+      const aliases = cmd.aliases.split(',').map((a) => a.trim()).filter(Boolean)
+      return { ...state, players: state.players.map((p) => (p.id === cmd.id ? { ...p, name, phone: cmd.phone.trim(), aliases } : p)) }
+    }
     case 'share/put': {
       const { target, content, mode } = cmd
       if ('tvs' in target) {
-        // Prizes belong to a tournament: a screen on its own has none.
-        if (content.kind === 'prize') return state
+        // Prizes and lists belong to a tournament: a screen on its own has none.
+        if (content.kind === 'prize' || content.kind === 'roster') return state
         const item: Share = content.kind === 'print' ? { ...content, until: null } : content
         return mapTvs(state, target.tvs, (tv) => ({ ...tv, shares: putShare(tv.shares, item, mode) }))
       }

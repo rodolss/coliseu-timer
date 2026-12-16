@@ -1,0 +1,106 @@
+import { describe, expect, test } from 'vitest'
+import { applyCommand, championshipInputFromPreset, type Command } from './commands'
+import type { AppState, NewId } from './model'
+import { defaultState, parseState } from './persistence'
+import { debtsOf, monthReport, parseNames, parseTom, pendencies, playerStats } from './roster'
+
+const DAY = 86_400_000
+const NOW = new Date(2026, 11, 10, 14).getTime()
+let n = 0
+const newId: NewId = () => `id${++n}`
+const run = (s: AppState, cmd: Command, at = NOW) => applyCommand(s, cmd, at, newId)
+
+/** A state with one tournament of the first model (Magic, R$ 20). */
+function setup() {
+  const base = defaultState(newId)
+  const s = run(base, { type: 'championship/create', input: championshipInputFromPreset(base.presets[0]!) })
+  return { s, id: s.championships[0]!.id }
+}
+const add = (s: AppState, id: string, names: string[], at = NOW) => run(s, { type: 'roster/add', id, people: names.map((name) => ({ name })) }, at)
+const playerId = (s: AppState, name: string) => s.players.find((p) => p.name === name)!.id
+
+describe('names pasted from a game site', () => {
+  test('one per line, without numbering, extra columns, headers or blanks', () => {
+    expect(parseNames('Nome\tStatus\n1. Ana Souza\tConfirmado\n2) Bruno Lima;ok\n\n  3 - Caio  Reis \n12\n')).toEqual(['Ana Souza', 'Bruno Lima', 'Caio Reis'])
+  })
+
+  test('a TOM file gives each player with the Pokémon ID', () => {
+    const xml = '<tournament><players><player userid="123"><firstname>Ana</firstname><lastname>Souza &amp; Cia</lastname></player></players></tournament>'
+    expect(parseTom(xml)).toEqual([{ name: 'Ana Souza & Cia', alias: '123' }])
+    expect(parseTom('not a tom file')).toEqual([])
+  })
+})
+
+describe('the list of a tournament', () => {
+  test('creates each player once, whatever the accents and case, and sets how many play', () => {
+    const { s, id } = setup()
+    const next = add(add(s, id, ['José Silva', 'Ana']), id, ['jose  silva', 'ANA', 'Bia'])
+    expect(next.players.map((p) => p.name)).toEqual(['José Silva', 'Ana', 'Bia'])
+    expect(next.rosters[0]!.entries).toHaveLength(3)
+    expect(next.rosters[0]!.fee).toBe(20)
+    expect(next.championships[0]!.players).toBe(3)
+  })
+
+  test('a known ID finds the player under another name', () => {
+    const { s, id } = setup()
+    let next = add(s, id, ['Ana Souza'])
+    next = run(next, { type: 'player/update', id: playerId(next, 'Ana Souza'), name: 'Ana Souza', phone: '', aliases: 'anas, 123' })
+    next = run(next, { type: 'roster/add', id, people: [{ name: 'A. Souza', alias: '123' }] })
+    expect(next.players).toHaveLength(1)
+    expect(next.rosters[0]!.entries).toHaveLength(1)
+  })
+
+  test('paid and not paid, removal, and the fee', () => {
+    const { s, id } = setup()
+    let next = add(s, id, ['Ana', 'Bia'])
+    next = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: true })
+    expect(next.rosters[0]!.entries.map((e) => e.paidAt)).toEqual([NOW, null])
+    next = run(next, { type: 'roster/remove', id, playerId: playerId(next, 'Bia') })
+    expect(next.championships[0]!.players).toBe(1)
+    expect(run(next, { type: 'roster/fee', id, fee: 35 }).rosters[0]!.fee).toBe(35)
+  })
+
+  test('survives the tournament being removed, and a restart', () => {
+    const { s, id } = setup()
+    const next = run(add(s, id, ['Ana']), { type: 'championship/remove', id })
+    expect(next.rosters).toHaveLength(1)
+    const loaded = parseState(JSON.parse(JSON.stringify(next)), NOW, newId)
+    expect(loaded.rosters).toEqual(next.rosters)
+    expect(loaded.players).toEqual(next.players)
+  })
+})
+
+describe('who owes', () => {
+  test('only once the tournament is over (ended, removed or from another day)', () => {
+    const { s, id } = setup()
+    const listed = add(s, id, ['Ana', 'Bia'])
+    expect(pendencies(listed, NOW)).toEqual([])
+    const ended = run(listed, { type: 'championship/end', id })
+    expect(pendencies(ended, NOW).map((p) => [p.name, p.total, p.items.length])).toEqual([['Ana', 20, 1], ['Bia', 20, 1]])
+    expect(pendencies(listed, NOW + DAY)).toHaveLength(2)
+    const paid = run(ended, { type: 'roster/pay', id, playerId: playerId(ended, 'Ana'), paid: true })
+    expect(pendencies(paid, NOW).map((p) => p.name)).toEqual(['Bia'])
+    expect(debtsOf(paid, playerId(paid, 'Bia'), NOW, 'other')).toHaveLength(1)
+    expect(debtsOf(paid, playerId(paid, 'Bia'), NOW, id)).toHaveLength(0)
+  })
+})
+
+describe('reports', () => {
+  test('by game in a month: tournaments, registrations, average and what was paid', () => {
+    const { s, id } = setup()
+    let next = add(s, id, ['Ana', 'Bia', 'Caio'])
+    next = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: true })
+    const report = monthReport(next, '2026-12')
+    expect(report.games).toEqual([{ game: 'Magic: The Gathering', tournaments: 1, players: 3, average: 3, income: 20 }])
+    expect(report.total).toMatchObject({ players: 3, income: 20 })
+    expect(monthReport(next, '2026-11').games).toEqual([])
+  })
+
+  test('by player: visits, what was paid and who stopped coming', () => {
+    const { s, id } = setup()
+    let next = add(s, id, ['Ana'])
+    next = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: true })
+    expect(playerStats(next, NOW)[0]).toMatchObject({ name: 'Ana', visits: 1, spent: 20, away: false })
+    expect(playerStats(next, NOW + 31 * DAY)[0]!.away).toBe(true)
+  })
+})

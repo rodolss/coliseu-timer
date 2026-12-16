@@ -474,3 +474,14 @@ describe('showing the prizes of an ended tournament', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { championship: c.id }, key: 'prize' })
   })
 })
+
+describe('the registrations of a tournament', () => {
+  const c = makeChampionship({ id: 'r1', name: 'MAGIC' })
+  const rosters = [{ id: 'r1', name: 'MAGIC', game: 'Magic', createdAt: 0, fee: 20, entries: [{ playerId: 'a', paidAt: 1 }, { playerId: 'b', paidAt: null }] }]
+
+  test('the card says how many are in and paid, and opens the list', () => {
+    render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} state={makeState({ championships: [c], rosters })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Inscritos (2 · 1 pago)' }))
+    expect(screen.getByRole('dialog', { name: 'Inscritos · MAGIC' })).toBeInTheDocument()
+  })
+})

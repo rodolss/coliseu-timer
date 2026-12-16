@@ -82,6 +82,7 @@ export function ChampionshipList({ state, now, onCreate, onEdit, onCalendar, ala
           {state.championships.map((c) => (
             <ChampionshipCard
               key={c.id}
+              state={state}
               championship={c}
               now={now}
               tvNames={state.tvs.filter((tv) => tv.slots.includes(c.id)).map((tv) => tv.name)}

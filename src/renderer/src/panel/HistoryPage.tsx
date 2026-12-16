@@ -1,3 +1,4 @@
+import { RosterDialog } from './RosterDialog'
 import { useState } from 'react'
 import { GAME_LOGOS } from '@shared/game-logos'
 import { playersLabel } from '@shared/format'
@@ -50,6 +51,7 @@ export function historyStats(history: TournamentRecord[], now: number) {
 export function HistoryPage({ state, now }: { state: AppState; now: number }) {
   const [game, setGame] = useState<string | null | 'all'>('all')
   const [removing, setRemoving] = useState<TournamentRecord | null>(null)
+  const [listing, setListing] = useState<string | null>(null)
   const stats = historyStats(state.history, now)
   const rows = state.history
     .filter((r) => game === 'all' || r.game === game)
@@ -135,6 +137,11 @@ export function HistoryPage({ state, now }: { state: AppState; now: number }) {
                       {r.players !== null && ` · ${playersLabel(r.players)}`}
                     </span>
                     <strong className="history__duration">{formatDuration(r.durationMs)}</strong>
+                    {r.rosterId && (
+                      <button type="button" className="link-btn" aria-label={`Inscritos de ${r.name} de ${date(r.endedAt)}`} onClick={() => setListing(r.rosterId!)}>
+                        Inscritos
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn--ghost btn--icon"
@@ -151,6 +158,7 @@ export function HistoryPage({ state, now }: { state: AppState; now: number }) {
           </div>
         </>
       )}
+      {listing && <RosterDialog id={listing} state={state} now={now} onClose={() => setListing(null)} />}
       {removing && (
         <ConfirmDialog
           title={`Excluir ${removing.name} do histórico?`}

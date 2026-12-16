@@ -1332,3 +1332,50 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* The registration list: names in up to three columns, sized by its own box. */
+.roster-board {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.roster-board__body {
+  display: grid;
+  justify-items: center;
+  gap: 1cqmin;
+  width: 100%;
+  font-size: min(4.4cqh, 4.6cqw);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.roster-board__body strong {
+  font-family: var(--font-title);
+  font-size: 1.6em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.roster-board__body span {
+  color: var(--steel);
+}
+
+.roster-board__body ul {
+  columns: var(--cols);
+  width: 100%;
+  margin: 0;
+  padding: 0 2cqw;
+  list-style: none;
+  text-align: center;
+  /* Small enough for every row to fit the height, and for a name to fit its column. */
+  font-size: min(4.4cqh, calc(66cqh / var(--rows) / 1.25), calc(92cqw / var(--cols) / 11));
+}
+
+.roster-board__body li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  break-inside: avoid;
+}

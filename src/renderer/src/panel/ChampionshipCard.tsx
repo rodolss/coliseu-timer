@@ -1,3 +1,4 @@
+import type { AppState, Roster } from '@shared/model'
 import { useEffect, useState } from 'react'
 import { formatClock, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
@@ -17,6 +18,7 @@ import { colorVars } from '../colors'
 import { imageSrc } from '../media'
 import { gameName } from './labels'
 import { PrizeDialog } from './PrizeDialog'
+import { RosterDialog } from './RosterDialog'
 import { ChampionshipShareDialog } from './ShareDialog'
 import { ShareList } from './ShareList'
 import { TimerControls } from './TimerControls'
@@ -47,6 +49,8 @@ interface Props {
   calendarDay?: string | null
   /** The link used when this championship has none of its own (the event's, else the store's). */
   checkinFallback?: string | null
+  /** The whole state, for the registration list (no list button without it). */
+  state?: AppState
 }
 
 type Tone = 'neutral' | 'live' | 'paused' | 'warn' | 'danger' | 'info' | 'muted'
@@ -66,12 +70,20 @@ function status(c: Championship, now: number, lockedUntil: number | null): { tex
 
 type Confirm = 'remove' | 'reset' | 'end' | 'prize' | null
 
+/** "Inscritos (8 · 5 pagos)". */
+function rosterLabel(roster: Roster | undefined): string {
+  if (!roster?.entries.length) return 'Inscritos'
+  const paid = roster.entries.filter((e) => e.paidAt !== null).length
+  return `Inscritos (${roster.entries.length} · ${paid} ${paid === 1 ? 'pago' : 'pagos'})`
+}
+
 /**
  * One championship, as the organizer runs it: who it is and how it is going on top, the clock and
  * the round's buttons in the middle, and where it shows (TVs, shared content) at the bottom. What
  * is rarely needed (edit, reset, end early, remove) waits in the "⋯" menu.
  */
 export function ChampionshipCard({
+  state,
   championship: c,
   now,
   tvNames,
@@ -94,6 +106,7 @@ export function ChampionshipCard({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirm, setConfirm] = useState<Confirm>(null)
+  const [listing, setListing] = useState(false)
   const [picking, setPicking] = useState<ShareMode | null>(null)
   const running = c.timer.status === 'running'
   const pill = status(c, now, startLockedUntil)
@@ -280,6 +293,20 @@ export function ChampionshipCard({
           </button>
         </div>
       )}
+
+      {state && (
+        <button type="button" className="btn btn--sm champ__roster" onClick={() => setListing(true)}>
+          {rosterLabel(state.rosters.find((r) => r.id === c.id))}
+        </button>
+      )}
+      {state && !c.ended && state.rosters.find((r) => r.id === c.id)?.entries.length ? (
+        !c.shares.some((s) => s.kind === 'roster') && (
+          <button type="button" className="link-btn champ__roster-tv" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
+            Mostrar inscritos na TV
+          </button>
+        )
+      ) : null}
+      {listing && state && <RosterDialog id={c.id} state={state} now={now} onClose={() => setListing(false)} />}
 
       <footer className="champ__foot">
         {tvs ? (

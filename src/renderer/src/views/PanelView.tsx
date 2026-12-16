@@ -1,3 +1,4 @@
+import { pendencies } from '@shared/roster'
 import { useEffect, useState, type ReactNode } from 'react'
 import { isPauseAllActive } from '@shared/alarms'
 import { formatClock } from '@shared/format'
@@ -11,7 +12,7 @@ import { useAlarms } from '../audio/useAlarms'
 import { useAnnouncements } from '../audio/useAnnouncements'
 import { useSpeaker } from '../audio/Speaker'
 import { useSpeechesAhead } from '../audio/useSpeechesAhead'
-import { CalendarIcon, ChartIcon, GearIcon, LiveIcon, MonitorIcon, PauseIcon, PlayIcon, PlusIcon, StackIcon } from '../components/icons'
+import { CalendarIcon, ChartIcon, GearIcon, LiveIcon, MonitorIcon, PauseIcon, PlayIcon, PlusIcon, StackIcon, FlagIcon, TrophyIcon } from '../components/icons'
 import { Page } from '../components/Page'
 import { toast, Toaster } from '../components/toast'
 import { useAppState, useDisplays, useLiveTvs, useNow, useUpdate } from '../hooks'
@@ -19,6 +20,8 @@ import { brandLogo, brandName } from '../media'
 import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
 import { ChampionshipList } from '../panel/ChampionshipList'
+import { PendingPage } from '../panel/PendingPage'
+import { ReportsPage } from '../panel/ReportsPage'
 import { HistoryPage } from '../panel/HistoryPage'
 import { PatchNotesDialog } from '../panel/PatchNotesDialog'
 import { PresetsDialog } from '../panel/PresetsDialog'
@@ -30,7 +33,7 @@ import '../styles/panel.css'
 import '../styles/organizer.css'
 
 /** The pages of the side menu. */
-export type PanelPage = 'live' | 'calendar' | 'models' | 'history' | 'settings'
+export type PanelPage = 'live' | 'calendar' | 'models' | 'history' | 'pending' | 'reports' | 'settings'
 
 /** The windows that open over a page. */
 export type PanelDialog = { kind: 'create' } | { kind: 'edit'; id: string } | { kind: 'tv'; id: string } | null
@@ -139,6 +142,8 @@ export function PanelView() {
     { id: 'calendar', label: 'Calendário', icon: <CalendarIcon />, badge: todayCount || undefined },
     { id: 'models', label: 'Modelos', icon: <StackIcon /> },
     { id: 'history', label: 'Histórico', icon: <ChartIcon /> },
+    { id: 'pending', label: 'Pendências', icon: <FlagIcon />, badge: pendencies(state, now).length || undefined },
+    { id: 'reports', label: 'Relatórios', icon: <TrophyIcon /> },
     { id: 'settings', label: 'Configurações', icon: <GearIcon /> }
   ]
 
@@ -269,6 +274,8 @@ export function PanelView() {
         {page === 'calendar' && <CalendarDialog page state={state} now={now} onClose={closePage} />}
         {page === 'models' && <PresetsDialog page state={state} onClose={closePage} />}
         {page === 'history' && <HistoryPage state={state} now={now} />}
+        {page === 'pending' && <PendingPage state={state} now={now} />}
+        {page === 'reports' && <ReportsPage state={state} now={now} />}
         {page === 'settings' && <SettingsDialog page state={state} onClose={closePage} />}
       </main>
 

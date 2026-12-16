@@ -65,7 +65,35 @@ export interface Championship extends TimerConfig {
 }
 
 /** A tournament that was ended: kept to forecast how long the next ones will take. */
+export interface Player {
+  id: string
+  name: string
+  phone: string
+  /** Other names or IDs the game sites know this player by. */
+  aliases: string[]
+}
+
+export interface RosterEntry {
+  playerId: string
+  /** When the registration was marked as paid, or null. */
+  paidAt: number | null
+}
+
+export interface Roster {
+  /** The championship's id. */
+  id: string
+  name: string
+  /** The game's name, as reports group it. */
+  game: string
+  createdAt: number
+  /** Registration price in reais; null when not told. */
+  fee: number | null
+  entries: RosterEntry[]
+}
+
 export interface TournamentRecord {
+  /** Its registration list, when it had one. */
+  rosterId?: string
   id: string
   /** The format, as named on the championship (e.g. Standard). */
   name: string
@@ -203,6 +231,10 @@ export interface AppState {
   formatRules: Record<string, Record<string, FormatRule>>
   /** Ended tournaments, newest last. */
   history: TournamentRecord[]
+  /** Everyone who ever registered. */
+  players: Player[]
+  /** The registration list of each tournament; kept when the tournament leaves the panel. */
+  rosters: Roster[]
   /** The store's calendar of tournaments. */
   schedule: ScheduledEvent[]
   /** Championship made for each event date when its check-in opened (`<event id>@<date>` → id). */
