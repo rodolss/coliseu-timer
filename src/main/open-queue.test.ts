@@ -74,3 +74,67 @@ test('reset drops pending requests (they never resolve) and needs ready again', 
   queue.ready(after)
   expect(after.mock.calls).toEqual([[B, 'tv:b']])
 })
+
+/** A fake clock for the request deadline. */
+function clock() {
+  let time = 0
+  let tasks: { at: number; fn: () => void; cancelled: boolean }[] = []
+  const schedule = (fn: () => void, ms: number) => {
+    const task = { at: time + ms, fn, cancelled: false }
+    tasks.push(task)
+    return () => {
+      task.cancelled = true
+    }
+  }
+  const advance = (ms: number) => {
+    time += ms
+    for (const task of tasks.filter((t) => !t.cancelled && t.at <= time)) {
+      task.cancelled = true
+      task.fn()
+    }
+    tasks = tasks.filter((t) => !t.cancelled)
+  }
+  return { schedule, advance }
+}
+
+test('the page is matched however Windows writes the drive letter of its path', async () => {
+  const ours = 'file:///c:/app/index.html?view=tv&id=a'
+  const chromium = 'file:///C:/app/index.html?view=tv&id=a'
+  const queue = createOpenQueue<string>()
+  queue.ready(vi.fn())
+  const asked = queue.request('tv:a', ours, { frame: false })
+  expect(queue.handleOpen({ url: chromium, frameName: 'tv:a' }).action).toBe('allow')
+  expect(queue.created('win-a', { url: chromium, frameName: 'tv:a' })).toBe(true)
+  await expect(asked).resolves.toBe('win-a')
+})
+
+test('a request that never gets its window is dropped after 20 s, and can be asked again', async () => {
+  const { schedule, advance } = clock()
+  const queue = createOpenQueue<string>({ schedule })
+  const open = vi.fn()
+  queue.ready(open)
+  const asked = queue.request('tv:a', A, {})
+  const failed = vi.fn()
+  asked.catch(failed)
+  advance(19_999)
+  await Promise.resolve()
+  expect(failed).not.toHaveBeenCalled()
+  advance(1)
+  await expect(asked).rejects.toThrow()
+  expect(queue.handleOpen({ url: A, frameName: 'tv:a' })).toEqual({ action: 'deny' })
+  // A window that shows up after its request was dropped is not taken (the caller closes it).
+  expect(queue.created('late-win', { url: A, frameName: 'tv:a' })).toBe(false)
+  void queue.request('tv:a', A, {}).catch(() => undefined)
+  expect(open).toHaveBeenCalledTimes(2)
+})
+
+test('a request that gets its window in time is not dropped later', async () => {
+  const { schedule, advance } = clock()
+  const queue = createOpenQueue<string>({ schedule })
+  queue.ready(vi.fn())
+  const asked = queue.request('tv:a', A, {})
+  queue.handleOpen({ url: A, frameName: 'tv:a' })
+  queue.created('win-a', { url: A, frameName: 'tv:a' })
+  advance(60_000)
+  await expect(asked).resolves.toBe('win-a')
+})

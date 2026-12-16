@@ -36,6 +36,13 @@ test('a window opened by the host still loads its own page, and nothing else', (
   expect(wc.fire('will-navigate', 'https://example.com')).toHaveBeenCalled()
 })
 
+test('its own page is allowed however Windows writes the drive letter', () => {
+  const wc = fakeContents()
+  lockNavigation(wc, 'file:///c:/app/out/renderer/index.html?view=tv&id=t1')
+  expect(wc.fire('will-navigate', 'file:///C:/app/out/renderer/index.html?view=tv&id=t1')).not.toHaveBeenCalled()
+  expect(wc.fire('will-navigate', 'file:///C:/app/out/renderer/index.html?view=tv&id=t2')).toHaveBeenCalled()
+})
+
 test('pages can never open new windows', () => {
   const wc = fakeContents()
   lockNavigation(wc)

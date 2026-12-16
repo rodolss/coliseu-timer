@@ -1,3 +1,5 @@
+import { samePage } from './page-url'
+
 /** The part of Electron's WebContents that lockNavigation touches (lets tests pass a fake). */
 export interface NavigableContents {
   on(event: 'will-navigate', listener: (event: { preventDefault(): void }, url: string) => void): unknown
@@ -11,7 +13,7 @@ export interface NavigableContents {
 export function lockNavigation(contents: NavigableContents, ownPage?: string): void {
   // A window the host page opened starts empty and then loads its own page: that one load is allowed.
   contents.on('will-navigate', (event, url) => {
-    if (ownPage === undefined || url !== ownPage) event.preventDefault()
+    if (ownPage === undefined || !samePage(url, ownPage)) event.preventDefault()
   })
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
 }
