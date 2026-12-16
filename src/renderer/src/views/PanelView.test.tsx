@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import { IDENTIFY_MS, type DisplayInfo } from '@shared/displays'
 import { pauseTimer, startTimer } from '@shared/timer'
-import { installFakeApi, makeChampionship, makeState } from '../test-utils'
+import { installFakeApi, makeChampionship, makeState, makeTv } from '../test-utils'
 import { PanelView } from './PanelView'
 
 const NOW = Date.now()
@@ -131,4 +132,24 @@ test('a notice from the TVs shows as a message', async () => {
   expect(screen.getByText('As TVs travaram e foram reabertas.')).toBeInTheDocument()
   act(() => emitNotice('gave-up'))
   expect(screen.getByText('As TVs travaram várias vezes. Feche e abra o programa de novo.')).toBeInTheDocument()
+})
+
+test('Identificar lights the screen numbers on the TVs while the screens show theirs', async () => {
+  const notebook: DisplayInfo = { id: 1, label: 'Tela integrada', primary: true, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }
+  const samsung: DisplayInfo = { id: 2, label: 'SAMSUNG', primary: false, bounds: { x: 1920, y: 0, width: 1920, height: 1080 } }
+  const tv = makeTv({ name: 'TV Entrada', display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 } })
+  const { api } = installFakeApi(makeState({ tvs: [tv] }))
+  api.listDisplays = vi.fn(() => Promise.resolve([notebook, samsung]))
+  render(<PanelView />)
+  expect(await screen.findByLabelText('Tela 2')).not.toHaveAttribute('data-lit')
+  vi.useFakeTimers()
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Identificar' }))
+    expect(api.identifyDisplays).toHaveBeenCalled()
+    expect(screen.getByLabelText('Tela 2')).toHaveAttribute('data-lit')
+    act(() => vi.advanceTimersByTime(IDENTIFY_MS))
+    expect(screen.getByLabelText('Tela 2')).not.toHaveAttribute('data-lit')
+  } finally {
+    vi.useRealTimers()
+  }
 })

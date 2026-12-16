@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, Menu, nativeImage, screen, Tray, type WebContents } from 'electron'
 import type { TvNotice } from '@shared/api'
-import { hasTaskbar, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
+import { hasTaskbar, IDENTIFY_MS, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
 import { widgetBounds, widgetChampionships, widgetSize } from '@shared/widget'
 import { createOpenQueue } from './open-queue'
 import type { PeekGuard } from './peek-guard'
@@ -14,7 +14,6 @@ import { createWidgetDrag } from './widget-drag'
 import { lockNavigation, windowPreferences } from './window-security'
 
 const BACKGROUND = '#050505'
-const IDENTIFY_MS = 4000
 
 export interface WindowManager {
   openPanel(): void

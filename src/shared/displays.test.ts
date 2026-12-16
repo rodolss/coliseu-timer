@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   displayDescription,
+  displayNumber,
   planTvWindows,
   toDisplayRef,
   type DisplayInfo
@@ -153,4 +154,12 @@ describe('every TV screen shows up on its own', () => {
   test('the computer screen is still never covered by a TV window', () => {
     expect(planTvWindows([tv('t1', notebook)], [notebook], false)[0]!.mode).toBe('hidden')
   })
+})
+
+test("a screen's number is its place in the list, the number Identificar shows on it", () => {
+  const notebook: DisplayInfo = { id: 10, label: 'Tela integrada', primary: true, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }
+  const tv: DisplayInfo = { id: 20, label: 'SAMSUNG', primary: false, bounds: { x: 1920, y: 0, width: 1920, height: 1080 } }
+  expect(displayNumber([notebook, tv], 10)).toBe(1)
+  expect(displayNumber([notebook, tv], 20)).toBe(2)
+  expect(displayNumber([notebook, tv], 99)).toBeNull()
 })

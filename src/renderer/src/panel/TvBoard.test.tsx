@@ -170,3 +170,14 @@ describe('with more than two TVs the list is compact', () => {
     expect(screen.queryByRole('button', { name: /^Abrir/ })).not.toBeInTheDocument()
   })
 })
+
+test('each TV shows the number its screen gets from Identificar; one without a screen has none', () => {
+  board(makeState({ settings: { ...makeState().settings, testMode: true }, tvs: [connected, phantom] }))
+  expect(screen.getByLabelText('Tela 2')).toHaveTextContent(/^2$/)
+  expect(screen.getAllByTestId('tv-card-number')).toHaveLength(1)
+})
+
+test('while the screens show their numbers, the numbers on the TVs light up too', () => {
+  render(<TvBoard state={makeState({ tvs: [connected] })} now={0} displays={[notebook, samsung]} onOpenSettings={vi.fn()} onTvSettings={vi.fn()} identifying />)
+  expect(screen.getByLabelText('Tela 2')).toHaveAttribute('data-lit')
+})

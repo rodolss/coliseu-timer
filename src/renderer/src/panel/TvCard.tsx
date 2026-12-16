@@ -58,6 +58,10 @@ interface Props {
   startLockedUntil?: (championshipId: string) => number | null
   /** The card can close to one line (the TV list with several TVs). */
   collapsible?: boolean
+  /** The number Identificar shows on this TV's screen (null when its screen is not connected). */
+  screenNumber?: number | null
+  /** The screens are showing their numbers right now: this one lights up too. */
+  numberLit?: boolean
   /** Whether a collapsible card is open. */
   open?: boolean
   onToggle?: () => void
@@ -88,7 +92,9 @@ export function TvCard({
   startLockedUntil,
   collapsible = false,
   open = true,
-  onToggle
+  onToggle,
+  screenNumber = null,
+  numberLit = false
 }: Props) {
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
@@ -128,6 +134,17 @@ export function TvCard({
       {/* Press anywhere on the title (not on the buttons) and drag to change the order of the TVs. */}
       <header className="tv-card__head" onPointerDown={onTitlePointerDown} title="Arraste para mudar a ordem das telas">
         <span className={`tv-card__led${status.warn ? ' tv-card__led--warn' : ''}`} aria-hidden="true" />
+        {screenNumber !== null && (
+          <span
+            className="tv-card__number"
+            data-testid="tv-card-number"
+            data-lit={numberLit || undefined}
+            aria-label={`Tela ${screenNumber}`}
+            title={`Tela ${screenNumber}: o número que aparece nela ao clicar em Identificar`}
+          >
+            {screenNumber}
+          </span>
+        )}
         <div className="tv-card__title">
           <h3>{tv.name}</h3>
           <span className={`tv-card__status${status.warn ? ' tv-card__status--warn' : ''}`}>{status.text}</span>

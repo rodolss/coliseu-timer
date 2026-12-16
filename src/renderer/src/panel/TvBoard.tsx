@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { startLockedUntil } from '@shared/commands'
-import { assignDisplays, type DisplayInfo } from '@shared/displays'
+import { assignDisplays, displayNumber, type DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
 import { dispatch } from '../api'
 import { cardAt, moveTo, tvMoveTarget, type Point } from './reorder'
@@ -12,6 +12,8 @@ interface Props {
   displays: DisplayInfo[] | null
   onOpenSettings: () => void
   onTvSettings: (tvId: string) => void
+  /** The screens are showing their numbers (Identificar): the numbers on the cards light up too. */
+  identifying?: boolean
 }
 
 /** Pixels the pointer must move before a press on a title becomes a drag (so a click stays a click). */
@@ -43,7 +45,7 @@ interface Drag {
  * TVs are reordered by dragging a card by its title: the card floats under the pointer and the
  * others glide out of its way.
  */
-export function TvBoard({ state, now, displays, onTvSettings }: Props) {
+export function TvBoard({ state, now, displays, onTvSettings, identifying = false }: Props) {
   const testMode = state.settings.testMode
   const assigned = displays ? assignDisplays(state.tvs, displays) : null
   // Connected = its screen is plugged in (the computer's own screen counts: it is shown too).
@@ -240,6 +242,8 @@ export function TvBoard({ state, now, displays, onTvSettings }: Props) {
                 display={assigned ? (assigned.get(tv.id) ?? null) : undefined}
                 testMode={testMode}
                 onSettings={() => onTvSettings(tv.id)}
+                screenNumber={displays && assigned?.get(tv.id) ? displayNumber(displays, assigned.get(tv.id)!.id) : null}
+                numberLit={identifying}
                 onHide={isMain(tv.id) ? () => dispatch({ type: 'settings/update', patch: { hideMainTv: true } }) : undefined}
                 onTitlePointerDown={(e) => startDrag(tv.id, e)}
                 startLockedUntil={(id) => startLockedUntil(state, id, now)}

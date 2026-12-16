@@ -3,7 +3,7 @@ import { isPauseAllActive } from '@shared/alarms'
 import { formatClock } from '@shared/format'
 import { notesFor } from '@shared/patch-notes'
 import type { AppState, Championship } from '@shared/model'
-import { assignDisplays } from '@shared/displays'
+import { assignDisplays, IDENTIFY_MS } from '@shared/displays'
 import { boardEntries, localDate } from '@shared/schedule'
 import { api, dispatch } from '../api'
 import { TvAudio } from '../audio/TvAudio'
@@ -71,6 +71,13 @@ export function PanelView() {
   const update = useUpdate()
   const [page, setPage] = useState<PanelPage>('live')
   const [dialog, setDialog] = useState<PanelDialog>(null)
+  // Identificar: while the screens show their numbers, the same numbers light up on the TVs here.
+  const [identifying, setIdentifying] = useState(0)
+  useEffect(() => {
+    if (!identifying) return
+    const timer = window.setTimeout(() => setIdentifying(0), IDENTIFY_MS)
+    return () => window.clearTimeout(timer)
+  }, [identifying])
   const [notesOpen, setNotesOpen] = useState(false)
   const { blocked, progress } = useAlarms(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', true, {
     ready: state !== null
@@ -237,8 +244,11 @@ export function PanelView() {
                   <button
                     type="button"
                     className="btn btn--ghost btn--sm"
-                    onClick={() => api().identifyDisplays()}
-                    title="Mostra um número grande em cada tela, para saber qual é qual"
+                    onClick={() => {
+                      api().identifyDisplays()
+                      setIdentifying((n) => n + 1)
+                    }}
+                    title="Mostra um número grande em cada tela, para saber qual é qual (o mesmo número aparece em cada TV aqui)"
                   >
                     <MonitorIcon />
                     Identificar
@@ -250,6 +260,7 @@ export function PanelView() {
                   displays={displays}
                   onOpenSettings={() => setPage('settings')}
                   onTvSettings={(id) => setDialog({ kind: 'tv', id })}
+                  identifying={identifying > 0}
                 />
               </aside>
             </div>

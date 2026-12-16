@@ -1763,6 +1763,34 @@ button.chip-btn:hover {
   box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
 }
 
+/* The number Identificar shows on this TV's screen: the same number, here, to tell which is which. */
+.tv-card__number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.45rem;
+  background: var(--raised-2);
+  color: var(--text);
+  font-family: var(--font-num);
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 300ms var(--ease), border-color 300ms var(--ease), color 300ms var(--ease), transform 300ms var(--ease);
+}
+
+/* While the screens show their numbers. */
+.tv-card__number[data-lit] {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+  transform: scale(1.18);
+  box-shadow: 0 0 14px rgba(225, 6, 19, 0.55);
+}
+
 .tv-card__title h3 {
   font-size: 1rem;
 }

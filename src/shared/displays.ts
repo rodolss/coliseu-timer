@@ -93,6 +93,15 @@ export function tvsToAdd(tvs: Tv[], displays: DisplayInfo[], ignoredIds: number[
     })
 }
 
+/** How long Identificar shows each screen's number on it. */
+export const IDENTIFY_MS = 4000
+
+/** A screen's number: its place in the list of screens, the number Identificar shows on it (null if it is not connected). */
+export function displayNumber(displays: DisplayInfo[], id: number): number | null {
+  const index = displays.findIndex((d) => d.id === id)
+  return index < 0 ? null : index + 1
+}
+
 export function displayDescription(d: DisplayInfo, index: number): string {
   const name = d.label || (d.primary ? 'principal' : 'sem nome')
   return `Tela ${index + 1} — ${name} (${d.bounds.width}×${d.bounds.height})`
