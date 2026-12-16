@@ -26,6 +26,37 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.11.0',
+    title: 'Cronômetros coloridos, Modo leve e menos memória com muitas TVs',
+    items: [
+      {
+        heading: 'Cores no cronômetro',
+        kind: 'novo',
+        text: 'Os cronômetros agora mudam de cor conforme o tempo acaba: verde enquanto há tempo, amarelo nos últimos 5 minutos e vermelho no tempo extra. Vale para as TVs, o painel e o widget.',
+        media: '1.11.0/cores-timer.gif'
+      },
+      {
+        heading: 'Número de cada tela no painel',
+        kind: 'melhoria',
+        text: 'Cada TV da lista Telas do painel agora mostra o número da sua tela, o mesmo que aparece nela ao clicar em Identificar. Enquanto as telas mostram os números, eles acendem também no painel, para saber qual é qual na hora.',
+        where: 'Painel › Telas › Identificar',
+        media: '1.11.0/numero-telas.gif'
+      },
+      {
+        heading: 'Modo leve',
+        kind: 'novo',
+        text: 'Em computadores com pouca memória, o Modo leve desliga as animações de enfeite das TVs (faíscas, luzes e brilhos) e o programa fica bem mais leve. Os avisos de fim de tempo continuam piscando. Em computadores com 8 GB ou menos ele já vem ligado, e dá para ligar e desligar quando quiser.',
+        where: 'Configurações › Computador',
+        media: '1.11.0/modo-leve.gif'
+      },
+      {
+        heading: 'Menos memória com muitas TVs',
+        kind: 'melhoria',
+        text: 'Todas as TVs agora rodam juntas num só processo, e as telas que ninguém vê não ficam mais abertas por trás. Com 8 TVs, o programa usa cerca de 35% menos memória. Se as TVs travarem, elas reabrem sozinhas em poucos segundos e o painel avisa.'
+      }
+    ]
+  },
+  {
     version: '1.10.0',
     title: 'Mesas da loja, premiação automática e um widget que vai aonde você quiser',
     items: [

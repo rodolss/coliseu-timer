@@ -17,6 +17,8 @@ export interface Scene {
   View: ComponentType
   /** Changes the recorder triggers by name, for what the mouse cannot do (a cable coming loose). */
   acts?: Record<string, (api: SceneApi) => void>
+  /** The order the computer lists the TVs' screens in, by display id (what Identificar numbers them by). */
+  displayOrder?: number[]
 }
 
 /** Moves the recorder may ask for that are only look (a caption, a before/after switch). */

@@ -27,7 +27,7 @@ async function start(): Promise<void> {
   const load = scenes[`./${name}.tsx`]
   if (!load) throw new Error(`Cena desconhecida: ${name}`)
   const scene = (await load()).default
-  const api: SceneApi = installSceneApi(scene.state(), version)
+  const api: SceneApi = installSceneApi(scene.state(), version, scene.displayOrder)
   window.scene.act = (act, ...args) => {
     const fn = scene.acts?.[act]
     if (!fn) throw new Error(`${name}: ação desconhecida ${act}`)
