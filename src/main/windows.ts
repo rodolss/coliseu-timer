@@ -4,6 +4,7 @@ import { app, BrowserWindow, Menu, nativeImage, screen, Tray, type WebContents }
 import type { TvNotice } from '@shared/api'
 import { hasTaskbar, IDENTIFY_MS, planTvWindows, type DisplayInfo, type TvWindowPlan } from '@shared/displays'
 import { widgetBounds, widgetChampionships, widgetSize } from '@shared/widget'
+import { createHeartbeat } from './heartbeat'
 import { createOpenQueue } from './open-queue'
 import type { PeekGuard } from './peek-guard'
 import type { Store } from './store'
@@ -97,17 +98,19 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
    * own drawing and image caches). The panel keeps its own process: what the organizer does there
    * never slows the TVs down.
    */
-  const queue = createOpenQueue<BrowserWindow>()
+  /** Runs fn after ms; returns a cancel. */
+  const schedule = (fn: () => void, ms: number): (() => void) => {
+    const timer = setTimeout(fn, ms)
+    return () => clearTimeout(timer)
+  }
+  const queue = createOpenQueue<BrowserWindow>({ schedule })
   let host: BrowserWindow | null = null
   const opening = new Set<string>()
   let widgetOpening = false
 
   const recovery = createTvRecovery({
     now: Date.now,
-    schedule: (fn, ms) => {
-      const timer = setTimeout(fn, ms)
-      return () => clearTimeout(timer)
-    },
+    schedule,
     restart: reopenTvs,
     notify: (kind) => options.onNotice?.(kind)
   })
@@ -154,11 +157,27 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
     watchProcess(contents, () => host === win)
     // Only the windows the main process asked for, with the options it chose.
     contents.setWindowOpenHandler((details) => queue.handleOpen(details))
-    contents.on('did-create-window', (child, details) => queue.created(child, { url: details.url, frameName: details.frameName }))
-    contents.once('did-finish-load', () =>
+    contents.on('did-create-window', (child, details) => {
+      // One that came after its request was dropped (it took too long): nobody would manage it.
+      if (!queue.created(child, { url: details.url, frameName: details.frameName })) child.destroy()
+    })
+    // Electron only reports a hang when a window misses an input event, and the TVs get none: the
+    // page is asked every few seconds instead; one that stops answering is crashed, so the TVs reopen.
+    const heartbeat = createHeartbeat({
+      now: Date.now,
+      schedule,
+      ping: () => contents.executeJavaScript('0'),
+      onDead: () => {
+        if (!quitting && host === win && !contents.isDestroyed()) contents.forcefullyCrashRenderer()
+      }
+    })
+    contents.once('did-finish-load', () => {
       queue.ready((url, name) => void contents.executeJavaScript(`window.open(${JSON.stringify(url)}, ${JSON.stringify(name)}); 0`, true))
-    )
+      heartbeat.start()
+    })
+    contents.on('render-process-gone', () => heartbeat.stop())
     win.on('closed', () => {
+      heartbeat.stop()
       if (host === win) host = null
     })
     void win.loadURL(pageUrl({ view: 'host' }))
@@ -275,6 +294,11 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
           dropHostIfIdle()
         })
         updateWidget()
+      }, (error: unknown) => {
+        // It did not open in time: asked again.
+        console.warn(error)
+        widgetOpening = false
+        updateWidget()
       })
       return
     }
@@ -349,6 +373,11 @@ export function createWindowManager(store: Store, peek?: PeekGuard, options: Win
       lockNavigation(win.webContents, url)
       tvWindows.set(tvId, setupTvWindow(win, tvId, framed))
       // The plan may have changed while it opened: apply the current one (or close it).
+      syncTvWindows()
+    }, (error: unknown) => {
+      // It did not open in time: asked again.
+      console.warn(error)
+      opening.delete(tvId)
       syncTvWindows()
     })
   }
