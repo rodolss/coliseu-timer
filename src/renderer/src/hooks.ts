@@ -52,32 +52,33 @@ export function useLiteClass(enabled: boolean): void {
   }, [enabled])
 }
 
-/** How long after the second turns an aligned tick comes (a timer never fires early; this keeps it past the turn). */
-const ALIGN_SLACK_MS = 5
+/** How long after its moment a phased tick comes (a timer never fires early; this keeps it past the moment). */
+const PHASE_SLACK_MS = 5
 
 /**
- * The time now, refreshed every intervalMs. With alignToSecond, once a second, just after the wall
- * clock's second turns: every TV redraws in the same instant, once a second instead of four times
- * (they all live in one process), and what they show (minutes, the seconds to a featured tournament,
- * each timer's seconds) still changes every second.
+ * The time now, refreshed every intervalMs. With phaseMs, at that moment of every interval (the
+ * TVs: once a second, each at its own moment of the second). The TVs all live in one process: a
+ * quarter of the redraws they used to make, and spread out over the second instead of all at once.
  */
-export function useNow(intervalMs = 250, { alignToSecond = false }: { alignToSecond?: boolean } = {}): number {
+export function useNow(intervalMs = 250, { phaseMs }: { phaseMs?: number } = {}): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    if (!alignToSecond) {
+    if (phaseMs === undefined) {
       const id = window.setInterval(() => setNow(Date.now()), intervalMs)
       return () => window.clearInterval(id)
     }
     let id = 0
     const next = () => {
+      let wait = phaseMs - (Date.now() % intervalMs)
+      if (wait <= 0) wait += intervalMs
       id = window.setTimeout(() => {
         setNow(Date.now())
         next()
-      }, 1000 - (Date.now() % 1000) + ALIGN_SLACK_MS)
+      }, wait + PHASE_SLACK_MS)
     }
     next()
     return () => window.clearTimeout(id)
-  }, [intervalMs, alignToSecond])
+  }, [intervalMs, phaseMs])
   return now
 }
 

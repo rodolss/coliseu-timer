@@ -19,8 +19,9 @@ const CLICK_SLOP = 4
  */
 export function WidgetView() {
   const state = useAppState()
-  // Once a second, as the second turns: the widget shares the TVs' process (see useNow).
-  const now = useNow(1000, { alignToSecond: true })
+  // Once a second, at the start of it: the widget shares the TVs' process, which spread their
+  // redraws over the rest of the second (see TvView).
+  const now = useNow(1000, { phaseMs: 0 })
   useLiteClass(state?.settings.liteMode ?? false)
   // The window is transparent: nothing of the page's own backdrop may show behind the cards.
   useEffect(() => {
