@@ -25,3 +25,13 @@ test('the sparks are hidden and the decorative loops stop', () => {
   expect(css).toMatch(/html\.lite \.fs-sparks\s*\{[^}]*display:\s*none/)
   expect(css).toMatch(/html\.lite \.fs__logo\s*\{[^}]*animation-name:\s*hero-pop,\s*none/)
 })
+
+test('every element the slow sheen wanders over stops it in Modo leve', () => {
+  const premium = readFileSync(join(process.cwd(), 'src/renderer/src/styles/tv-premium.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const sheened = premium
+    .split('}')
+    .filter((block) => /animation:\s*premium-sheen/.test(block))
+    .flatMap((block) => block.split('{')[0]!.split(',').map((s) => s.trim()))
+  expect(sheened.length).toBeGreaterThan(0)
+  for (const s of sheened) expect(selectors).toContain(`html.lite ${s}`)
+})

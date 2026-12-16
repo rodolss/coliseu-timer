@@ -6,9 +6,10 @@
  * Every rule starts with html.lite, so it wins over tv.css and tv-premium.css.
  */
 
-/* Rest screen and calendar: the huge slow glows and the drifting logo. */
+/* Rest screen and calendar (Hoje, Programação): the huge slow glows, the sheen and the drifting logo. */
 html.lite .tv--idle::before,
 html.lite .tv--idle::after,
+html.lite .tv--board::after,
 html.lite .tv-idle__drift,
 html.lite .tv-idle__drift-y {
   animation: none;
