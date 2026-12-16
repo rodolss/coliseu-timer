@@ -2350,8 +2350,8 @@ button.chip-btn:hover {
   color: #ff8a92;
 }
 
-/* Paused: the colour of where it stopped, dimmed. */
-.tv-chip[data-state='paused'] .tv-chip__time {
+/* Paused, in any phase: the colour of where it stopped, dimmed. */
+.tv-chip[data-paused] .tv-chip__time {
   opacity: 0.72;
 }
 

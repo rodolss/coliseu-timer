@@ -190,7 +190,7 @@ export function TvCard({
             <span className="tv-chip tv-chip--rest">Tela de descanso</span>
           ) : (
             shown.map(({ championship: c }) => (
-              <span key={c.id} className="tv-chip" data-state={c.ended ? 'ended' : visualState(c.timer, now)} data-phase={c.ended ? undefined : timerPhase(c.timer, now)} style={{ '--c': c.color } as CSSProperties}>
+              <span key={c.id} className="tv-chip" data-state={c.ended ? 'ended' : visualState(c.timer, now)} data-phase={c.ended ? undefined : timerPhase(c.timer, now)} data-paused={(!c.ended && c.timer.status === 'paused') || undefined} style={{ '--c': c.color } as CSSProperties}>
                 <span className="color-dot" />
                 <span className="tv-chip__name">{c.name}</span>
                 <time className="tv-chip__time">{c.ended ? 'Fim' : formatTime(remainingAt(c.timer, now))}</time>

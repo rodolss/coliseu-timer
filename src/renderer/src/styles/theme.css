@@ -338,7 +338,8 @@ button {
   color: #e6e2dc;
 }
 
-.timer-face[data-state='paused'] .timer-face__time {
+/* Paused, in any phase (paused in extra time the state says overtime): the phase colour, dimmed. */
+.timer-face[data-paused] .timer-face__time {
   opacity: 0.72;
 }
 

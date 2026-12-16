@@ -26,3 +26,11 @@ test('the timers no longer use the overtime orange', () => {
     expect(offending.map(([selector]) => `${file}: ${selector}`)).toEqual([])
   }
 })
+
+test('a paused timer is dimmed by data-paused, whatever its phase (the state says overtime when paused below zero)', () => {
+  const dims = (file: string, selector: string) =>
+    rules(read(file)).some(([s, body]) => s.split(',').map((x) => x.trim()).includes(selector) && /opacity:\s*0\.\d+/.test(body))
+  expect(dims('theme.css', '.timer-face[data-paused] .timer-face__time')).toBe(true)
+  expect(dims('organizer.css', '.tv-chip[data-paused] .tv-chip__time')).toBe(true)
+  expect(dims('widget.css', '.widget__row[data-paused] .widget__time')).toBe(true)
+})

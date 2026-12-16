@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Championship } from '@shared/model'
 import { NO_PRIZE } from '@shared/prize'
-import { createTimer, startTimer, tickTimer } from '@shared/timer'
+import { createTimer, pauseTimer, startTimer, tickTimer } from '@shared/timer'
 import { TimerFace } from './TimerFace'
 
 function championship(timer = createTimer(3000000, { overtimeEnabled: true, overtimeDurationMs: 300000 })): Championship {
@@ -84,4 +84,20 @@ test('the face says its phase: green, yellow, red', () => {
   expect(phase(started, 240_000)).toBe('ok') // 6 min left
   expect(phase(started, 360_000)).toBe('warn') // 4 min left
   expect(phase(started, 660_000)).toBe('over') // extra time
+})
+
+test('a paused face says so in any phase, so it is dimmed in extra time too', () => {
+  const ten = createTimer(600_000, { overtimeEnabled: true, overtimeDurationMs: 300000 })
+  const started = startTimer(ten, 0)
+  const paused = (timer: Championship['timer'], now: number) => {
+    const { unmount } = render(<TimerFace championship={championship(timer)} now={now} size="tv" />)
+    const face = screen.getByTestId('timer-face')
+    const value = [face.getAttribute('data-phase'), face.hasAttribute('data-paused')]
+    unmount()
+    return value
+  }
+  expect(paused(pauseTimer(started, 660_000), 700_000)).toEqual(['over', true]) // paused 1 min into extra time
+  expect(paused(pauseTimer(started, 360_000), 400_000)).toEqual(['warn', true])
+  expect(paused(started, 660_000)).toEqual(['over', false])
+  expect(paused(ten, 0)).toEqual(['idle', false])
 })

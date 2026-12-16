@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { Championship, Tv } from '@shared/model'
-import { startTimer } from '@shared/timer'
+import { pauseTimer, startTimer } from '@shared/timer'
 import { installFakeApi, makeChampionship, makeState, makeTv } from '../test-utils'
 import { DRAG_TYPE, TvCard } from './TvCard'
 
@@ -227,4 +227,17 @@ test('the TV chips carry the timer phase; an ended tournament has none', () => {
   const { container } = render(<TvCard tv={tv} championships={[late, done]} now={NOW} display={samsung} collapsible open={false} />)
   const chips = [...container.querySelectorAll('.tv-chip')]
   expect(chips.map((c) => c.getAttribute('data-phase'))).toEqual(['warn', null])
+})
+
+test('a chip paused in extra time stays red and says it is paused', () => {
+  const base = makeChampionship({ name: 'MAGIC', durationMs: 50 * 60_000 })
+  const paused = { ...base, timer: pauseTimer(startTimer(base.timer, NOW - 52 * 60_000), NOW) }
+  const running = { ...makeChampionship({ name: 'POKEMON', durationMs: 50 * 60_000 }), timer: startTimer(base.timer, NOW - 52 * 60_000) }
+  const tv = makeTv({ layout: 2, slots: [paused.id, running.id] })
+  const { container } = render(<TvCard tv={tv} championships={[paused, running]} now={NOW} display={samsung} collapsible open={false} />)
+  const chips = [...container.querySelectorAll('.tv-chip')]
+  expect(chips.map((c) => [c.getAttribute('data-phase'), c.hasAttribute('data-paused')])).toEqual([
+    ['over', true],
+    ['over', false]
+  ])
 })
