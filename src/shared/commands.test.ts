@@ -295,7 +295,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108, liteMode: false })
+    expect(s.settings).toEqual({ alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108, liteMode: false })
   })
 })
 
@@ -571,5 +571,26 @@ describe('content shared on a screen', () => {
   test('nothing to change keeps the same state', () => {
     const s = tvs()
     expect(run(s, { type: 'share/remove', target: { tvs: ['a', 'nope'] }, key: 'live:w1' })).toBe(s)
+  })
+})
+
+describe('alarm repeats for every game at once', () => {
+  const run = (s: AppState, cmd: Command) => applyCommand(s, cmd, 0, () => 'c1')
+  const start = () => {
+    const s = defaultState(() => 'p' + Math.random())
+    return run(s, { type: 'championship/create', input: championshipInputFromPreset(s.presets[0]!) })
+  }
+  const plays = (list: { alarmPlaysTimeUp: number; alarmPlaysFinal: number }[]) => [...new Set(list.map((x) => `${x.alarmPlaysTimeUp}/${x.alarmPlaysFinal}`))]
+
+  test('changes every model and open tournament, one situation at a time, and is remembered', () => {
+    const s = run(start(), { type: 'alarms/setPlays', timeUp: 3 })
+    expect([plays(s.presets), plays(s.championships)]).toEqual([['3/2'], ['3/2']])
+    expect(s.settings).toMatchObject({ alarmPlaysTimeUp: 3, alarmPlaysFinal: 2 })
+    expect(parseState(JSON.parse(JSON.stringify(s)), 0, () => 'n').settings).toMatchObject({ alarmPlaysTimeUp: 3, alarmPlaysFinal: 2 })
+  })
+
+  test('stays between none and ten', () => {
+    expect(run(start(), { type: 'alarms/setPlays', final: 99 }).settings.alarmPlaysFinal).toBe(10)
+    expect(run(start(), { type: 'alarms/setPlays', final: -1 }).presets[0]!.alarmPlaysFinal).toBe(0)
   })
 })

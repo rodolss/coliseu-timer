@@ -50,6 +50,13 @@ export const PATCH_NOTES: PatchNote[] = [
         media: '1.11.0/premiacao-tv.gif'
       },
       {
+        heading: 'Toques do alarme nas Configurações',
+        kind: 'melhoria',
+        text: 'Quantas vezes o som toca no fim do tempo e no fim do tempo extra agora se escolhe nas Configurações, de uma vez para todos os jogos. Cada modelo ainda pode ter o seu.',
+        where: 'Configurações › Alarmes',
+        media: '1.11.0/alarmes.gif'
+      },
+      {
         heading: 'Número de cada tela no painel',
         kind: 'melhoria',
         text: 'Cada TV da lista Telas do painel agora mostra o número da sua tela, o mesmo que aparece nela ao clicar em Identificar. Enquanto as telas mostram os números, eles acendem também no painel, para saber qual é qual na hora.',

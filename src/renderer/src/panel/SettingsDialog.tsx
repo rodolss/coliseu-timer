@@ -12,10 +12,13 @@ import { brandLogo } from '../media'
 import { HistoryDialog } from './HistoryDialog'
 import { ROTATIONS, Switch } from './TvSettingsDialog'
 
-type SettingsTab = 'telas' | 'loja' | 'torneios' | 'computador'
+import { AlarmSettings } from './AlarmSettings'
+
+type SettingsTab = 'telas' | 'alarmes' | 'loja' | 'torneios' | 'computador'
 
 const TABS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'telas', label: 'Telas e TVs', hint: 'Imagem, som e mensagens' },
+  { id: 'alarmes', label: 'Alarmes', hint: 'Quantas vezes o som toca' },
   { id: 'loja', label: 'Sua loja', hint: 'Nome, logo, check-in e mesas' },
   { id: 'torneios', label: 'Torneios', hint: 'Histórico e intervalos' },
   { id: 'computador', label: 'Computador', hint: 'Som, mouse e inicialização' }
@@ -234,6 +237,10 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
             </div>
           </div>
         )}
+      </section>
+
+      <section className="settings-section" role="tabpanel" hidden={tab !== 'alarmes'}>
+        <AlarmSettings state={state} />
       </section>
 
       <section className="settings-section" role="tabpanel" hidden={tab !== 'loja'}>

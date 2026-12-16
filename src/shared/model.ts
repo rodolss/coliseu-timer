@@ -148,6 +148,9 @@ export interface Tv {
 }
 
 export interface Settings {
+  /** Alarm repeats chosen for every game (each model and tournament can still have its own). */
+  alarmPlaysTimeUp: number
+  alarmPlaysFinal: number
   openAtLogin: boolean
   panelAudioDeviceId: string
   testMode: boolean

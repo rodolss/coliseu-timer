@@ -74,7 +74,9 @@ function initialInput(mode: ChampionshipDialogMode, state: AppState): Championsh
   }
   const first = state.presets[0]
   // The title is the tournament format, picked below; the game comes from the preset.
-  return first ? { ...championshipInputFromPreset(first), name: '' } : BLANK
+  return first
+    ? { ...championshipInputFromPreset(first), name: '' }
+    : { ...BLANK, alarmPlaysTimeUp: state.settings.alarmPlaysTimeUp, alarmPlaysFinal: state.settings.alarmPlaysFinal }
 }
 
 function toPresetInput(input: ChampionshipInput): PresetInput {

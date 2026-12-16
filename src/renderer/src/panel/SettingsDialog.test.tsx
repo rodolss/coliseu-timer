@@ -216,3 +216,25 @@ test('Modo leve can be turned on in Computador, and says how much memory this co
   fireEvent.click(box)
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { liteMode: true } })
 })
+
+describe('alarm settings', () => {
+  const open = (s = state) => {
+    render(<SettingsDialog state={s} onClose={vi.fn()} />)
+    goTo('Alarmes')
+  }
+
+  test('each situation is chosen in its own field, for every game', () => {
+    open()
+    fireEvent.change(screen.getByLabelText('Toques ao fim do tempo'), { target: { value: '3' } })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/setPlays', timeUp: 3 })
+    fireEvent.change(screen.getByLabelText('Toques ao fim do tempo extra'), { target: { value: '0' } })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/setPlays', final: 0 })
+    expect(screen.queryByRole('button', { name: 'Igualar todos' })).not.toBeInTheDocument()
+  })
+
+  test('a model with its own numbers is pointed out, and can be made equal', () => {
+    open({ ...state, presets: state.presets.map((p, i) => (i === 0 ? { ...p, alarmPlaysTimeUp: 5 } : p)) })
+    fireEvent.click(screen.getByRole('button', { name: 'Igualar todos' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/setPlays', timeUp: 1, final: 2 })
+  })
+})

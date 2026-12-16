@@ -69,6 +69,22 @@ export const takes = [
     }
   },
   {
+    name: 'alarmes',
+    scene: 'alarmes',
+    viewport: { width: 1080, height: 675 },
+    out: OUT,
+    fps: 12,
+    async play(t) {
+      await t.sleep(900)
+      await t.click('text:Alarmes', 900)
+      await t.sleep(1400)
+      await t.move('.settings-break select', 800)
+      // A native list cannot be clicked by the recorder: the choice is made for it.
+      await t.exec(`(() => { const s = document.querySelectorAll('.settings-break select')[0]; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '3'); s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+      await t.sleep(2600)
+    }
+  },
+  {
     name: 'modo-leve',
     scene: 'modo-leve',
     viewport: PANEL,

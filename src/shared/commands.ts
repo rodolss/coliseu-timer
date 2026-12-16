@@ -46,6 +46,8 @@ export type ShareTarget = { championship: string } | { tvs: string[] }
 export type ShareContent = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string } | { kind: 'prize' }
 
 export type Command =
+  /** How many times the alarm plays, for every model and open tournament. */
+  | { type: 'alarms/setPlays'; timeUp?: number; final?: number }
   | { type: 'championship/create'; input: ChampionshipInput }
   | { type: 'championship/update'; id: string; patch: Partial<ChampionshipInput> }
   | { type: 'championship/remove'; id: string }
@@ -464,6 +466,18 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         ...state,
         customFormats: { ...state.customFormats, [cmd.game]: list.filter((f) => f !== cmd.name) },
         formatRules: { ...state.formatRules, [cmd.game]: rules }
+      }
+    }
+    case 'alarms/setPlays': {
+      const patch = {
+        ...(cmd.timeUp !== undefined ? { alarmPlaysTimeUp: clampPlays(cmd.timeUp) } : {}),
+        ...(cmd.final !== undefined ? { alarmPlaysFinal: clampPlays(cmd.final) } : {})
+      }
+      return {
+        ...state,
+        presets: state.presets.map((p) => ({ ...p, ...patch })),
+        championships: state.championships.map((c) => ({ ...c, ...patch })),
+        settings: { ...state.settings, ...patch }
       }
     }
     case 'settings/update':

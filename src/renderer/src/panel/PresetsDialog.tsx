@@ -35,6 +35,8 @@ const NEW_PRESET: PresetInput = {
   prize: NO_PRIZE
 }
 
+const newPreset = ({ settings }: AppState) => ({ ...NEW_PRESET, alarmPlaysTimeUp: settings.alarmPlaysTimeUp, alarmPlaysFinal: settings.alarmPlaysFinal })
+
 export function durationLabel(ms: number): string {
   return ms % 60000 === 0 ? `${ms / 60000} min` : formatTime(ms)
 }
@@ -49,7 +51,7 @@ export function PresetsDialog({ state, onClose, page = false }: { state: AppStat
 
   // As a window, the form takes its place; as a page, it opens over the cards.
   if (editing && !page) {
-    return <PresetForm preset={editing.preset} state={state} onDone={() => setEditing(null)} blank={NEW_PRESET} />
+    return <PresetForm preset={editing.preset} state={state} onDone={() => setEditing(null)} blank={newPreset(state)} />
   }
 
   const newButton = (
@@ -109,7 +111,7 @@ export function PresetsDialog({ state, onClose, page = false }: { state: AppStat
           </li>
         ))}
       </ul>
-      {editing && page && <PresetForm preset={editing.preset} state={state} onDone={() => setEditing(null)} blank={NEW_PRESET} />}
+      {editing && page && <PresetForm preset={editing.preset} state={state} onDone={() => setEditing(null)} blank={newPreset(state)} />}
       {removing && (
         <ConfirmDialog
           title={`Remover ${removing.name}?`}
