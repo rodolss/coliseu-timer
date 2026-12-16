@@ -133,10 +133,7 @@ const ORBIT_Y_MS = 89_000
 
 export function TvView({ tvId }: { tvId: string }) {
   const state = useAppState()
-  // Once a second, each TV at its own moment of the second (the widget takes the start of it):
-  // the TVs share one process, and their redraws spread out instead of coming all at once.
-  const tvs = state?.tvs ?? []
-  const now = useNow(1000, { phaseMs: Math.round(((Math.max(0, tvs.findIndex((t) => t.id === tvId)) + 1) * 1000) / (tvs.length + 1)) })
+  const now = useNow()
   const tv = state?.tvs.find((t) => t.id === tvId)
   useLiteClass(state?.settings.liteMode ?? false)
   const rotation = tv?.rotation ?? 0
