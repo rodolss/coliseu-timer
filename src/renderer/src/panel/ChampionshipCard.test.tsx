@@ -190,16 +190,16 @@ describe('print on the TV', () => {
   })
 
   test('with a print on the TV it can be swapped or taken off', () => {
-    const c = makeChampionship({ name: 'MAGIC', snapshot: 'print-1.png' })
+    const c = makeChampionship({ name: 'MAGIC', shares: [{ kind: 'print', file: 'print-1.png', until: null }] })
     renderCard(c)
     expect(screen.getByRole('button', { name: 'Trocar Conteúdo' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setSnapshot', id: c.id, file: null })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { championship: c.id }, key: 'print:print-1.png' })
   })
 })
 
 test('the card says when the print leaves the TV', () => {
-  const c = makeChampionship({ name: 'MAGIC', snapshot: 'print-1.png', snapshotUntil: NOW + 6 * 60_000 + 10_000 })
+  const c = makeChampionship({ name: 'MAGIC', shares: [{ kind: 'print', file: 'print-1.png', until: NOW + 6 * 60_000 + 10_000 }] })
   renderCard(c)
   expect(screen.getByText('sai em 06:10')).toBeInTheDocument()
 })
@@ -371,10 +371,10 @@ test('Próxima rodada is off until the round has been started', () => {
 })
 
 test('a window shown live says so and can be removed', () => {
-  renderCard(makeChampionship({ liveWindow: 'w1' }))
-  expect(screen.getByText(/Janela ao vivo na TV/)).toBeInTheDocument()
+  renderCard(makeChampionship({ shares: [{ kind: 'live', source: 'w1', name: 'Pareamento' }] }))
+  expect(screen.getByText(/Ao vivo: Pareamento/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
-  expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setLive', id: expect.any(String), source: null })
+  expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { championship: expect.any(String) }, key: 'live:w1' })
 })
 
 describe('the card puts the championship on a TV, and ends it early', () => {

@@ -28,7 +28,7 @@ test('"Ao vivo" shows that window live on the TV for this championship', async (
   const onClose = vi.fn()
   render(<ChampionshipShareDialog championship={magic} onClose={onClose} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Ao vivo: Pareamentos - Google Chrome' }))
-  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'championship/setLive', id: magic.id, source: 'w1' })
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { championship: magic.id }, content: { kind: 'live', source: 'w1', name: 'Pareamentos - Google Chrome' }, mode: 'replace' })
   expect(onClose).toHaveBeenCalled()
 })
 
@@ -39,7 +39,7 @@ test('"Print" takes the print of the window and shows it on the TV', async () =>
   fireEvent.click(await screen.findByRole('button', { name: 'Print: Pareamentos - Google Chrome' }))
   await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(fake.api.captureWindow).toHaveBeenCalledWith('w1')
-  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'championship/setSnapshot', id: magic.id, file: 'print-1.png' })
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { championship: magic.id }, content: { kind: 'print', file: 'print-1.png' }, mode: 'replace' })
 })
 
 test('a window closed in the meantime gives a message instead of a print', async () => {

@@ -24,9 +24,7 @@ function sampleState(): AppState {
         round: 2,
         timer: createTimer(preset.durationMs, preset),
         pausedByPauseAll: false,
-        snapshot: null,
-        snapshotUntil: null,
-        liveWindow: null,
+        shares: [],
         ended: false,
         startedAt: null,
         endedAt: null,
@@ -44,8 +42,7 @@ function sampleState(): AppState {
         slots: ['c1'],
         message: 'Pareamentos no mural',
         alarmOnTv: true,
-        snapshot: null,
-        liveWindow: null,
+        shares: [],
         audioDeviceId: '',
         released: false,
         rotation: 0,
@@ -211,26 +208,16 @@ test('empty slots between championships are closed when loading', () => {
   expect(tv.slots).toEqual(['c1'])
 })
 
-test('the print of a championship is kept; anything that is not a plain file name is dropped', () => {
+test('a print saved by an older version is kept, with its time; a bad name or a passed time drops it', () => {
   const s = JSON.parse(JSON.stringify(sampleState()))
-  s.championships[0].snapshot = '3f2b0c1e-1111-2222-3333-444455556666.png'
-  expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBe('3f2b0c1e-1111-2222-3333-444455556666.png')
-  s.championships[0].snapshot = '../state.json'
-  expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBeNull()
-})
-
-test('the time the print leaves the TV is kept', () => {
-  const s = JSON.parse(JSON.stringify(sampleState()))
-  s.championships[0].snapshot = 'abc.png'
-  s.championships[0].snapshotUntil = NOW + 60_000
-  expect(parseState(s, NOW, idGen()).championships[0]!.snapshotUntil).toBe(NOW + 60_000)
-})
-
-test('a print saved after its time is gone when loading', () => {
-  const s = JSON.parse(JSON.stringify(sampleState()))
-  s.championships[0].snapshot = 'abc.png'
-  s.championships[0].snapshotUntil = NOW - 1
-  expect(parseState(s, NOW, idGen()).championships[0]!.snapshot).toBeNull()
+  delete s.championships[0].shares
+  const load = (snapshot: string, snapshotUntil: number) => {
+    Object.assign(s.championships[0], { snapshot, snapshotUntil })
+    return parseState(s, NOW, idGen()).championships[0]!.shares
+  }
+  expect(load('abc.png', NOW + 60_000)).toEqual([{ kind: 'print', file: 'abc.png', until: NOW + 60_000 }])
+  expect(load('../state.json', NOW + 60_000)).toEqual([])
+  expect(load('abc.png', NOW - 1)).toEqual([])
 })
 
 test('the store brand: Coliseu by default; a name and logo of their own survive a restart', () => {
@@ -248,7 +235,7 @@ test('a TV runs no slideshow during tournaments unless turned on', () => {
   let n = 0
   const id = () => `s${++n}`
   const base = defaultState(id)
-  const tvRaw = { id: 't1', name: 'TV', display: null, layout: 1, slots: [null], message: '', snapshot: null, liveWindow: null, alarmOnTv: true, released: false, rotation: 0, audioDeviceId: '' }
+  const tvRaw = { id: 't1', name: 'TV', display: null, layout: 1, slots: [null], message: '', shares: [], alarmOnTv: true, released: false, rotation: 0, audioDeviceId: '' }
   expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]!.slideshow).toBe(false)
   expect(parseState({ ...base, tvs: [{ ...tvRaw, slideshow: true }] }, 0, id).tvs[0]!.slideshow).toBe(true)
 })
@@ -283,7 +270,7 @@ test('a saved championship named "Standart" is renamed "Standard"', () => {
 
 test("a TV shows today's and the next days' tournaments unless turned off (older data: on)", () => {
   const base = defaultState(idGen())
-  const tvRaw = { id: 'tv1', name: 'TV', display: null, layout: 1, slots: [null], message: '', snapshot: null, liveWindow: null, alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 }
+  const tvRaw = { id: 'tv1', name: 'TV', display: null, layout: 1, slots: [null], message: '', shares: [], alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 }
   const id = idGen()
   expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true, showFeatured: true })
   expect(parseState({ ...base, tvs: [{ ...tvRaw, showToday: false, showUpcoming: false }] }, 0, id).tvs[0]).toMatchObject({ showToday: false, showUpcoming: false })
@@ -381,8 +368,10 @@ describe('Modo leve (liteMode)', () => {
   })
 })
 
-test('a screen keeps its print after a restart, but not its live window', () => {
-  const saved = { ...defaultState(() => 'p'), tvs: [{ id: 'a', name: 'TV', slots: [], layout: 1, snapshot: 'p.png', liveWindow: 'w1' }, { id: 'b', name: 'TV 2', slots: [], layout: 1, snapshot: '../x.png' }] }
+test('a screen keeps its prints after a restart, but not its live windows', () => {
+  const shares = [{ kind: 'live', source: 'w1', name: 'W' }, { kind: 'print', file: 'p.png', until: null }]
+  const bad = [{ kind: 'print', file: '../x.png', until: null }]
+  const saved = { ...defaultState(() => 'p'), tvs: [{ id: 'a', name: 'TV', slots: [], layout: 1, shares }, { id: 'b', name: 'TV 2', slots: [], layout: 1, shares: bad }] }
   const tvs = parseState(JSON.parse(JSON.stringify(saved)), 0, () => 'n').tvs
-  expect(tvs.map((t) => [t.snapshot, t.liveWindow])).toEqual([['p.png', null], [null, null]])
+  expect(tvs.map((t) => t.shares)).toEqual([[{ kind: 'print', file: 'p.png', until: null }], []])
 })

@@ -257,7 +257,7 @@ describe('sharing content on a screen', () => {
   test('the clicked screen comes checked', async () => {
     await open()
     fireEvent.click(screen.getByRole('button', { name: 'Ao vivo: Pareamento' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/setLive', ids: ['a'], source: 'window:1' })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { tvs: ['a'] }, content: { kind: 'live', source: 'window:1', name: 'Pareamento' }, mode: 'replace' })
   })
 
   test('"Todas" shares on every screen, and with none checked nothing can be picked', async () => {
@@ -266,12 +266,43 @@ describe('sharing content on a screen', () => {
     expect(screen.getByRole('button', { name: 'Ao vivo: Pareamento' })).toBeDisabled()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Todas' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ao vivo: Pareamento' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/setLive', ids: ['a', 'b'], source: 'window:1' })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { tvs: ['a', 'b'] }, content: { kind: 'live', source: 'window:1', name: 'Pareamento' }, mode: 'replace' })
   })
 
   test('the card says what is shared and takes it off', () => {
-    render(<TvCard tv={makeTv({ id: 'a', snapshot: 'p.png' })} championships={[]} now={NOW} display={samsung} />)
+    render(<TvCard tv={makeTv({ id: 'a', shares: [{ kind: 'print', file: 'p.png', until: null }] })} championships={[]} now={NOW} display={samsung} />)
     fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/setSnapshot', ids: ['a'], file: null })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { tvs: ['a'] }, key: 'print:p.png' })
+  })
+})
+
+describe('two things shared on a screen', () => {
+  const source = { id: 'window:2', name: 'Classificação', thumbnail: 'data:,', icon: null }
+  const one = { kind: 'print' as const, file: 'p.png', until: null }
+  const two = [one, { kind: 'live' as const, source: 'w1', name: 'Pareamento' }]
+  const render2 = (shares: Tv['shares']) => {
+    const fake = installFakeApi(makeState())
+    fake.api.listWindows = async () => [source]
+    dispatch = fake.dispatch
+    render(<TvCard tv={makeTv({ id: 'a', shares })} championships={[]} now={NOW} display={samsung} />)
+  }
+  const pickLive = async () => fireEvent.click(await screen.findByRole('button', { name: 'Ao vivo: Classificação' }))
+  const content = { kind: 'live', source: 'window:2', name: 'Classificação' }
+
+  test('a second one is added beside the first', async () => {
+    render2([one])
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar outro' }))
+    await pickLive()
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { tvs: ['a'] }, content, mode: 'add' })
+  })
+
+  test('with two, each has its own swap and remove, and no third fits', async () => {
+    render2(two)
+    expect(screen.queryByRole('button', { name: 'Adicionar outro' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remover' })[1]!)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { tvs: ['a'] }, key: 'live:w1' })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Trocar Conteúdo' })[0]!)
+    await pickLive()
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { tvs: ['a'] }, content, mode: { swap: 'print:p.png' } })
   })
 })

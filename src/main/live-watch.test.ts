@@ -2,7 +2,8 @@ import { expect, test, vi } from 'vitest'
 import type { Championship, Tv } from '@shared/model'
 import { createLiveWatch, type LiveSource } from './live-watch'
 
-const champ = (id: string, liveWindow: string | null) => ({ id, liveWindow }) as Championship
+const shares = (source: string | null) => (source ? [{ kind: 'live', source, name: source }] : [])
+const champ = (id: string, source: string | null) => ({ id, shares: shares(source) }) as Championship
 const open = (id: string): LiveSource => ({ id, hasPicture: true })
 
 function setup(initial: Championship[], sources: LiveSource[]) {
@@ -24,14 +25,14 @@ test('a window that is gone leaves the TV (and the timer comes back) after two c
   await watch.check()
   expect(dispatch).not.toHaveBeenCalled() // one miss may be a blink
   await watch.check()
-  expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setLive', id: 'c1', source: null })
+  expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { championship: 'c1' }, key: 'live:w1' })
 })
 
 test('a minimized window (no picture) leaves the TV too', async () => {
   const { dispatch, watch } = setup([champ('c1', 'w1')], [{ id: 'w1', hasPicture: false }])
   await watch.check()
   await watch.check()
-  expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setLive', id: 'c1', source: null })
+  expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { championship: 'c1' }, key: 'live:w1' })
 })
 
 test('a blink that comes back does not count', async () => {
@@ -53,9 +54,9 @@ test('nothing live means nothing is asked of Windows', async () => {
 
 test('a closed window leaves a screen it was shared on', async () => {
   const dispatch = vi.fn()
-  const tvs = [{ id: 't1', liveWindow: 'w1' }, { id: 't2', liveWindow: 'w2' }]
+  const tvs = [{ id: 't1', shares: shares('w1') }, { id: 't2', shares: shares('w2') }]
   const watch = createLiveWatch({ championships: () => [], tvs: () => tvs as Tv[], sources: async () => [open('w2')], dispatch })
   await watch.check()
   await watch.check()
-  expect(dispatch.mock.calls).toEqual([[{ type: 'tv/setLive', ids: ['t1'], source: null }]])
+  expect(dispatch.mock.calls).toEqual([[{ type: 'share/remove', target: { tvs: ['t1'] }, key: 'live:w1' }]])
 })

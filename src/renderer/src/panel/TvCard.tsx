@@ -3,17 +3,19 @@ import type { DisplayInfo } from '@shared/displays'
 import { formatTime, needsAttention, roundLabel, timerPhase, visualState } from '@shared/format'
 import { layoutGrid } from '@shared/layout'
 import type { Championship, Tv, TvLayout } from '@shared/model'
+import type { ShareMode } from '@shared/share'
 import { remainingAt } from '@shared/timer'
 import { dispatch } from '../api'
 import { colorVars } from '../colors'
-import { ChevronIcon, CloseIcon, EyeOffIcon, GearIcon, LiveIcon, MessageIcon, ShareIcon } from '../components/icons'
+import { ChevronIcon, CloseIcon, EyeOffIcon, GearIcon, MessageIcon, ShareIcon } from '../components/icons'
 import { Menu } from '../components/Menu'
 import { TimerFace } from '../components/TimerFace'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { toast } from '../components/toast'
-import { imageSrc, mediaSrc } from '../media'
+import { imageSrc } from '../media'
 import { gameName, situation } from './labels'
 import { ShareDialog } from './ShareDialog'
+import { ShareList } from './ShareList'
 import { TimerControls } from './TimerControls'
 
 export const DRAG_TYPE = 'application/x-coliseu-championship'
@@ -100,7 +102,7 @@ export function TvCard({
   numberLit = false,
   shareTargets
 }: Props) {
-  const [sharing, setSharing] = useState(false)
+  const [sharing, setSharing] = useState<ShareMode | null>(null)
   const [message, setMessage] = useState(tv.message)
   useEffect(() => setMessage(tv.message), [tv.message])
   const byId = new Map(championships.map((c) => [c.id, c]))
@@ -123,11 +125,9 @@ export function TvCard({
   // The preview is arranged like the TV: by how many championships it shows.
   const { cols, rows } = layoutGrid(Math.max(1, shown.length) as TvLayout)
   const status = displayStatus(display, testMode)
-  const shared = tv.liveWindow !== null || tv.snapshot !== null
+  const shared = tv.shares.length > 0
   // A timer in front of the shared content: say so, or it looks like sharing failed.
   const waiting = shared && shown.some(({ championship }) => needsAttention(championship, now))
-  const unshare = () =>
-    dispatch(tv.liveWindow !== null ? { type: 'tv/setLive', ids: [tv.id], source: null } : { type: 'tv/setSnapshot', ids: [tv.id], file: null })
   // The window covers its screen only when it is fullscreen on a TV screen of its own.
   const fullscreen = !testMode && !!display && !display.primary
   const setReleased = (released: boolean) => dispatch({ type: 'tv/update', id: tv.id, patch: { released } })
@@ -260,23 +260,17 @@ export function TvCard({
       </div>
 
       <div className="tv-card__share">
-        {shared ? (
-          <span className={`share${tv.liveWindow !== null ? ' share--live' : ''}`}>
-            {tv.liveWindow !== null ? <LiveIcon /> : <img className="share__thumb" src={mediaSrc(tv.snapshot!)} alt="Print na tela" />}
-            <span className="share__label">{waiting ? 'Esperando: o timer está na frente' : tv.liveWindow !== null ? 'Janela ao vivo na tela' : 'Print na tela'}</span>
-            <button type="button" className="link-btn" onClick={() => setSharing(true)}>
-              Trocar Conteúdo
-            </button>
-            <button type="button" className="link-btn link-btn--danger" title="Tirar o conteúdo da tela" onClick={unshare}>
-              Remover
-            </button>
-          </span>
-        ) : (
-          <button type="button" className="chip-btn" title="Mostrar uma janela ou um print nesta tela, com ou sem torneio" onClick={() => setSharing(true)}>
-            <ShareIcon />
-            Compartilhar Conteúdo
-          </button>
-        )}
+        {waiting && <span className="share__label">Esperando: o timer está na frente</span>}
+        <ShareList
+          shares={tv.shares}
+          now={now}
+          where="tela"
+          hint="Mostrar uma janela ou um print nesta tela, com ou sem torneio"
+          onShare={() => setSharing('replace')}
+          onAdd={() => setSharing('add')}
+          onSwap={(key) => setSharing({ swap: key })}
+          onRemove={(key) => dispatch({ type: 'share/remove', target: { tvs: [tv.id] }, key })}
+        />
       </div>
 
       <div className="tv-card__message">
@@ -329,7 +323,7 @@ export function TvCard({
       )}
         </>
       )}
-      {sharing && <ShareDialog tv={tv} targets={shareTargets ?? [tv]} onClose={() => setSharing(false)} />}
+      {sharing && <ShareDialog tv={tv} targets={shareTargets ?? [tv]} mode={sharing} onClose={() => setSharing(null)} />}
     </section>
   )
 }

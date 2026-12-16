@@ -12,7 +12,7 @@ interface Props {
   children?: ReactNode
   /** Nowhere to show it yet. */
   disabled?: boolean
-  onLive: (sourceId: string) => void
+  onLive: (sourceId: string, name: string) => void
   onPrint: (file: string) => void
   onClose: () => void
 }
@@ -33,7 +33,7 @@ export function SnapshotDialog({ title, printStays, children, disabled = false, 
   useEffect(load, [])
 
   const pickLive = (source: WindowSource) => {
-    onLive(source.id)
+    onLive(source.id, source.name)
     onClose()
   }
 

@@ -8,7 +8,8 @@ export function tickState(state: AppState, now: number): AppState {
     let next: Championship = c
     const timer = tickTimer(c.timer, now)
     if (timer !== c.timer) next = { ...next, timer }
-    if (c.snapshotUntil !== null && now >= c.snapshotUntil) next = { ...next, snapshot: null, snapshotUntil: null }
+    const shares = c.shares.filter((s) => s.kind !== 'print' || s.until === null || now < s.until)
+    if (shares.length !== c.shares.length) next = { ...next, shares }
     if (next !== c) changed = true
     return next
   })

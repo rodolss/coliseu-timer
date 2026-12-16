@@ -6,10 +6,10 @@ import { tablesOnTv } from '@shared/tables'
 import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
 import { Crossfade } from '../components/Crossfade'
-import { LiveWindow } from '../components/LiveWindow'
 import { QrCode } from '../components/QrCode'
+import { SharedContent } from '../components/SharedContent'
 import { TimerFace } from '../components/TimerFace'
-import { imageSrc, LOGO_SRC, mediaSrc } from '../media'
+import { imageSrc, LOGO_SRC } from '../media'
 import { popularGameName } from '../panel/labels'
 
 interface Props {
@@ -38,9 +38,7 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
   // Shared content (a print or a window shown live) takes the slot; the timer becomes a strip on top.
   // From the yellow on the ring comes back in front of it.
   const hidden = needsAttention(championship, now)
-  const live = hidden ? null : championship.liveWindow
-  const print = hidden ? null : championship.snapshot
-  const shared = live !== null || print !== null
+  const shared = !hidden && championship.shares.length > 0
   // Right after the tables are told: which ones the players use, beside the timer.
   const tables = tablesOnTv(championship, now)
   return (
@@ -72,12 +70,10 @@ export function TvSlot({ championship, now, forecast = null, checkin = null }: P
         )}
       </header>
       {/* The slot's content cross-fades: timer, check-in QR code, shared content, tournament over. */}
-      <Crossfade id={live ? `live:${live}` : print ? 'print' : championship.ended ? 'ended' : checkin ? 'checkin' : tables ? 'tables' : 'timer'} className="tv-slot__body">
-      {live ? (
-        <LiveWindow sourceId={live} className="tv-slot__print" />
-      ) : print ? (
-        // A print (pairings, standings) takes the slot; the timer stays visible in the strip above.
-        <img className="tv-slot__print" src={mediaSrc(print)} alt="" data-testid="tv-slot-print" />
+      <Crossfade id={shared ? 'shared' : championship.ended ? 'ended' : checkin ? 'checkin' : tables ? 'tables' : 'timer'} className="tv-slot__body">
+      {shared ? (
+        // Pairings, standings, a window live: they take the slot; the timer stays in the strip above.
+        <SharedContent shares={championship.shares} className="tv-slot__print" printTestId="tv-slot-print" />
       ) : championship.ended ? (
         // The tournament is over: no timer, just the news (and any content the organizer shares).
         <div className="tv-slot__ended">

@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react'
-import { formatClock, formatTime, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
+import { formatClock, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
+import type { ShareMode } from '@shared/share'
 import { tableRange, tablesLabel, TABLES_ON_TV_MS } from '@shared/tables'
 import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
 import { ConfirmDialog } from '../components/Dialog'
-import { FlagIcon, LinkIcon, LiveIcon, MoreIcon, PencilIcon, ResetIcon, ShareIcon, TrashIcon, TrophyIcon, TvIcon } from '../components/icons'
+import { FlagIcon, LinkIcon, MoreIcon, PencilIcon, ResetIcon, TrashIcon, TrophyIcon, TvIcon } from '../components/icons'
 import { Menu, MenuDivider, MenuItem, MenuLabel } from '../components/Menu'
 import { TimerFace } from '../components/TimerFace'
 import { toast } from '../components/toast'
 import type { AlarmProgress } from '../audio/AlarmPlayer'
 import { colorVars } from '../colors'
-import { imageSrc, mediaSrc } from '../media'
+import { imageSrc } from '../media'
 import { gameName } from './labels'
 import { PrizeDialog } from './PrizeDialog'
 import { ChampionshipShareDialog } from './ShareDialog'
+import { ShareList } from './ShareList'
 import { TimerControls } from './TimerControls'
 import { DRAG_TYPE } from './TvCard'
 
@@ -91,7 +93,7 @@ export function ChampionshipCard({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(c.name)
   const [confirm, setConfirm] = useState<Confirm>(null)
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = useState<ShareMode | null>(null)
   const running = c.timer.status === 'running'
   const pill = status(c, now, startLockedUntil)
   const tables = tableRange(c.players, c.firstTable)
@@ -306,44 +308,16 @@ export function ChampionshipCard({
           </span>
         )}
 
-        {c.liveWindow ? (
-          <span className="share share--live">
-            <LiveIcon />
-            <span className="share__label">Janela ao vivo na TV</span>
-            <button type="button" className="link-btn" onClick={() => setPicking(true)}>
-              Trocar Conteúdo
-            </button>
-            <button
-              type="button"
-              className="link-btn link-btn--danger"
-              title="Tirar o conteúdo da TV"
-              onClick={() => dispatch({ type: 'championship/setLive', id: c.id, source: null })}
-            >
-              Remover
-            </button>
-          </span>
-        ) : c.snapshot ? (
-          <span className="share">
-            <img className="share__thumb" src={mediaSrc(c.snapshot)} alt="Print na TV" />
-            <span className="share__label">{c.snapshotUntil !== null && `sai em ${formatTime(Math.max(0, c.snapshotUntil - now))}`}</span>
-            <button type="button" className="link-btn" onClick={() => setPicking(true)}>
-              Trocar Conteúdo
-            </button>
-            <button
-              type="button"
-              className="link-btn link-btn--danger"
-              title="Tirar o conteúdo da TV"
-              onClick={() => dispatch({ type: 'championship/setSnapshot', id: c.id, file: null })}
-            >
-              Remover
-            </button>
-          </span>
-        ) : (
-          <button type="button" className="chip-btn" onClick={() => setPicking(true)} title="Mostrar o pareamento ou a classificação na TV">
-            <ShareIcon />
-            Compartilhar Conteúdo
-          </button>
-        )}
+        <ShareList
+          shares={c.shares}
+          now={now}
+          where="TV"
+          hint="Mostrar o pareamento ou a classificação na TV"
+          onShare={() => setPicking('replace')}
+          onAdd={() => setPicking('add')}
+          onSwap={(key) => setPicking({ swap: key })}
+          onRemove={(key) => dispatch({ type: 'share/remove', target: { championship: c.id }, key })}
+        />
       </footer>
 
       {forecast && (
@@ -375,7 +349,7 @@ export function ChampionshipCard({
         </details>
       )}
 
-      {picking && <ChampionshipShareDialog championship={c} onClose={() => setPicking(false)} />}
+      {picking && <ChampionshipShareDialog championship={c} mode={picking} onClose={() => setPicking(null)} />}
 
       {confirm === 'prize' && <PrizeDialog championship={c} onClose={() => setConfirm(null)} />}
       {confirm === 'remove' && (

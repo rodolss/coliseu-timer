@@ -18,6 +18,7 @@ import type {
 import { DEFAULT_COLOR, isHexColor } from './palette'
 import { FORMAT_RULES, MAIN_FORMAT, sanitizeRule, type FormatRule } from './format-rules'
 import { logoRef, type GameLogoId } from './game-logos'
+import { MAX_SHARES, type Share } from './share'
 import { tickTimer, type TimerState, type TimerStatus } from './timer'
 import { gameOf } from './game-formats'
 import { defaultPrize, sanitizePrize } from './prize'
@@ -25,6 +26,7 @@ import { validPlayers } from './swiss'
 import { DEFAULT_CAPACITY, validCapacity, validFirstTable } from './tables'
 import type { WidgetPlace } from './widget'
 
+const PRINT_MS = 7 * 60_000
 export const DEFAULT_OVERTIME_MS = 5 * 60000
 export const DEFAULT_FINAL_MESSAGE = 'REPORTEM OS RESULTADOS'
 export const DEFAULT_ALARM_PLAYS_TIME_UP = 1
@@ -165,12 +167,20 @@ function parseTimer(raw: unknown): TimerState | null {
 
 const isPrintFile = (v: unknown): v is string => typeof v === 'string' && /^[\w-]+\.png$/i.test(v)
 
-/** The print shown on the TV and when it leaves; one whose time passed while closed is dropped. */
-function parseSnapshot(raw: Raw, now: number): { snapshot: string | null; snapshotUntil: number | null } {
-  const file = isPrintFile(raw.snapshot) ? raw.snapshot : null
-  if (!file) return { snapshot: null, snapshotUntil: null }
-  const until = isNum(raw.snapshotUntil) ? raw.snapshotUntil : now + 7 * 60_000
-  return until > now ? { snapshot: file, snapshotUntil: until } : { snapshot: null, snapshotUntil: null }
+/**
+ * The prints still up: one whose time passed while closed is dropped, and so is any live window (it
+ * cannot outlive the program: its capture id is only good while it runs).
+ */
+function parsePrints(raw: unknown, now: number, onScreen: boolean): Share[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .flatMap((s): Share[] => {
+      if (!isObj(s) || s.kind !== 'print' || !isPrintFile(s.file)) return []
+      if (onScreen) return [{ kind: 'print', file: s.file, until: null }]
+      const until = isNum(s.until) ? s.until : now + PRINT_MS
+      return until > now ? [{ kind: 'print', file: s.file, until }] : []
+    })
+    .slice(0, MAX_SHARES)
 }
 
 function parseChampionship(raw: unknown, now: number): Championship | null {
@@ -194,9 +204,8 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     firstTable: validFirstTable(raw.firstTable),
     tablesUntil: isNum(raw.tablesUntil) ? raw.tablesUntil : null,
     ...(normalizeUrl(raw.checkinUrl) ? { checkinUrl: normalizeUrl(raw.checkinUrl) } : {}),
-    ...parseSnapshot(raw, now),
-    // A live window cannot outlive the program (its capture id is only good while it runs).
-    liveWindow: null,
+    // Versions up to 1.10 saved one print as `snapshot` and `snapshotUntil`.
+    shares: parsePrints(Array.isArray(raw.shares) ? raw.shares : [{ kind: 'print', file: raw.snapshot, until: raw.snapshotUntil }], now, false),
     ...config
   }
 }
@@ -222,8 +231,7 @@ function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
     slots: resizeSlots(filled, layout),
     message: strOr(raw.message, ''),
     alarmOnTv: boolOr(raw.alarmOnTv, true),
-    snapshot: isPrintFile(raw.snapshot) ? raw.snapshot : null,
-    liveWindow: null,
+    shares: parsePrints(raw.shares, 0, true),
     // Safety first: after a restart every TV is back on top of its screen.
     released: false,
     rotation: ([0, 90, 180, 270] as const).find((r) => r === raw.rotation) ?? 0,

@@ -2421,3 +2421,17 @@ button.chip-btn:hover {
   align-items: center;
   gap: 0.4rem;
 }
+
+.tv-card__share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.share--live .share__label {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

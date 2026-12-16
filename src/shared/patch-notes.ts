@@ -38,7 +38,7 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         heading: 'Compartilhar conteúdo em qualquer tela',
         kind: 'novo',
-        text: 'Agora dá para mostrar uma janela ou um print em uma tela, ou em várias de uma vez, sem precisar de torneio. Fica até você remover. A partir do amarelo (últimos 5 minutos), o timer passa à frente do conteúdo e do slideshow.',
+        text: 'Agora dá para mostrar uma janela ou um print em uma tela, ou em várias de uma vez, sem precisar de torneio. Cabem até dois conteúdos ao mesmo tempo, nas telas e nos torneios. A partir do amarelo (últimos 5 minutos), o timer passa à frente do conteúdo e do slideshow.',
         where: 'Painel › Telas › Compartilhar Conteúdo',
         media: '1.11.0/compartilhar-tela.gif'
       },

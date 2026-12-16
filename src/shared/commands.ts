@@ -17,6 +17,7 @@ import {
   toggleTimer
 } from './timer'
 import { localTime } from './local-time'
+import { putShare, shareKey, type Share, type ShareMode } from './share'
 import { tickState } from './tick'
 
 /** How long a print stays on the TV before the full timer comes back. */
@@ -41,16 +42,17 @@ export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDevic
 
 export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation' | 'slideshow' | 'showToday' | 'showUpcoming' | 'showFeatured'>>
 
+export type ShareTarget = { championship: string } | { tvs: string[] }
+export type ShareContent = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string }
+
 export type Command =
   | { type: 'championship/create'; input: ChampionshipInput }
   | { type: 'championship/update'; id: string; patch: Partial<ChampionshipInput> }
   | { type: 'championship/remove'; id: string }
   | { type: 'championship/nextRound'; id: string }
-  | { type: 'championship/setSnapshot'; id: string; file: string | null }
-  | { type: 'championship/setLive'; id: string; source: string | null }
-  /** Content on the whole screen of these TVs (null takes it off). */
-  | { type: 'tv/setSnapshot'; ids: string[]; file: string | null }
-  | { type: 'tv/setLive'; ids: string[]; source: string | null }
+  /** Content besides the timers, on a championship's slot or on whole screens. */
+  | { type: 'share/put'; target: ShareTarget; content: ShareContent; mode: ShareMode }
+  | { type: 'share/remove'; target: ShareTarget; key: string }
   /** Shows again, for a few minutes, which tables the tournament uses. */
   | { type: 'championship/showTables'; id: string }
   | { type: 'championship/end'; id: string }
@@ -203,9 +205,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         round: Math.max(1, Math.floor(input.round) || 1),
         timer: createTimer(input.durationMs, input),
         pausedByPauseAll: false,
-        snapshot: null,
-        snapshotUntil: null,
-        liveWindow: null,
+        shares: [],
         ended: false,
         startedAt: null,
         endedAt: null,
@@ -286,19 +286,21 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'history/remove':
       return state.history.some((r) => r.id === cmd.id) ? { ...state, history: state.history.filter((r) => r.id !== cmd.id) } : state
-    case 'championship/setSnapshot':
-      return mapChampionship(state, cmd.id, (c) =>
-        c.snapshot === cmd.file && cmd.file === null
-          ? null
-          : { ...c, snapshot: cmd.file, snapshotUntil: cmd.file ? now + SNAPSHOT_MS : null, liveWindow: cmd.file ? null : c.liveWindow }
-      )
-    // A live window and a print never share the slot: choosing one replaces the other.
-    case 'championship/setLive':
-      return mapChampionship(state, cmd.id, (c) =>
-        c.liveWindow === cmd.source
-          ? null
-          : { ...c, liveWindow: cmd.source, snapshot: cmd.source ? null : c.snapshot, snapshotUntil: cmd.source ? null : c.snapshotUntil }
-      )
+    case 'share/put': {
+      const { target, content, mode } = cmd
+      if ('tvs' in target) {
+        const item: Share = content.kind === 'print' ? { ...content, until: null } : content
+        return mapTvs(state, target.tvs, (tv) => ({ ...tv, shares: putShare(tv.shares, item, mode) }))
+      }
+      const item: Share = content.kind === 'print' ? { ...content, until: now + SNAPSHOT_MS } : content
+      return mapChampionship(state, target.championship, (c) => ({ ...c, shares: putShare(c.shares, item, mode) }))
+    }
+    case 'share/remove': {
+      const without = <T extends { shares: Share[] }>(owner: T): T =>
+        owner.shares.some((s) => shareKey(s) === cmd.key) ? { ...owner, shares: owner.shares.filter((s) => shareKey(s) !== cmd.key) } : owner
+      if ('tvs' in cmd.target) return mapTvs(state, cmd.target.tvs, without)
+      return mapChampionship(state, cmd.target.championship, (c) => (without(c) === c ? null : without(c)))
+    }
     case 'championship/showTables':
       return mapChampionship(state, cmd.id, (c) => (tableRange(c.players, c.firstTable) ? { ...c, tablesUntil: now + TABLES_ON_TV_MS } : null))
     case 'championship/nextRound':
@@ -368,8 +370,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'tv/create': {
       const tv: Tv = {
-        snapshot: null,
-        liveWindow: null,
+        shares: [],
         id: newId(),
         name: cmd.name,
         display: cmd.display,
@@ -391,14 +392,6 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         : state.settings
       return { ...state, tvs: [...state.tvs, tv], settings }
     }
-    case 'tv/setSnapshot':
-      return mapTvs(state, cmd.ids, (tv) =>
-        cmd.file === null ? (tv.snapshot === null ? tv : { ...tv, snapshot: null }) : { ...tv, snapshot: cmd.file, liveWindow: null }
-      )
-    case 'tv/setLive':
-      return mapTvs(state, cmd.ids, (tv) =>
-        tv.liveWindow === cmd.source ? tv : { ...tv, liveWindow: cmd.source, snapshot: cmd.source ? null : tv.snapshot }
-      )
     case 'tv/update':
       return mapTv(state, cmd.id, (tv) => ({ ...tv, ...cmd.patch }))
     case 'tv/remove':

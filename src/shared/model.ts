@@ -1,3 +1,5 @@
+import type { Share } from './share'
+
 import type { FormatRule } from './format-rules'
 import type { PrizeConfig } from './prize'
 import type { TimerState } from './timer'
@@ -44,12 +46,8 @@ export interface Championship extends TimerConfig {
   round: number
   timer: TimerState
   pausedByPauseAll: boolean
-  /** Print of a window (pairings, standings) shown big on the TV, with the timer as a strip on top. */
-  snapshot: string | null
-  /** When the print leaves the TV and the full timer comes back (epoch ms). */
-  snapshotUntil: number | null
-  /** A window shown live on the TV (a capture source id), like the print but in real time. Lasts while that window is open and the program runs: never saved. */
-  liveWindow: string | null
+  /** Shown in its slot besides the timer (up to two). Live windows are never saved. */
+  shares: Share[]
   /** The organizer ended the tournament: the TV shows it ended (and any shared content). */
   ended: boolean
   /** First time round 1 was started (epoch ms): the tournament's start. */
@@ -124,10 +122,8 @@ export interface DisplayRef {
 }
 
 export interface Tv {
-  /** A print shared on the whole screen (a media file), until it is removed. */
-  snapshot: string | null
-  /** A window shown live on the whole screen (a capture source id). Never saved. */
-  liveWindow: string | null
+  /** Shared on the whole screen (up to two), until removed. Live windows are never saved. */
+  shares: Share[]
   id: string
   name: string
   display: DisplayRef | null

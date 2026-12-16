@@ -7,10 +7,10 @@ import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
 import { TvAudio } from '../audio/TvAudio'
 import { Crossfade } from '../components/Crossfade'
 import { GrowingSlots } from '../components/GrowingSlots'
-import { LiveWindow } from '../components/LiveWindow'
+import { SharedContent } from '../components/SharedContent'
 import { Ticker } from '../components/Ticker'
 import { useAppState, useLiteClass, useNow } from '../hooks'
-import { brandLogo, brandName, mediaSrc } from '../media'
+import { brandLogo, brandName } from '../media'
 import '../styles/tv.css'
 import '../styles/tv-premium.css'
 import '../styles/lite.css'
@@ -58,16 +58,11 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   const hold = shown.some(({ championship }) => needsAttention(championship, now))
 
   // Content shared on the screen covers whatever it shows, until a timer needs to be seen.
-  const share = tv.liveWindow ?? tv.snapshot
-  if (share && !hold) {
+  if (tv.shares.length > 0 && !hold) {
     return (
-      <Crossfade id={`share:${share}`} className="tv-mode">
+      <Crossfade id="share" className="tv-mode">
         <main className="tv">
-          {tv.liveWindow ? (
-            <LiveWindow sourceId={tv.liveWindow} className="tv__share" />
-          ) : (
-            <img className="tv__share" src={mediaSrc(share)} alt="" data-testid="tv-share" />
-          )}
+          <SharedContent shares={tv.shares} className="tv__share" printTestId="tv-share" />
           {bar()}
         </main>
       </Crossfade>

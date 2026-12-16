@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { applyCommand, championshipInputFromPreset, type Command } from './commands'
+import { applyCommand, championshipInputFromPreset, type Command, type ShareContent } from './commands'
+import { shareKey, type ShareMode } from './share'
 import type { AppState, NewId } from './model'
 import { defaultState, parseState } from './persistence'
 
@@ -218,8 +219,7 @@ describe('tvs', () => {
       slots: [null],
       message: '',
       alarmOnTv: true,
-      snapshot: null,
-      liveWindow: null,
+      shares: [],
       audioDeviceId: '',
       released: false,
       rotation: 0,
@@ -391,42 +391,41 @@ describe('adding championships to a TV', () => {
   })
 })
 
-describe('print on the TV', () => {
-  test('a championship gets a print and loses it again', () => {
-    let s = withChampionship()
-    const id = s.championships[0]!.id
-    expect(s.championships[0]!.snapshot).toBeNull()
-    s = run(s, [{ type: 'championship/setSnapshot', id, file: 'abc.png' }])
-    expect(s.championships[0]!.snapshot).toBe('abc.png')
-    s = run(s, [{ type: 'championship/setSnapshot', id, file: null }])
-    expect(s.championships[0]!.snapshot).toBeNull()
-  })
-
-  test('an unknown championship is left alone', () => {
+describe('content shared on a championship', () => {
+  const put = (s: AppState, id: string, content: ShareContent, mode: ShareMode, at = NOW) => applyCommand(s, { type: 'share/put', target: { championship: id }, content, mode }, at, newId)
+  const print = (file: string): ShareContent => ({ kind: 'print', file })
+  const live: ShareContent = { kind: 'live', source: 'w1', name: 'Pareamento' }
+  const setup = () => {
     const s = withChampionship()
-    expect(applyCommand(s, { type: 'championship/setSnapshot', id: 'nope', file: 'abc.png' }, NOW, newId)).toBe(s)
-  })
-})
+    return { s, id: s.championships[0]!.id }
+  }
 
-describe('print for 7 minutes', () => {
-  test('the print is set to leave the TV 7 minutes later', () => {
-    let s = withChampionship()
-    const id = s.championships[0]!.id
-    s = run(s, [{ type: 'championship/setSnapshot', id, file: 'abc.png' }])
-    expect(s.championships[0]!.snapshotUntil).toBe(NOW + 7 * 60_000)
-    s = run(s, [{ type: 'championship/setSnapshot', id, file: null }])
-    expect(s.championships[0]!.snapshotUntil).toBeNull()
-  })
-
-  test('after 7 minutes the print leaves the TV and the full timer comes back', async () => {
+  test('each print leaves the TV 7 minutes after it went in', async () => {
     const { tickState } = await import('./tick')
-    let s = withChampionship()
-    const id = s.championships[0]!.id
-    s = run(s, [{ type: 'championship/setSnapshot', id, file: 'abc.png' }])
-    expect(tickState(s, NOW + 6 * 60_000)).toBe(s)
-    const later = tickState(s, NOW + 7 * 60_000)
-    expect(later.championships[0]!.snapshot).toBeNull()
-    expect(later.championships[0]!.snapshotUntil).toBeNull()
+    const { s, id } = setup()
+    const one = put(s, id, print('a.png'), 'replace')
+    const two = put(one, id, print('b.png'), 'add', NOW + 60_000)
+    expect(two.championships[0]!.shares).toEqual([
+      { kind: 'print', file: 'a.png', until: NOW + 7 * 60_000 },
+      { kind: 'print', file: 'b.png', until: NOW + 8 * 60_000 }
+    ])
+    expect(tickState(two, NOW + 6 * 60_000)).toBe(two)
+    expect(tickState(two, NOW + 7 * 60_000).championships[0]!.shares).toEqual([{ kind: 'print', file: 'b.png', until: NOW + 8 * 60_000 }])
+  })
+
+  test('one is removed and the other stays; an unknown one changes nothing', () => {
+    const { s, id } = setup()
+    const two = put(put(s, id, print('a.png'), 'replace'), id, live, 'add')
+    const off = applyCommand(two, { type: 'share/remove', target: { championship: id }, key: 'print:a.png' }, NOW, newId)
+    expect(off.championships[0]!.shares).toEqual([live])
+    expect(applyCommand(off, { type: 'share/remove', target: { championship: id }, key: 'print:a.png' }, NOW, newId)).toBe(off)
+    expect(put(s, 'nope', live, 'replace')).toBe(s)
+  })
+
+  test('a live window is never restored after a restart', () => {
+    const { s, id } = setup()
+    const next = put(put(s, id, live, 'replace'), id, print('a.png'), 'add')
+    expect(parseState(JSON.parse(JSON.stringify(next)), NOW, newId).championships[0]!.shares).toEqual([{ kind: 'print', file: 'a.png', until: NOW + 7 * 60_000 }])
   })
 })
 
@@ -460,36 +459,6 @@ describe('reordering TVs', () => {
     expect(names(run(s, [{ type: 'tv/move', id: s.tvs[0]!.id, toIndex: 99 }]))).toEqual(['B', 'C', 'A'])
     expect(applyCommand(s, { type: 'tv/move', id: s.tvs[1]!.id, toIndex: 1 }, NOW, newId)).toBe(s)
     expect(applyCommand(s, { type: 'tv/move', id: 'nope', toIndex: 0 }, NOW, newId)).toBe(s)
-  })
-})
-
-describe('a window shown live on the TV', () => {
-  const fresh = () => {
-    const s = applyCommand(defaultState(newId), { type: 'championship/create', input: championshipInputFromPreset(defaultState(newId).presets[0]!) }, 0, newId)
-    return { s, id: s.championships[0]!.id }
-  }
-
-  test('setLive puts a window on the TV, and null takes it off', () => {
-    const { s, id } = fresh()
-    const live = applyCommand(s, { type: 'championship/setLive', id, source: 'window:1:0' }, 0, newId)
-    expect(live.championships[0]!.liveWindow).toBe('window:1:0')
-    const off = applyCommand(live, { type: 'championship/setLive', id, source: null }, 0, newId)
-    expect(off.championships[0]!.liveWindow).toBeNull()
-  })
-
-  test('a print and a live window replace each other', () => {
-    const { s, id } = fresh()
-    let next = applyCommand(s, { type: 'championship/setSnapshot', id, file: 'print.png' }, 1000, newId)
-    next = applyCommand(next, { type: 'championship/setLive', id, source: 'window:1:0' }, 1000, newId)
-    expect(next.championships[0]).toMatchObject({ liveWindow: 'window:1:0', snapshot: null, snapshotUntil: null })
-    next = applyCommand(next, { type: 'championship/setSnapshot', id, file: 'print2.png' }, 1000, newId)
-    expect(next.championships[0]).toMatchObject({ liveWindow: null, snapshot: 'print2.png' })
-  })
-
-  test('a live window is never restored after a restart', () => {
-    const { s, id } = fresh()
-    const live = applyCommand(s, { type: 'championship/setLive', id, source: 'window:1:0' }, 0, newId)
-    expect(parseState(JSON.parse(JSON.stringify(live)), 0, newId).championships[0]!.liveWindow).toBeNull()
   })
 })
 
@@ -588,24 +557,19 @@ describe('prize settings', () => {
 describe('content shared on a screen', () => {
   const tvs = () => ['a', 'b', 'c'].reduce((s, id) => applyCommand(s, { type: 'tv/create', name: id, display: null }, 0, () => id), defaultState(() => 'p'))
   const run = (s: AppState, cmd: Command) => applyCommand(s, cmd, 0, () => 'x')
-  const shares = (s: AppState) => s.tvs.map((t) => [t.snapshot, t.liveWindow])
+  const shares = (s: AppState) => s.tvs.map((t) => t.shares.map(shareKey))
+  const print = (file: string): ShareContent => ({ kind: 'print', file })
 
-  test('a print goes to the chosen screens and stays until removed', () => {
-    const s = run(tvs(), { type: 'tv/setSnapshot', ids: ['a', 'c'], file: 'p.png' })
-    expect(shares(s)).toEqual([['p.png', null], [null, null], ['p.png', null]])
-    expect(shares(run(s, { type: 'tv/setSnapshot', ids: ['a'], file: null }))).toEqual([[null, null], [null, null], ['p.png', null]])
-  })
-
-  test('a live window and a print replace each other', () => {
-    let s = run(tvs(), { type: 'tv/setSnapshot', ids: ['a'], file: 'p.png' })
-    s = run(s, { type: 'tv/setLive', ids: ['a'], source: 'w1' })
-    expect(shares(s)[0]).toEqual([null, 'w1'])
-    s = run(s, { type: 'tv/setSnapshot', ids: ['a'], file: 'q.png' })
-    expect(shares(s)[0]).toEqual(['q.png', null])
+  test('it goes to the chosen screens, up to two each, and stays until removed', () => {
+    let s = run(tvs(), { type: 'share/put', target: { tvs: ['a', 'c'] }, content: print('p.png'), mode: 'replace' })
+    s = run(s, { type: 'share/put', target: { tvs: ['a', 'b'] }, content: { kind: 'live', source: 'w1', name: 'W' }, mode: 'add' })
+    expect(shares(s)).toEqual([['print:p.png', 'live:w1'], ['live:w1'], ['print:p.png']])
+    expect(s.tvs[0]!.shares[0]).toEqual({ kind: 'print', file: 'p.png', until: null })
+    expect(shares(run(s, { type: 'share/remove', target: { tvs: ['a'] }, key: 'live:w1' }))[0]).toEqual(['print:p.png'])
   })
 
   test('nothing to change keeps the same state', () => {
     const s = tvs()
-    expect(run(s, { type: 'tv/setLive', ids: ['a', 'nope'], source: null })).toBe(s)
+    expect(run(s, { type: 'share/remove', target: { tvs: ['a', 'nope'] }, key: 'live:w1' })).toBe(s)
   })
 })
