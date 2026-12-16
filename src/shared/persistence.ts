@@ -163,9 +163,11 @@ function parseTimer(raw: unknown): TimerState | null {
   }
 }
 
+const isPrintFile = (v: unknown): v is string => typeof v === 'string' && /^[\w-]+\.png$/i.test(v)
+
 /** The print shown on the TV and when it leaves; one whose time passed while closed is dropped. */
 function parseSnapshot(raw: Raw, now: number): { snapshot: string | null; snapshotUntil: number | null } {
-  const file = typeof raw.snapshot === 'string' && /^[\w-]+\.png$/i.test(raw.snapshot) ? raw.snapshot : null
+  const file = isPrintFile(raw.snapshot) ? raw.snapshot : null
   if (!file) return { snapshot: null, snapshotUntil: null }
   const until = isNum(raw.snapshotUntil) ? raw.snapshotUntil : now + 7 * 60_000
   return until > now ? { snapshot: file, snapshotUntil: until } : { snapshot: null, snapshotUntil: null }
@@ -220,6 +222,8 @@ function parseTv(raw: unknown, championshipIds: Set<string>): Tv | null {
     slots: resizeSlots(filled, layout),
     message: strOr(raw.message, ''),
     alarmOnTv: boolOr(raw.alarmOnTv, true),
+    snapshot: isPrintFile(raw.snapshot) ? raw.snapshot : null,
+    liveWindow: null,
     // Safety first: after a restart every TV is back on top of its screen.
     released: false,
     rotation: ([0, 90, 180, 270] as const).find((r) => r === raw.rotation) ?? 0,

@@ -1,16 +1,16 @@
 import { useState, type CSSProperties } from 'react'
 import { forecastEnd } from '@shared/history'
-import { formatClock } from '@shared/format'
+import { formatClock, needsAttention } from '@shared/format'
 import { checkinLinkFor, localDate, localTime, priceLabel, todayBoard } from '@shared/schedule'
-import { remainingAt } from '@shared/timer'
 import { layoutGrid } from '@shared/layout'
 import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
 import { TvAudio } from '../audio/TvAudio'
 import { Crossfade } from '../components/Crossfade'
 import { GrowingSlots } from '../components/GrowingSlots'
+import { LiveWindow } from '../components/LiveWindow'
 import { Ticker } from '../components/Ticker'
 import { useAppState, useLiteClass, useNow } from '../hooks'
-import { brandLogo, brandName } from '../media'
+import { brandLogo, brandName, mediaSrc } from '../media'
 import '../styles/tv.css'
 import '../styles/tv-premium.css'
 import '../styles/lite.css'
@@ -36,6 +36,43 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
     return c ? [{ slot, championship: c }] : []
   })
   const clock = formatClock(now)
+  const onTv = new Set(shown.map(({ championship }) => championship.id))
+  const bar = () => {
+    // Without a message, the bar says what comes next today on the calendar.
+    const next = state && !tv.message.trim() ? nextUp(state, now, onTv) : null
+    return (
+      <footer className="tv__bar" data-testid="tv-bar">
+        <img className="tv__bar-logo" src={brandLogo(state?.settings)} alt={brandName(state?.settings)} />
+        {/* The message runs like a news ticker. */}
+        {tv.message.trim() ? (
+          <Ticker className="tv__bar-message" text={tv.message} />
+        ) : next ? (
+          <Ticker className="tv__bar-message tv__bar-next" text={next} testId="tv-next" />
+        ) : (
+          <span className="tv__bar-message" />
+        )}
+        <time className="tv__bar-clock">{clock}</time>
+      </footer>
+    )
+  }
+  const hold = shown.some(({ championship }) => needsAttention(championship, now))
+
+  // Content shared on the screen covers whatever it shows, until a timer needs to be seen.
+  const share = tv.liveWindow ?? tv.snapshot
+  if (share && !hold) {
+    return (
+      <Crossfade id={`share:${share}`} className="tv-mode">
+        <main className="tv">
+          {tv.liveWindow ? (
+            <LiveWindow sourceId={tv.liveWindow} className="tv__share" />
+          ) : (
+            <img className="tv__share" src={mediaSrc(share)} alt="" data-testid="tv-share" />
+          )}
+          {bar()}
+        </main>
+      </Crossfade>
+    )
+  }
 
   // No timers: the calendar slideshow (today, featured, next 8 days, Coliseu screen), or just the Coliseu screen.
   if (shown.length === 0) {
@@ -55,8 +92,6 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
     const event = state ? eventOf(state, id) : null
     return { url, logo: brandLogo(state?.settings), startAt: event?.startAt ?? null, price: event?.price ?? null }
   }
-  // Without a message, the bar says what comes next today on the calendar.
-  const next = state && !tv.message.trim() ? nextUp(state, now, new Set(shown.map(({ championship }) => championship.id))) : null
   const timers = () => (
     <main className="tv" style={{ '--cols': cols, '--rows': rows } as CSSProperties}>
       {/* A championship added grows in while the others make room; one taken off shrinks away. */}
@@ -65,24 +100,12 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
         items={shown.map(({ championship }) => ({ key: championship.id, value: championship }))}
         render={(championship) => <TvSlot championship={championship} now={now} forecast={forecastAt?.(championship) ?? null} checkin={checkinFor(championship.id)} />}
       />
-      <footer className="tv__bar" data-testid="tv-bar">
-        <img className="tv__bar-logo" src={brandLogo(state?.settings)} alt={brandName(state?.settings)} />
-        {/* The message runs like a news ticker. */}
-        {tv.message.trim() ? (
-          <Ticker className="tv__bar-message" text={tv.message} />
-        ) : next ? (
-          <Ticker className="tv__bar-message tv__bar-next" text={next} testId="tv-next" />
-        ) : (
-          <span className="tv__bar-message" />
-        )}
-        <time className="tv__bar-clock">{clock}</time>
-      </footer>
+      {bar()}
     </main>
   )
   // With its slideshow on, the TV alternates its timers with the calendar slides, but keeps the
   // timers on while one needs to be seen.
   if (tv.slideshow && state) {
-    const hold = shown.some(({ championship }) => needsAttention(championship, now))
     return (
       <Crossfade id="tournaments" className="tv-mode">
         <CalendarSlides tv={tv} state={state} now={now} timers={timers} holdTimers={hold} />
@@ -115,16 +138,6 @@ export function nextUp(state: AppState, now: number, onTv: Set<string>): string 
   if (!entry) return null
   const when = entry.status === 'checkin' ? 'check-in aberto' : `check-in às ${formatClock(entry.checkinAt)}`
   return `Próximo torneio · ${formatClock(entry.startAt)} ${entry.event.name} · ${when}`
-}
-
-/** Final minutes, overtime, waiting for results or an alarm: the players must see this timer. */
-const ATTENTION_MS = 2 * 60_000
-
-function needsAttention(c: Championship, now: number): boolean {
-  if (c.ended) return false
-  if (c.timer.status === 'finished') return !c.timer.acknowledged
-  if (c.timer.status !== 'running' && c.timer.status !== 'paused') return false
-  return remainingAt(c.timer, now) <= ATTENTION_MS
 }
 
 /** Periods of the whole-picture orbit (burn-in protection): unrelated, so the path rarely repeats. */

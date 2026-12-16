@@ -48,6 +48,9 @@ export type Command =
   | { type: 'championship/nextRound'; id: string }
   | { type: 'championship/setSnapshot'; id: string; file: string | null }
   | { type: 'championship/setLive'; id: string; source: string | null }
+  /** Content on the whole screen of these TVs (null takes it off). */
+  | { type: 'tv/setSnapshot'; ids: string[]; file: string | null }
+  | { type: 'tv/setLive'; ids: string[]; source: string | null }
   /** Shows again, for a few minutes, which tables the tournament uses. */
   | { type: 'championship/showTables'; id: string }
   | { type: 'championship/end'; id: string }
@@ -139,6 +142,12 @@ function mapChampionship(state: AppState, id: string, fn: (c: Championship) => C
 function mapTv(state: AppState, id: string, fn: (t: Tv) => Tv | null): AppState {
   const tvs = replaceById(state.tvs, id, fn)
   return tvs ? { ...state, tvs } : state
+}
+
+/** fn over the TVs with these ids; the same state when it changes none of them. */
+function mapTvs(state: AppState, ids: string[], fn: (t: Tv) => Tv): AppState {
+  const tvs = state.tvs.map((tv) => (ids.includes(tv.id) ? fn(tv) : tv))
+  return tvs.some((tv, i) => tv !== state.tvs[i]) ? { ...state, tvs } : state
 }
 
 function updateChampionship(c: Championship, patch: Partial<ChampionshipInput>, now: number): Championship | null {
@@ -359,6 +368,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'tv/create': {
       const tv: Tv = {
+        snapshot: null,
+        liveWindow: null,
         id: newId(),
         name: cmd.name,
         display: cmd.display,
@@ -380,6 +391,14 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         : state.settings
       return { ...state, tvs: [...state.tvs, tv], settings }
     }
+    case 'tv/setSnapshot':
+      return mapTvs(state, cmd.ids, (tv) =>
+        cmd.file === null ? (tv.snapshot === null ? tv : { ...tv, snapshot: null }) : { ...tv, snapshot: cmd.file, liveWindow: null }
+      )
+    case 'tv/setLive':
+      return mapTvs(state, cmd.ids, (tv) =>
+        tv.liveWindow === cmd.source ? tv : { ...tv, liveWindow: cmd.source, snapshot: cmd.source ? null : tv.snapshot }
+      )
     case 'tv/update':
       return mapTv(state, cmd.id, (tv) => ({ ...tv, ...cmd.patch }))
     case 'tv/remove':

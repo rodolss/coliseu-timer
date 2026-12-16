@@ -118,6 +118,7 @@ function start(): void {
   // A window shown live on a TV leaves it when that window is closed or minimized.
   const liveWatch = createLiveWatch({
     championships: () => store.getState().championships,
+    tvs: () => store.getState().tvs,
     sources: async () =>
       (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 8, height: 8 } })).map((s) => ({ id: s.id, hasPicture: !s.thumbnail.isEmpty() })),
     dispatch: (cmd) => store.dispatch(cmd)

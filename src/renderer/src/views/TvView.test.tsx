@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, act, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { formatTime } from '@shared/format'
 import { startTimer, tickTimer } from '@shared/timer'
@@ -92,7 +92,7 @@ describe('rotation', () => {
 
 describe('print on the TV', () => {
   test('the print fills the slot and the timer becomes a strip with name, round and time', () => {
-    const base = makeChampionship({ name: 'MAGIC', round: 3, totalRounds: 5, durationMs: 125000, snapshot: 'print-1.png' })
+    const base = makeChampionship({ name: 'MAGIC', round: 3, totalRounds: 5, durationMs: 20 * 60_000, snapshot: 'print-1.png' })
     const c = { ...base, timer: startTimer(base.timer, NOW) }
     render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
     expect(screen.getByTestId('tv-slot-print')).toHaveAttribute('src', 'coliseu-media://media/print-1.png')
@@ -100,7 +100,7 @@ describe('print on the TV', () => {
     const strip = screen.getByTestId('tv-slot-strip')
     expect(strip).toHaveTextContent('MAGIC')
     expect(strip).toHaveTextContent('RODADA 3 DE 5')
-    expect(strip).toHaveTextContent('02:05')
+    expect(strip).toHaveTextContent('20:00')
   })
 })
 
@@ -115,7 +115,7 @@ describe('ended tournament', () => {
   })
 
   test('a window shown live fills the slot like a print, and the timer becomes the strip', () => {
-    const base = makeChampionship({ name: 'MAGIC', round: 3, totalRounds: 5, durationMs: 125000, liveWindow: 'window:1:0' })
+    const base = makeChampionship({ name: 'MAGIC', round: 3, totalRounds: 5, durationMs: 20 * 60_000, liveWindow: 'window:1:0' })
     const c = { ...base, timer: startTimer(base.timer, NOW) }
     render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
     expect(screen.getByTestId('tv-slot-live')).toBeInTheDocument()
@@ -469,7 +469,7 @@ describe('calendar slideshow during tournaments', () => {
     expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
   })
 
-  test('the timers stay when one needs attention (last 2 minutes, overtime, alarm)', () => {
+  test('the timers stay when one needs attention (yellow, overtime, alarm)', () => {
     const base = makeChampionship({ name: 'MAGIC', durationMs: 50 * 60_000 })
     const ending = { ...base, timer: startTimer(base.timer, t0 + 65_000 - 49 * 60_000) } // 1 min left at t0 + 65 s
     setup(ending)(t0 + 65_000)
@@ -662,4 +662,40 @@ test('a TV slot carries its timer phase (its compact strip is painted by it too)
   const c = { ...base, timer: startTimer(base.timer, NOW - 46 * 60_000) }
   render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
   expect(screen.getByTestId('tv-slot')).toHaveAttribute('data-phase', 'warn')
+})
+
+describe('content shared on a screen', () => {
+  const min = 60_000
+  const base = makeChampionship({ name: 'MAGIC', durationMs: 50 * min })
+  const withLeft = (ms: number, c = base) => ({ ...c, timer: startTimer(c.timer, NOW - (50 * min - ms)) })
+  const show = (tv: Parameters<typeof makeTv>[0], champs = [base]) =>
+    render(<TvScreen tv={makeTv(tv)} championships={champs} now={NOW} state={makeState({ championships: champs })} />)
+
+  test('on a screen with no tournament it takes the screen, keeping the bar', () => {
+    show({ slots: [null], snapshot: 'p.png', message: 'Pausa' }, [])
+    expect(screen.getByTestId('tv-share')).toBeInTheDocument()
+    expect(screen.getByTestId('tv-bar')).toHaveTextContent('Pausa')
+  })
+
+  test('it covers a running timer', () => {
+    show({ slots: [base.id], snapshot: 'p.png' }, [withLeft(20 * min)])
+    expect(screen.getByTestId('tv-share')).toBeInTheDocument()
+    expect(screen.queryByTestId('tv-slot')).not.toBeInTheDocument()
+  })
+
+  test('from the yellow on the timer goes in front', () => {
+    show({ slots: [base.id], snapshot: 'p.png' }, [withLeft(5 * min)])
+    expect(screen.queryByTestId('tv-share')).not.toBeInTheDocument()
+    expect(screen.getByTestId('tv-slot')).toBeInTheDocument()
+  })
+
+  test("a tournament's own print also gives way to the ring from the yellow on", () => {
+    const champ = { ...base, snapshot: 'q.png' }
+    show({ slots: [base.id] }, [withLeft(20 * min, champ)])
+    expect(screen.getByTestId('tv-slot-print')).toBeInTheDocument()
+    cleanup()
+    show({ slots: [base.id] }, [withLeft(4 * min, champ)])
+    expect(screen.queryByTestId('tv-slot-print')).not.toBeInTheDocument()
+    expect(screen.getByTestId('timer-face')).toBeInTheDocument()
+  })
 })

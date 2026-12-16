@@ -237,6 +237,7 @@ export function TvBoard({ state, now, displays, onTvSettings, identifying = fals
             >
               <TvCard
                 tv={tv}
+                shareTargets={shown}
                 championships={state.championships}
                 now={now}
                 display={assigned ? (assigned.get(tv.id) ?? null) : undefined}

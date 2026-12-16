@@ -218,6 +218,8 @@ describe('tvs', () => {
       slots: [null],
       message: '',
       alarmOnTv: true,
+      snapshot: null,
+      liveWindow: null,
       audioDeviceId: '',
       released: false,
       rotation: 0,
@@ -580,5 +582,30 @@ describe('prize settings', () => {
   test('a model can change its prize settings', () => {
     const s = run(base, [{ type: 'preset/update', id: magic().id, patch: { prize: { ...magic().prize, unit: 'boosters', entry: 0.5 } } }])
     expect(s.presets[0]!.prize).toMatchObject({ unit: 'boosters', entry: 0.5 })
+  })
+})
+
+describe('content shared on a screen', () => {
+  const tvs = () => ['a', 'b', 'c'].reduce((s, id) => applyCommand(s, { type: 'tv/create', name: id, display: null }, 0, () => id), defaultState(() => 'p'))
+  const run = (s: AppState, cmd: Command) => applyCommand(s, cmd, 0, () => 'x')
+  const shares = (s: AppState) => s.tvs.map((t) => [t.snapshot, t.liveWindow])
+
+  test('a print goes to the chosen screens and stays until removed', () => {
+    const s = run(tvs(), { type: 'tv/setSnapshot', ids: ['a', 'c'], file: 'p.png' })
+    expect(shares(s)).toEqual([['p.png', null], [null, null], ['p.png', null]])
+    expect(shares(run(s, { type: 'tv/setSnapshot', ids: ['a'], file: null }))).toEqual([[null, null], [null, null], ['p.png', null]])
+  })
+
+  test('a live window and a print replace each other', () => {
+    let s = run(tvs(), { type: 'tv/setSnapshot', ids: ['a'], file: 'p.png' })
+    s = run(s, { type: 'tv/setLive', ids: ['a'], source: 'w1' })
+    expect(shares(s)[0]).toEqual([null, 'w1'])
+    s = run(s, { type: 'tv/setSnapshot', ids: ['a'], file: 'q.png' })
+    expect(shares(s)[0]).toEqual(['q.png', null])
+  })
+
+  test('nothing to change keeps the same state', () => {
+    const s = tvs()
+    expect(run(s, { type: 'tv/setLive', ids: ['a', 'nope'], source: null })).toBe(s)
   })
 })

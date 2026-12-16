@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatClock, formatTime, roundLabel, statusLabel, timerPhase, timerRing } from './format'
+import { formatClock, formatTime, roundLabel, statusLabel, needsAttention, timerPhase, timerRing } from './format'
 import { addTime, createTimer, pauseTimer, startTimer, tickTimer } from './timer'
 
 const ot = { overtimeEnabled: true, overtimeDurationMs: 300000 }
@@ -137,5 +137,25 @@ describe('timerPhase', () => {
 
   test('a timer shorter than 5 minutes starts yellow', () => {
     expect(timerPhase(startTimer(createTimer(120_000, ot), 0), 0)).toBe('warn')
+  })
+})
+
+describe('needsAttention: the timers go in front of anything', () => {
+  const min = 60_000
+  const champ = (timer: ReturnType<typeof createTimer>, ended = false) => ({ ended, timer })
+  const t = startTimer(createTimer(50 * min, ot), 0)
+
+  test('from the yellow (last 5 minutes) on', () => {
+    expect(needsAttention(champ(t), 45 * min - 1000)).toBe(false)
+    expect(needsAttention(champ(t), 45 * min)).toBe(true)
+    expect(needsAttention(champ(t), 52 * min)).toBe(true)
+  })
+
+  test('not before it starts, nor once ended or the alarm is acknowledged', () => {
+    expect(needsAttention(champ(createTimer(3 * min, ot)), 0)).toBe(false)
+    expect(needsAttention(champ(t, true), 46 * min)).toBe(false)
+    const finished = tickTimer(t, 56 * min)
+    expect(needsAttention(champ(finished), 56 * min)).toBe(true)
+    expect(needsAttention(champ({ ...finished, acknowledged: true }), 56 * min)).toBe(false)
   })
 })

@@ -15,7 +15,7 @@ import { colorVars } from '../colors'
 import { imageSrc, mediaSrc } from '../media'
 import { gameName } from './labels'
 import { PrizeDialog } from './PrizeDialog'
-import { SnapshotDialog } from './SnapshotDialog'
+import { ChampionshipShareDialog } from './ShareDialog'
 import { TimerControls } from './TimerControls'
 import { DRAG_TYPE } from './TvCard'
 
@@ -375,7 +375,7 @@ export function ChampionshipCard({
         </details>
       )}
 
-      {picking && <SnapshotDialog championship={c} onClose={() => setPicking(false)} />}
+      {picking && <ChampionshipShareDialog championship={c} onClose={() => setPicking(false)} />}
 
       {confirm === 'prize' && <PrizeDialog championship={c} onClose={() => setConfirm(null)} />}
       {confirm === 'remove' && (

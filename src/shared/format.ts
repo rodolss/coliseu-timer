@@ -87,6 +87,17 @@ export function timerRing(t: TimerState, now: number): TimerRing {
   }
 }
 
+/**
+ * The players must see this timer: from the yellow on, extra time, waiting for results, or an alarm
+ * nobody acknowledged. Then it goes in front of anything else on the TV.
+ */
+export function needsAttention(c: { ended: boolean; timer: TimerState }, now: number): boolean {
+  if (c.ended) return false
+  if (c.timer.status === 'finished') return !c.timer.acknowledged
+  if (c.timer.status !== 'running' && c.timer.status !== 'paused') return false
+  return remainingAt(c.timer, now) <= WARN_MS
+}
+
 /** The banner a TV slot shows: the game message once time is up, "Reportem os resultados" after overtime. */
 export function slotMessage(c: { timer: TimerState; endMessage: string; finalMessage: string; ended?: boolean }, now: number): string | null {
   if (c.ended) return null

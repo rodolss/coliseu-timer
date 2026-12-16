@@ -21,6 +21,8 @@ function tv(id: string, display: DisplayInfo | null): Tv {
     slots: [null],
     message: '',
     alarmOnTv: true,
+    snapshot: null,
+    liveWindow: null,
     released: false,
     rotation: 0,
     audioDeviceId: '',

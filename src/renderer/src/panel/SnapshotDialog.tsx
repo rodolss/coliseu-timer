@@ -1,15 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { WindowSource } from '@shared/api'
-import type { Championship } from '@shared/model'
-import { api, dispatch } from '../api'
+import { api } from '../api'
 import { Dialog } from '../components/Dialog'
 import { BrowserSetupDialog } from './BrowserSetupDialog'
 
-/**
- * Lists the open windows with a preview; picking one takes its print and shows it on the TV, big,
- * in this championship's slot (the timer becomes a strip on top).
- */
-export function SnapshotDialog({ championship, onClose }: { championship: Championship; onClose: () => void }) {
+interface Props {
+  title: string
+  /** How long a print stays, as the hint says it. */
+  printStays: string
+  /** Where it goes, when that is still to be chosen. */
+  children?: ReactNode
+  /** Nowhere to show it yet. */
+  disabled?: boolean
+  onLive: (sourceId: string) => void
+  onPrint: (file: string) => void
+  onClose: () => void
+}
+
+/** Lists the open windows with a preview; picking one shows it on the TV, live or as a print. */
+export function SnapshotDialog({ title, printStays, children, disabled = false, onLive, onPrint, onClose }: Props) {
   const [windows, setWindows] = useState<WindowSource[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -24,7 +33,7 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
   useEffect(load, [])
 
   const pickLive = (source: WindowSource) => {
-    dispatch({ type: 'championship/setLive', id: championship.id, source: source.id })
+    onLive(source.id)
     onClose()
   }
 
@@ -37,13 +46,13 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
       setError('Não foi possível tirar o print dessa janela. Ela pode ter sido fechada ou minimizada: deixe-a aberta e tente de novo.')
       return
     }
-    dispatch({ type: 'championship/setSnapshot', id: championship.id, file })
+    onPrint(file)
     onClose()
   }
 
   return (
     <Dialog
-      title={`Conteúdo para ${championship.name}`}
+      title={title}
       kicker="Mostrar na TV"
       onClose={onClose}
       wide
@@ -63,9 +72,9 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
     >
       <p className="dialog__hint">
         Escolha a janela do pareamento ou da classificação. <strong>Ao vivo</strong> mostra a janela na TV em tempo real, até você
-        remover, fechar ou minimizar a janela, ou fechar o programa. <strong>Print</strong> mostra uma foto dela, que sai da TV em 7
-        minutos. Em qualquer um, a janela não pode estar minimizada.
+        remover, fechar ou minimizar a janela, ou fechar o programa. <strong>Print</strong> mostra uma foto dela, que {printStays}. Em qualquer um, a janela não pode estar minimizada.
       </p>
+      {children}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -84,10 +93,10 @@ export function SnapshotDialog({ championship, onClose }: { championship: Champi
               {w.name}
             </span>
             <span className="window-pick__actions">
-              <button type="button" className="btn btn--sm btn--primary" disabled={busy !== null} aria-label={`Ao vivo: ${w.name}`} onClick={() => pickLive(w)}>
+              <button type="button" className="btn btn--sm btn--primary" disabled={disabled || busy !== null} aria-label={`Ao vivo: ${w.name}`} onClick={() => pickLive(w)}>
                 Ao vivo
               </button>
-              <button type="button" className="btn btn--sm" disabled={busy !== null} aria-label={`Print: ${w.name}`} onClick={() => void pick(w)}>
+              <button type="button" className="btn btn--sm" disabled={disabled || busy !== null} aria-label={`Print: ${w.name}`} onClick={() => void pick(w)}>
                 {busy === w.id ? 'Tirando print…' : 'Print'}
               </button>
             </span>

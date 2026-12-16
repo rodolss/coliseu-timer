@@ -124,6 +124,10 @@ export interface DisplayRef {
 }
 
 export interface Tv {
+  /** A print shared on the whole screen (a media file), until it is removed. */
+  snapshot: string | null
+  /** A window shown live on the whole screen (a capture source id). Never saved. */
+  liveWindow: string | null
   id: string
   name: string
   display: DisplayRef | null

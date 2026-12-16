@@ -36,6 +36,13 @@ export const PATCH_NOTES: PatchNote[] = [
         media: '1.11.0/cores-timer.gif'
       },
       {
+        heading: 'Compartilhar conteúdo em qualquer tela',
+        kind: 'novo',
+        text: 'Agora dá para mostrar uma janela ou um print em uma tela, ou em várias de uma vez, sem precisar de torneio. Fica até você remover. A partir do amarelo (últimos 5 minutos), o timer passa à frente do conteúdo e do slideshow.',
+        where: 'Painel › Telas › Compartilhar Conteúdo',
+        media: '1.11.0/compartilhar-tela.gif'
+      },
+      {
         heading: 'Número de cada tela no painel',
         kind: 'melhoria',
         text: 'Cada TV da lista Telas do painel agora mostra o número da sua tela, o mesmo que aparece nela ao clicar em Identificar. Enquanto as telas mostram os números, eles acendem também no painel, para saber qual é qual na hora.',

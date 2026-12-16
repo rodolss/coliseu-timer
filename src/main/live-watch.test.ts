@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import type { Championship } from '@shared/model'
+import type { Championship, Tv } from '@shared/model'
 import { createLiveWatch, type LiveSource } from './live-watch'
 
 const champ = (id: string, liveWindow: string | null) => ({ id, liveWindow }) as Championship
@@ -49,4 +49,13 @@ test('nothing live means nothing is asked of Windows', async () => {
   const watch = createLiveWatch({ championships: () => [champ('c1', null)], sources, dispatch: vi.fn() })
   await watch.check()
   expect(sources).not.toHaveBeenCalled()
+})
+
+test('a closed window leaves a screen it was shared on', async () => {
+  const dispatch = vi.fn()
+  const tvs = [{ id: 't1', liveWindow: 'w1' }, { id: 't2', liveWindow: 'w2' }]
+  const watch = createLiveWatch({ championships: () => [], tvs: () => tvs as Tv[], sources: async () => [open('w2')], dispatch })
+  await watch.check()
+  await watch.check()
+  expect(dispatch.mock.calls).toEqual([[{ type: 'tv/setLive', ids: ['t1'], source: null }]])
 })

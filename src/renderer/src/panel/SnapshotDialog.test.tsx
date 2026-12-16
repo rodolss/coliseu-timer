@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { installFakeApi, makeChampionship, makeState } from '../test-utils'
-import { SnapshotDialog } from './SnapshotDialog'
+import { ChampionshipShareDialog } from './ShareDialog'
 
 let fake: ReturnType<typeof installFakeApi>
 const magic = makeChampionship({ name: 'MAGIC' })
@@ -17,7 +17,7 @@ beforeEach(() => {
 })
 
 test('shows the open windows with their preview', async () => {
-  render(<SnapshotDialog championship={magic} onClose={vi.fn()} />)
+  render(<ChampionshipShareDialog championship={magic} onClose={vi.fn()} />)
   expect(await screen.findByRole('img', { name: /Prévia: Pareamentos - Google Chrome/ })).toBeInTheDocument()
   expect(screen.getByRole('img', { name: /Prévia: YouTube - Google Chrome/ })).toBeInTheDocument()
   expect(screen.getAllByRole('button', { name: /^Ao vivo:/ })).toHaveLength(2)
@@ -26,7 +26,7 @@ test('shows the open windows with their preview', async () => {
 
 test('"Ao vivo" shows that window live on the TV for this championship', async () => {
   const onClose = vi.fn()
-  render(<SnapshotDialog championship={magic} onClose={onClose} />)
+  render(<ChampionshipShareDialog championship={magic} onClose={onClose} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Ao vivo: Pareamentos - Google Chrome' }))
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'championship/setLive', id: magic.id, source: 'w1' })
   expect(onClose).toHaveBeenCalled()
@@ -35,7 +35,7 @@ test('"Ao vivo" shows that window live on the TV for this championship', async (
 test('"Print" takes the print of the window and shows it on the TV', async () => {
   fake.api.captureWindow = vi.fn(() => Promise.resolve('print-1.png'))
   const onClose = vi.fn()
-  render(<SnapshotDialog championship={magic} onClose={onClose} />)
+  render(<ChampionshipShareDialog championship={magic} onClose={onClose} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Print: Pareamentos - Google Chrome' }))
   await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(fake.api.captureWindow).toHaveBeenCalledWith('w1')
@@ -44,7 +44,7 @@ test('"Print" takes the print of the window and shows it on the TV', async () =>
 
 test('a window closed in the meantime gives a message instead of a print', async () => {
   fake.api.captureWindow = vi.fn(() => Promise.resolve(null))
-  render(<SnapshotDialog championship={magic} onClose={vi.fn()} />)
+  render(<ChampionshipShareDialog championship={magic} onClose={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Print: Pareamentos - Google Chrome' }))
   expect(await screen.findByText(/Não foi possível tirar o print dessa janela/)).toBeInTheDocument()
   expect(fake.dispatch).not.toHaveBeenCalled()
@@ -52,12 +52,12 @@ test('a window closed in the meantime gives a message instead of a print', async
 
 test('says what to do when no window is open', async () => {
   fake.api.listWindows = vi.fn(() => Promise.resolve([]))
-  render(<SnapshotDialog championship={magic} onClose={vi.fn()} />)
+  render(<ChampionshipShareDialog championship={magic} onClose={vi.fn()} />)
   expect(await screen.findByText(/Nenhuma janela aberta/)).toBeInTheDocument()
 })
 
 test('"Configurar Navegador" opens a step by step for each of the three main browsers', async () => {
-  render(<SnapshotDialog championship={magic} onClose={vi.fn()} />)
+  render(<ChampionshipShareDialog championship={magic} onClose={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Configurar Navegador' }))
   const guide = screen.getByRole('dialog', { name: 'Configurar Navegador' })
   expect(guide).toHaveTextContent('edge://flags/#calculate-native-win-occlusion') // opens on Edge

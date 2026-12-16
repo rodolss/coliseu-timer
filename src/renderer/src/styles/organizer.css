@@ -2409,3 +2409,15 @@ button.chip-btn:hover {
 .live__side .tv-card {
   align-content: start;
 }
+
+.share-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+
+.share-targets label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}

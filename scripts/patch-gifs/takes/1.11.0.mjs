@@ -34,6 +34,23 @@ export const takes = [
     }
   },
   {
+    name: 'compartilhar-tela',
+    scene: 'compartilhar-tela',
+    // Fits this computer's screen: a wider window is clipped, and the TV's bar would fall off.
+    viewport: { width: 1080, height: 675 },
+    out: OUT,
+    fps: 12,
+    async play(t) {
+      await t.sleep(900)
+      await t.click('text:Compartilhar Conteúdo', 900)
+      await t.sleep(1800)
+      await t.click('text:Print', 900)
+      await t.sleep(1600)
+      await t.act('tv')
+      await t.sleep(3600)
+    }
+  },
+  {
     name: 'modo-leve',
     scene: 'modo-leve',
     viewport: PANEL,

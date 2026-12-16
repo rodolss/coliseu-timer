@@ -54,6 +54,8 @@ export function makeTv(partial: Partial<Tv> = {}): Tv {
     slots: [null],
     message: '',
     alarmOnTv: true,
+    snapshot: null,
+    liveWindow: null,
     released: false,
     rotation: 0,
     audioDeviceId: '',

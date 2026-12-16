@@ -44,6 +44,8 @@ function sampleState(): AppState {
         slots: ['c1'],
         message: 'Pareamentos no mural',
         alarmOnTv: true,
+        snapshot: null,
+        liveWindow: null,
         audioDeviceId: '',
         released: false,
         rotation: 0,
@@ -246,7 +248,7 @@ test('a TV runs no slideshow during tournaments unless turned on', () => {
   let n = 0
   const id = () => `s${++n}`
   const base = defaultState(id)
-  const tvRaw = { id: 't1', name: 'TV', display: null, layout: 1, slots: [null], message: '', alarmOnTv: true, released: false, rotation: 0, audioDeviceId: '' }
+  const tvRaw = { id: 't1', name: 'TV', display: null, layout: 1, slots: [null], message: '', snapshot: null, liveWindow: null, alarmOnTv: true, released: false, rotation: 0, audioDeviceId: '' }
   expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]!.slideshow).toBe(false)
   expect(parseState({ ...base, tvs: [{ ...tvRaw, slideshow: true }] }, 0, id).tvs[0]!.slideshow).toBe(true)
 })
@@ -281,7 +283,7 @@ test('a saved championship named "Standart" is renamed "Standard"', () => {
 
 test("a TV shows today's and the next days' tournaments unless turned off (older data: on)", () => {
   const base = defaultState(idGen())
-  const tvRaw = { id: 'tv1', name: 'TV', display: null, layout: 1, slots: [null], message: '', alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 }
+  const tvRaw = { id: 'tv1', name: 'TV', display: null, layout: 1, slots: [null], message: '', snapshot: null, liveWindow: null, alarmOnTv: true, audioDeviceId: '', released: false, rotation: 0 }
   const id = idGen()
   expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true, showFeatured: true })
   expect(parseState({ ...base, tvs: [{ ...tvRaw, showToday: false, showUpcoming: false }] }, 0, id).tvs[0]).toMatchObject({ showToday: false, showUpcoming: false })
@@ -377,4 +379,10 @@ describe('Modo leve (liteMode)', () => {
   test('a brand new install follows the computer too', () => {
     expect(parseState(null, NOW, idGen(), { lowMemory: true }).settings.liteMode).toBe(true)
   })
+})
+
+test('a screen keeps its print after a restart, but not its live window', () => {
+  const saved = { ...defaultState(() => 'p'), tvs: [{ id: 'a', name: 'TV', slots: [], layout: 1, snapshot: 'p.png', liveWindow: 'w1' }, { id: 'b', name: 'TV 2', slots: [], layout: 1, snapshot: '../x.png' }] }
+  const tvs = parseState(JSON.parse(JSON.stringify(saved)), 0, () => 'n').tvs
+  expect(tvs.map((t) => [t.snapshot, t.liveWindow])).toEqual([['p.png', null], [null, null]])
 })

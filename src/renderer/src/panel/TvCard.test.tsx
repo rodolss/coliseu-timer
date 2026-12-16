@@ -241,3 +241,37 @@ test('a chip paused in extra time stays red and says it is paused', () => {
     ['over', false]
   ])
 })
+
+describe('sharing content on a screen', () => {
+  const source = { id: 'window:1', name: 'Pareamento', thumbnail: 'data:,', icon: null }
+  const two = [{ id: 'a', name: 'TV A' }, { id: 'b', name: 'TV B' }]
+  const open = async () => {
+    const fake = installFakeApi(makeState())
+    fake.api.listWindows = async () => [source]
+    dispatch = fake.dispatch
+    render(<TvCard tv={makeTv({ id: 'a', name: 'TV A' })} championships={[]} now={NOW} display={samsung} shareTargets={two} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Conteúdo' }))
+    await screen.findByRole('button', { name: 'Ao vivo: Pareamento' })
+  }
+
+  test('the clicked screen comes checked', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Ao vivo: Pareamento' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/setLive', ids: ['a'], source: 'window:1' })
+  })
+
+  test('"Todas" shares on every screen, and with none checked nothing can be picked', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'TV A' }))
+    expect(screen.getByRole('button', { name: 'Ao vivo: Pareamento' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Todas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ao vivo: Pareamento' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/setLive', ids: ['a', 'b'], source: 'window:1' })
+  })
+
+  test('the card says what is shared and takes it off', () => {
+    render(<TvCard tv={makeTv({ id: 'a', snapshot: 'p.png' })} championships={[]} now={NOW} display={samsung} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'tv/setSnapshot', ids: ['a'], file: null })
+  })
+})
