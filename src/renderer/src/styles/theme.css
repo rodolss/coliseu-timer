@@ -263,7 +263,7 @@ button {
 
 /* ---------- Timer face (ring + digits), scales with its box ---------- */
 
-/* Registered, so the ring's colour glides from one phase to the next instead of jumping. */
+/* Registered, so the glow's colour glides from one phase to the next instead of jumping. */
 @property --ring-color {
   syntax: '<color>';
   inherits: true;
@@ -292,7 +292,13 @@ button {
   width: var(--d);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(var(--ring-color) var(--p), #2c2c2c 0);
+  /* Red (extra time), yellow and green stretches, each cut at what is left (--p); grey is spent. */
+  background: conic-gradient(
+    var(--phase-over) 0 min(var(--red-end), var(--p)),
+    var(--phase-warn) 0 min(var(--yellow-end), var(--p)),
+    var(--phase-ok) 0 var(--p),
+    #2c2c2c 0
+  );
   box-shadow: 0 0 calc(var(--d) * 0.09) color-mix(in srgb, var(--ring-color) 28%, transparent);
 }
 
@@ -343,8 +349,8 @@ button {
   opacity: 0.72;
 }
 
-/* The ring and the digits say how much is left: green, yellow (last 5 minutes), red (from zero on).
-   Not started yet: neutral. */
+/* The glow and the digits say the phase now: green, yellow (last 5 minutes), red (from zero on).
+   Not started yet: neutral. The ring itself shows every stretch from the start. */
 .timer-face[data-phase='idle'] {
   --ring-color: #a1a1aa;
 }

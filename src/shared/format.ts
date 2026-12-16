@@ -34,13 +34,11 @@ export function statusLabel(t: TimerState, now: number): string {
   return 'Pronto'
 }
 
-export function progressPercent(t: TimerState, now: number): number {
-  if (t.configuredDurationMs === 0) return 0
-  const remaining = remainingAt(t, now)
-  if (remaining < 0) {
-    return t.overtimeDurationMs > 0 ? Math.min(100, (Math.abs(remaining) / t.overtimeDurationMs) * 100) : 100
-  }
-  return Math.max(0, Math.min(100, (remaining / t.configuredDurationMs) * 100))
+/** The timer's ring, in percent of the whole turn: how much is still lit, and where red and yellow end. */
+export interface TimerRing {
+  left: number
+  red: number
+  yellow: number
 }
 
 export type VisualState = 'ready' | 'running' | 'paused' | 'overtime' | 'finished'
@@ -68,6 +66,25 @@ export function timerPhase(t: TimerState, now: number): TimerPhase {
   const left = remainingAt(t, now)
   if (left < 0) return 'over'
   return left <= WARN_MS ? 'warn' : 'ok'
+}
+
+/**
+ * The ring stands for the round plus its extra time, so every stretch shows from the start: red is
+ * the extra time, yellow the last 5 minutes of the round, green the rest. It empties green first and
+ * red last. Once there is no extra time left to count, the whole ring is red.
+ */
+export function timerRing(t: TimerState, now: number): TimerRing {
+  const extra = t.overtimeEnabled ? t.overtimeDurationMs : 0
+  const remaining = remainingAt(t, now)
+  if (t.status === 'finished' || (remaining < 0 && extra === 0)) return { left: 100, red: 100, yellow: 100 }
+  const total = t.configuredDurationMs + extra
+  if (total === 0) return { left: 0, red: 0, yellow: 0 }
+  const percent = (ms: number): number => Math.max(0, Math.min(100, (ms / total) * 100))
+  return {
+    left: percent(remaining + extra),
+    red: percent(extra),
+    yellow: percent(extra + Math.min(WARN_MS, t.configuredDurationMs))
+  }
 }
 
 /** The banner a TV slot shows: the game message once time is up, "Reportem os resultados" after overtime. */

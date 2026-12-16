@@ -101,3 +101,10 @@ test('a paused face says so in any phase, so it is dimmed in extra time too', ()
   expect(paused(started, 660_000)).toEqual(['over', false])
   expect(paused(ten, 0)).toEqual(['idle', false])
 })
+
+test('the ring is told where its red and yellow stretches end, from the start', () => {
+  const timer = createTimer(2_700_000, { overtimeEnabled: true, overtimeDurationMs: 300_000 })
+  render(<TimerFace championship={championship(timer)} now={0} size="tv" />)
+  const style = screen.getByTestId('timer-face').style
+  expect([style.getPropertyValue('--p'), style.getPropertyValue('--red-end'), style.getPropertyValue('--yellow-end')]).toEqual(['100%', '10%', '20%'])
+})

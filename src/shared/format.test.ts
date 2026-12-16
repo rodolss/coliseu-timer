@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatClock, formatTime, progressPercent, roundLabel, statusLabel, timerPhase } from './format'
+import { formatClock, formatTime, roundLabel, statusLabel, timerPhase, timerRing } from './format'
 import { addTime, createTimer, pauseTimer, startTimer, tickTimer } from './timer'
 
 const ot = { overtimeEnabled: true, overtimeDurationMs: 300000 }
@@ -46,19 +46,44 @@ describe('statusLabel', () => {
   })
 })
 
-describe('progressPercent', () => {
-  test('ready is full', () => expect(progressPercent(createTimer(60000, ot), 0)).toBe(100))
-  test('halfway while running', () => {
-    expect(progressPercent(startTimer(createTimer(60000, ot), 0), 30000)).toBe(50)
+describe('timerRing', () => {
+  const min = 60_000
+  const extra = { overtimeEnabled: true, overtimeDurationMs: 5 * min }
+  const none = { overtimeEnabled: false, overtimeDurationMs: 0 }
+  const full = { left: 100, red: 100, yellow: 100 }
+
+  test('ready: round plus extra time, red for the extra, yellow for the last 5 minutes', () => {
+    expect(timerRing(createTimer(45 * min, extra), 0)).toEqual({ left: 100, red: 10, yellow: 20 })
   })
-  test('overtime shows the fraction of the limit consumed', () => {
-    expect(progressPercent(startTimer(createTimer(1000, ot), 0), 1000 + 150000)).toBe(50)
+
+  test('running empties the ring across round and extra time', () => {
+    const t = startTimer(createTimer(45 * min, extra), 0)
+    expect(timerRing(t, 20 * min).left).toBe(60)
+    expect(timerRing(t, 45 * min)).toEqual({ left: 10, red: 10, yellow: 20 }) // 00:00, only red left
+    expect(timerRing(t, 47.5 * min).left).toBe(5)
   })
+
+  test('without extra time there is no red until the time is up', () => {
+    const t = startTimer(createTimer(50 * min, none), 0)
+    expect(timerRing(t, 25 * min)).toEqual({ left: 50, red: 0, yellow: 10 })
+    expect(timerRing(t, 51 * min)).toEqual(full) // waiting for results
+  })
+
+  test('finished is a whole red ring', () => {
+    const t = tickTimer(startTimer(createTimer(45 * min, extra), 0), 51 * min)
+    expect(timerRing(t, 51 * min)).toEqual(full)
+  })
+
+  test('a round shorter than 5 minutes is all yellow before the extra time', () => {
+    expect(timerRing(createTimer(3 * min, extra), 0)).toEqual({ left: 100, red: 62.5, yellow: 100 })
+  })
+
   test('zero duration is empty', () => {
-    expect(progressPercent(createTimer(0, ot), 0)).toBe(0)
+    expect(timerRing(createTimer(0, none), 0).left).toBe(0)
   })
+
   test('never exceeds 100 after adding time', () => {
-    expect(progressPercent(addTime(createTimer(60000, ot), 60000, 0), 0)).toBe(100)
+    expect(timerRing(addTime(createTimer(45 * min, extra), 5 * min, 0), 0).left).toBe(100)
   })
 })
 

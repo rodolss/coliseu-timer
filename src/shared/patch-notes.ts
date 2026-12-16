@@ -32,7 +32,7 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         heading: 'Cores no cronômetro',
         kind: 'novo',
-        text: 'Os cronômetros agora mudam de cor conforme o tempo acaba: verde enquanto há tempo, amarelo nos últimos 5 minutos e vermelho no tempo extra. Vale para as TVs, o painel e o widget.',
+        text: 'O anel do cronômetro já mostra desde o início o que vem pela frente: verde, amarelo (últimos 5 minutos) e vermelho (tempo extra). Ele vai se esvaziando, e o número muda de cor na hora certa. No widget, o número também muda de cor.',
         media: '1.11.0/cores-timer.gif'
       },
       {

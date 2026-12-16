@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { formatClock, formatTime, progressPercent, statusLabel, timerPhase, visualState } from '@shared/format'
+import { formatClock, formatTime, statusLabel, timerPhase, timerRing, visualState } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { remainingAt } from '@shared/timer'
 import { imageSrc } from '../media'
@@ -13,7 +13,8 @@ interface Props {
 export function TimerFace({ championship, now, size }: Props) {
   const { timer, color } = championship
   const state = visualState(timer, now)
-  const style = { '--c': color, '--p': `${progressPercent(timer, now)}%` } as CSSProperties
+  const ring = timerRing(timer, now)
+  const style = { '--c': color, '--p': `${ring.left}%`, '--red-end': `${ring.red}%`, '--yellow-end': `${ring.yellow}%` } as CSSProperties
   return (
     <div className={`timer-face timer-face--${size}${championship.image ? ' timer-face--with-logo' : ''}`} data-state={state} data-phase={timerPhase(timer, now)} data-paused={timer.status === 'paused' || undefined} data-testid="timer-face" style={style}>
       <div className="timer-face__ring">
