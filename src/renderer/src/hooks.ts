@@ -52,12 +52,32 @@ export function useLiteClass(enabled: boolean): void {
   }, [enabled])
 }
 
-export function useNow(intervalMs = 250): number {
+/** How long after the second turns an aligned tick comes (a timer never fires early; this keeps it past the turn). */
+const ALIGN_SLACK_MS = 5
+
+/**
+ * The time now, refreshed every intervalMs. With alignToSecond, once a second, just after the wall
+ * clock's second turns: every TV redraws in the same instant, once a second instead of four times
+ * (they all live in one process), and what they show (minutes, the seconds to a featured tournament,
+ * each timer's seconds) still changes every second.
+ */
+export function useNow(intervalMs = 250, { alignToSecond = false }: { alignToSecond?: boolean } = {}): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs)
-    return () => window.clearInterval(id)
-  }, [intervalMs])
+    if (!alignToSecond) {
+      const id = window.setInterval(() => setNow(Date.now()), intervalMs)
+      return () => window.clearInterval(id)
+    }
+    let id = 0
+    const next = () => {
+      id = window.setTimeout(() => {
+        setNow(Date.now())
+        next()
+      }, 1000 - (Date.now() % 1000) + ALIGN_SLACK_MS)
+    }
+    next()
+    return () => window.clearTimeout(id)
+  }, [intervalMs, alignToSecond])
   return now
 }
 

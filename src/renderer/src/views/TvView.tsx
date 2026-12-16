@@ -133,7 +133,8 @@ const ORBIT_Y_MS = 89_000
 
 export function TvView({ tvId }: { tvId: string }) {
   const state = useAppState()
-  const now = useNow()
+  // Once a second, as the second turns: all the TVs share one process (see useNow).
+  const now = useNow(1000, { alignToSecond: true })
   const tv = state?.tvs.find((t) => t.id === tvId)
   useLiteClass(state?.settings.liteMode ?? false)
   const rotation = tv?.rotation ?? 0
