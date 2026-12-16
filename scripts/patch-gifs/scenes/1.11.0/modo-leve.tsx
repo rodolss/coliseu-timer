@@ -31,12 +31,12 @@ function View() {
 }
 
 const CSS = `
-.ml { position: fixed; inset: 0; display: grid; grid-template-columns: 880px 1fr; background: #0b0b0d; }
+.ml { position: fixed; inset: 0; display: grid; grid-template-columns: 700px 1fr; background: #0b0b0d; }
 .ml__panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 28px 0 0 28px; }
-.ml__tv { display: grid; align-content: center; justify-items: center; padding-right: 20px; }
-.ml__screen { position: relative; width: 512px; height: 288px; overflow: hidden; border: 10px solid #050505; border-radius: 10px;
+.ml__tv { display: grid; align-content: center; justify-items: center; padding-right: 8px; }
+.ml__screen { position: relative; width: 358px; height: 202px; overflow: hidden; border: 10px solid #050505; border-radius: 10px;
   background: #000; box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 0 1px #262626; }
-.ml__screen iframe { position: absolute; left: 0; top: 0; border: 0; pointer-events: none; transform: scale(0.4); transform-origin: 0 0;
+.ml__screen iframe { position: absolute; left: 0; top: 0; border: 0; pointer-events: none; transform: scale(0.28); transform-origin: 0 0;
   opacity: 0; transition: opacity 600ms ease; }
 .ml__screen iframe[data-shown] { opacity: 1; }
 .ml__stand { width: 120px; height: 60px; background: linear-gradient(180deg, #1a1a1a, #0d0d0d);

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { DisplayInfo } from '@shared/displays'
 import type { AppState } from '@shared/model'
 import { installFakeApi, makeState, makeTv } from '../test-utils'
+import { AlarmPlayer } from '../audio/AlarmPlayer'
 import { SettingsDialog } from './SettingsDialog'
 
 const notebook: DisplayInfo = { id: 1, label: 'Tela integrada', primary: true, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }
@@ -48,7 +49,7 @@ describe('SettingsDialog', () => {
 
   test('turns every TV picture at once', () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
-    fireEvent.change(screen.getByLabelText('Girar imagem de todas as TVs'), { target: { value: '90' } })
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Girar imagem de todas as TVs' })).getByRole('radio', { name: 'Girar 90° para a direita' }))
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { rotation: 90 } })
   })
 
@@ -69,7 +70,9 @@ describe('SettingsDialog', () => {
     const s = makeState({ tvs: [makeTv({ rotation: 0 }), makeTv({ rotation: 90 })] })
     installFakeApi(s)
     render(<SettingsDialog state={s} onClose={vi.fn()} />)
-    expect(screen.getByLabelText('Girar imagem de todas as TVs')).toHaveValue('mixed')
+    const picker = screen.getByRole('radiogroup', { name: 'Girar imagem de todas as TVs' })
+    expect(within(picker).queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+    expect(screen.getByText('Cada TV de um jeito. Escolha uma para igualar.')).toBeInTheDocument()
   })
 })
 
@@ -185,7 +188,7 @@ test('spoken announcements can be turned off (on by default)', () => {
 
 test('the calendar screens can be turned off on every TV at once', () => {
   render(<SettingsDialog state={state} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByLabelText(/Tela de próximos torneios em todas as TVs/))
+  fireEvent.click(screen.getByLabelText('Próximos torneios'))
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { showUpcoming: false } })
 })
 
@@ -226,10 +229,10 @@ describe('alarm settings', () => {
 
   test('each situation is chosen in its own field, for every game', () => {
     open()
-    fireEvent.change(screen.getByLabelText('Toques ao fim do tempo'), { target: { value: '3' } })
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', timeUp: 3 })
-    fireEvent.change(screen.getByLabelText('Toques ao fim do tempo extra'), { target: { value: '0' } })
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', final: 0 })
+    fireEvent.click(screen.getByRole('button', { name: 'Mais toques ao fim do tempo' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', timeUp: 2 })
+    fireEvent.click(screen.getByRole('button', { name: 'Menos toques ao fim do tempo extra' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', final: 1 })
     expect(screen.queryByRole('button', { name: 'Igualar todos' })).not.toBeInTheDocument()
   })
 
@@ -241,6 +244,11 @@ describe('alarm settings', () => {
 })
 
 describe('everything about the alarms is in one place', () => {
+  // jsdom plays no sound.
+  beforeEach(() => {
+    vi.spyOn(AlarmPlayer.prototype, 'preview').mockImplementation(() => {})
+  })
+
   const open = () => {
     render(<SettingsDialog state={state} onClose={vi.fn()} />)
     goTo('Alarmes')
@@ -248,8 +256,10 @@ describe('everything about the alarms is in one place', () => {
 
   test('sound and volume for every game', () => {
     open()
-    fireEvent.change(screen.getByRole('combobox', { name: 'Som do alarme' }), { target: { value: 'builtin:bell' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Sino' }))
     expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', sound: { kind: 'builtin', id: 'bell' } })
+    // Chosen by ear: picking it plays it.
+    expect(AlarmPlayer.prototype.preview).toHaveBeenCalledWith({ kind: 'builtin', id: 'bell' }, 1, '')
     const volume = screen.getByRole('slider', { name: /Volume do alarme/ })
     fireEvent.pointerUp(volume)
     expect(fake.dispatch).toHaveBeenCalledTimes(1) // letting go without moving changes nothing
@@ -263,8 +273,37 @@ describe('everything about the alarms is in one place', () => {
     open()
     expect(screen.getByRole('combobox', { name: 'Saída de som do notebook' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Saída de som de todas as TVs' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Tocar alarme em todas as TVs' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Tocar alarme em todas as TVs' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Avisos falados' })).toBeInTheDocument()
     expect(screen.getAllByText('Saída de som do notebook')).toHaveLength(1)
+  })
+})
+
+describe('the settings are clear and answer every change', () => {
+  test('a change says it was saved', () => {
+    const { rerender } = render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    expect(screen.queryByText('Salvo')).not.toBeInTheDocument()
+    rerender(<SettingsDialog state={{ ...state, settings: { ...state.settings, lockMouse: false } }} onClose={vi.fn()} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Salvo')
+  })
+
+  test('a ready-made message goes to every TV in one click', () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Última rodada' }))
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { message: 'Última rodada' } })
+  })
+
+  test('TVs that differ say so, and one click makes them alike', () => {
+    render(<SettingsDialog state={{ ...state, tvs: [makeTv({ showToday: true }), makeTv({ showToday: false })] }} onClose={vi.fn()} />)
+    const box = screen.getByRole('switch', { name: 'Torneios de hoje' })
+    expect(box).not.toBeChecked()
+    expect(screen.getByText(/Cada TV de um jeito/)).toBeInTheDocument()
+    fireEvent.click(box)
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'tvs/updateAll', patch: { showToday: true } })
+  })
+
+  test('Modo leve also stills the settings', () => {
+    render(<SettingsDialog state={{ ...state, settings: { ...state.settings, liteMode: true } }} onClose={vi.fn()} />)
+    expect(screen.getByTestId('settings')).toHaveClass('settings-layout--still')
   })
 })

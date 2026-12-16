@@ -78,16 +78,17 @@ export const takes = [
       await t.sleep(900)
       await t.click('text:Alarmes', 900)
       await t.sleep(1400)
-      await t.move('.settings-section:not([hidden]) .form-row select', 800)
-      // A native list cannot be clicked by the recorder: the choice is made for it.
-      await t.exec(`(() => { const s = document.querySelectorAll('.settings-section:not([hidden]) .form-row select')[0]; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '3'); s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
-      await t.sleep(2600)
+      await t.click('[aria-label="Mais toques ao fim do tempo"]', 900)
+      await t.sleep(600)
+      await t.click('[aria-label="Mais toques ao fim do tempo"]')
+      await t.sleep(2400)
     }
   },
   {
     name: 'modo-leve',
     scene: 'modo-leve',
-    viewport: PANEL,
+    // Fits this computer's screen: a wider window is clipped.
+    viewport: { width: 1080, height: 675 },
     out: OUT,
     async play(t) {
       await t.sleep(900)

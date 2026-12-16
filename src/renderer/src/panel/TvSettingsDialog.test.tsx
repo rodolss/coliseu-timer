@@ -85,7 +85,7 @@ test('the picture of a TV can be rotated without touching Windows', () => {
   const s = makeState({ tvs: [makeTv({ name: 'TV Entrada' })] })
   const f = installFakeApi(s)
   render(<TvSettingsDialog tvId={s.tvs[0]!.id} state={s} onClose={vi.fn()} />)
-  fireEvent.change(screen.getByLabelText('Girar imagem'), { target: { value: '90' } })
+  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Girar imagem' })).getByRole('radio', { name: 'Girar 90° para a direita' }))
   expect(f.dispatch).toHaveBeenCalledWith({ type: 'tv/update', id: s.tvs[0]!.id, patch: { rotation: 90 } })
 })
 

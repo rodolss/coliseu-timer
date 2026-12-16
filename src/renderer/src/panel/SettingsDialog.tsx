@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { AllTvsPatch } from '@shared/commands'
-import type { AppState, TvRotation } from '@shared/model'
+import type { AppState } from '@shared/model'
 import { api, dispatch } from '../api'
 import { toast } from '../components/toast'
 import { Frame } from '../components/Frame'
@@ -10,18 +10,20 @@ import { normalizeUrl } from '@shared/commands'
 import { storeLayout, storeTables, TABLES_PER_LONG_TABLE, validCapacity } from '@shared/tables'
 import { brandLogo } from '../media'
 import { HistoryDialog } from './HistoryDialog'
-import { ROTATIONS, Switch } from './TvSettingsDialog'
-
+import { Switch } from './TvSettingsDialog'
+import { RotationPicker, SavedBadge, SettingsCard } from './settings-ui'
+import { QUICK_MESSAGES } from './TvCard'
+import { BellIcon, MonitorIcon, StoreIcon, TrophyIcon, TvIcon } from '../components/icons'
 import { AlarmSettings } from './AlarmSettings'
 
 type SettingsTab = 'telas' | 'alarmes' | 'loja' | 'torneios' | 'computador'
 
-const TABS: { id: SettingsTab; label: string; hint: string }[] = [
-  { id: 'telas', label: 'Telas e TVs', hint: 'Imagem e mensagens' },
-  { id: 'alarmes', label: 'Alarmes', hint: 'Som, toques e saídas' },
-  { id: 'loja', label: 'Sua loja', hint: 'Nome, logo, check-in e mesas' },
-  { id: 'torneios', label: 'Torneios', hint: 'Histórico e intervalos' },
-  { id: 'computador', label: 'Computador', hint: 'Mouse e inicialização' }
+const TABS: { id: SettingsTab; label: string; hint: string; Icon: () => ReactNode }[] = [
+  { id: 'telas', label: 'Telas e TVs', hint: 'Imagem e mensagens', Icon: TvIcon },
+  { id: 'alarmes', label: 'Alarmes', hint: 'Som, toques e saídas', Icon: BellIcon },
+  { id: 'loja', label: 'Sua loja', hint: 'Nome, logo, check-in e mesas', Icon: StoreIcon },
+  { id: 'torneios', label: 'Torneios', hint: 'Histórico e intervalos', Icon: TrophyIcon },
+  { id: 'computador', label: 'Computador', hint: 'Mouse e inicialização', Icon: MonitorIcon }
 ]
 
 /** The value every TV shares, or 'mixed' when they differ. */
@@ -92,6 +94,11 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
   const showUpcoming = common(tvs.map((tv) => tv.showUpcoming))
   const showFeatured = common(tvs.map((tv) => tv.showFeatured))
   const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
+  const sendToAll = (text: string) => {
+    setMessage(text)
+    updateAll({ message: text })
+    toast(text ? 'Mensagem enviada para todas as TVs' : 'Mensagens tiradas de todas as TVs')
+  }
 
   return (
     <Frame
@@ -108,10 +115,14 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
         </button>
       }
     >
-      <div className="settings-layout">
+      <SavedBadge saved={[state.settings, state.tvs, state.presets]} />
+      <div className={`settings-layout${state.settings.liteMode ? ' settings-layout--still' : ''}`} data-testid="settings">
         <nav className="settings-nav" role="tablist" aria-orientation="vertical" aria-label="Seções das configurações">
           {TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="settings-nav__item" onClick={() => setTab(t.id)}>
+              <i className="settings-nav__icon">
+                <t.Icon />
+              </i>
               <strong>{t.label}</strong>
               <span>{t.hint}</span>
             </button>
@@ -138,78 +149,43 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
         {tvs.length === 0 ? (
           <p className="empty-hint__text">Nenhuma TV. Ligue uma tela ao computador: ela aparece sozinha.</p>
         ) : (
-          <div className="settings-all">
-            <label className="field">
-              Girar imagem de todas as TVs
-              <select
-                className="select"
-                value={rotation}
-                onChange={(e) => e.target.value !== 'mixed' && updateAll({ rotation: Number(e.target.value) as TvRotation })}
-              >
-                {rotation === 'mixed' && <option value="mixed">Cada TV de um jeito</option>}
-                {ROTATIONS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
+          <>
+            <SettingsCard title="Imagem" hint={rotation === 'mixed' ? 'Cada TV de um jeito. Escolha uma para igualar.' : 'Gire se a TV estiver em pé ou invertida.'}>
+              <RotationPicker label="Girar imagem de todas as TVs" value={rotation === 'mixed' ? null : rotation} onChange={(r) => updateAll({ rotation: r })} />
+            </SettingsCard>
+            <SettingsCard title="Calendário nas TVs" hint="O que aparece quando não há torneio na tela. Com tudo desligado, fica só a logo e a hora.">
+              <Switch label="Torneios de hoje" description="A lista do dia, com o check-in e o QR code." checked={showToday === true} mixed={showToday === 'mixed'} onChange={() => updateAll({ showToday: showToday !== true })} />
+              <Switch label="Torneio em destaque" description="O torneio marcado no calendário, em tela cheia." checked={showFeatured === true} mixed={showFeatured === 'mixed'} onChange={() => updateAll({ showFeatured: showFeatured !== true })} />
+              <Switch label="Próximos torneios" description="Os torneios dos próximos dias." checked={showUpcoming === true} mixed={showUpcoming === 'mixed'} onChange={() => updateAll({ showUpcoming: showUpcoming !== true })} />
+            </SettingsCard>
+            <SettingsCard title="Mensagem em todas as TVs" hint="Aparece na barra de baixo de cada tela.">
+              <div className="settings-all__message">
+                <input
+                  className="input form-row__grow"
+                  aria-label="Mensagem em todas as TVs"
+                  value={message}
+                  placeholder="Ex.: Pausa de 10 minutos"
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') sendToAll(message)
+                  }}
+                />
+                <button type="button" className="btn btn--primary" onClick={() => sendToAll(message)}>
+                  Enviar para todas
+                </button>
+                <button type="button" className="btn btn--ghost" onClick={() => sendToAll('')}>
+                  Limpar de todas
+                </button>
+              </div>
+              <div className="quick-messages" role="group" aria-label="Mensagens prontas para todas as TVs">
+                {QUICK_MESSAGES.map((text) => (
+                  <button key={text} type="button" className="quick-chip" onClick={() => sendToAll(text)}>
+                    {text}
+                  </button>
                 ))}
-              </select>
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={showToday === true}
-                ref={(el) => {
-                  if (el) el.indeterminate = showToday === 'mixed'
-                }}
-                onChange={() => updateAll({ showToday: showToday !== true })}
-              />
-              Tela de hoje em todas as TVs (torneios do dia)
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={showFeatured === true}
-                ref={(el) => {
-                  if (el) el.indeterminate = showFeatured === 'mixed'
-                }}
-                onChange={() => updateAll({ showFeatured: showFeatured !== true })}
-              />
-              Tela de torneio em destaque em todas as TVs
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={showUpcoming === true}
-                ref={(el) => {
-                  if (el) el.indeterminate = showUpcoming === 'mixed'
-                }}
-                onChange={() => updateAll({ showUpcoming: showUpcoming !== true })}
-              />
-              Tela de próximos torneios em todas as TVs (desligando as duas, fica só a logo e a hora)
-            </label>
-            <div className="settings-all__message">
-              <label className="field form-row__grow">
-                Mensagem em todas as TVs
-                <input className="input" value={message} placeholder="Ex.: Pausa de 10 minutos" onChange={(e) => setMessage(e.target.value)} />
-              </label>
-              <button type="button" className="btn" onClick={() => {
-                  updateAll({ message })
-                  toast(message ? 'Mensagem enviada para todas as TVs' : 'Mensagens tiradas de todas as TVs')
-                }}>
-                Enviar para todas
-              </button>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={() => {
-                  setMessage('')
-                  updateAll({ message: '' })
-                }}
-              >
-                Limpar de todas
-              </button>
-            </div>
-          </div>
+              </div>
+            </SettingsCard>
+          </>
         )}
       </section>
 
@@ -221,7 +197,13 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
         <div className="settings-section__head">
           <h3>Sua loja</h3>
         </div>
-        <p className="field-hint">O nome e o logo aparecem nas TVs (faixa de baixo, tela de descanso, calendário) e no topo do painel.</p>
+        <SettingsCard title="Marca" hint="O nome e o logo aparecem nas TVs (faixa de baixo, tela de descanso, calendário) e no topo do painel.">
+        {/* The TVs' bottom bar, as it will look. */}
+        <div className="bar-preview" aria-hidden="true">
+          <img src={brandLogo(state.settings)} alt="" />
+          <span>{storeName}</span>
+          <time>19:30</time>
+        </div>
         <div className="store-brand">
           <img className="store-brand__logo" src={brandLogo(state.settings)} alt="" />
           <div className="store-brand__fields">
@@ -249,6 +231,8 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
             </div>
           </div>
         </div>
+        </SettingsCard>
+        <SettingsCard title="Check-in e mesas">
         {/* A QR code on the TVs while check-in is open, when the tournament has no link of its own. */}
         <label className="field">
           Link padrão do check-in
@@ -285,6 +269,7 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
           ({TABLES_PER_LONG_TABLE} de cada lado). Ao começar um torneio, o programa pergunta a primeira mesa e não deixa a última
           passar da mesa {storeTables(capacity)}.
         </p>
+        </SettingsCard>
       </section>
 
       <section className="settings-section" role="tabpanel" hidden={tab !== 'torneios'}>
@@ -294,10 +279,7 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
             Histórico de torneios ({state.history.length})
           </button>
         </div>
-        <p className="field-hint">
-          A previsão de término usa o histórico de torneios encerrados. Sem histórico daquele jogo, ela soma o tempo da rodada, o limite de
-          tempo extra e este intervalo (resultados e pareamento).
-        </p>
+        <SettingsCard title="Previsão de término" hint="Usa o histórico de torneios encerrados. Sem histórico daquele jogo, soma o tempo da rodada, o limite de tempo extra e este intervalo (resultados e pareamento).">
         <label className="field settings-break">
           Intervalo entre rodadas (min)
           <input
@@ -313,12 +295,14 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
             }}
           />
         </label>
+        </SettingsCard>
       </section>
 
       <section className="settings-section" role="tabpanel" hidden={tab !== 'computador'}>
         <div className="settings-section__head">
           <h3>Meu Computador</h3>
         </div>
+        <SettingsCard title="Ao usar o computador">
         <Switch
           label="Iniciar com o Windows"
           description="O programa abre sozinho quando o computador liga, e as TVs voltam a mostrar os timers."
@@ -353,6 +337,7 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
           checked={state.settings.liteMode}
           onChange={(liteMode) => dispatch({ type: 'settings/update', patch: { liteMode } })}
         />
+        </SettingsCard>
         <details className="settings-advanced">
           <summary>Avançado</summary>
           <Switch

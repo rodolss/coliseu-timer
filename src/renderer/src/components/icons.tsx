@@ -19,6 +19,18 @@ function Svg({ children, size = 16 }: { children: ReactNode; size?: number }) {
   )
 }
 
+export const BellIcon = () => (
+  <Svg>
+    <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 20a2 2 0 0 0 4 0" />
+  </Svg>
+)
+
+export const StoreIcon = () => (
+  <Svg>
+    <path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5" />
+  </Svg>
+)
+
 export const PlayIcon = () => (
   <Svg>
     <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />

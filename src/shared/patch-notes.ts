@@ -57,6 +57,12 @@ export const PATCH_NOTES: PatchNote[] = [
         media: '1.11.0/alarmes.gif'
       },
       {
+        heading: 'Configurações de cara nova',
+        kind: 'melhoria',
+        text: 'Cada assunto ficou no seu cartão, com chaves de ligar e desligar, botões no lugar de listas e o aviso “Salvo” a cada mudança. Também há mensagens prontas para todas as TVs.',
+        where: 'Configurações e a engrenagem de cada TV'
+      },
+      {
         heading: 'Número de cada tela no painel',
         kind: 'melhoria',
         text: 'Cada TV da lista Telas do painel agora mostra o número da sua tela, o mesmo que aparece nela ao clicar em Identificar. Enquanto as telas mostram os números, eles acendem também no painel, para saber qual é qual na hora.',

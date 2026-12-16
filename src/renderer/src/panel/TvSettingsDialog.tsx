@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react'
 import { assignDisplays, displayDescription, toDisplayRef, type DisplayInfo } from '@shared/displays'
-import type { AppState, Tv, TvRotation } from '@shared/model'
+import type { AppState, Tv } from '@shared/model'
 import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { TrashIcon } from '../components/icons'
+import { RotationPicker, SavedBadge, SettingsCard } from './settings-ui'
 import { useAudioOutputs, useDeviceKey, useDisplays } from '../hooks'
-
-/** Turns the TV picture in the program only; Windows keeps its own orientation. */
-export const ROTATIONS: [TvRotation, string][] = [
-  [0, 'Normal'],
-  [90, 'Girar 90° para a direita'],
-  [270, 'Girar 90° para a esquerda'],
-  [180, 'Girar 180° (de cabeça para baixo)']
-]
 
 /** Settings of one TV, opened from the gear on its card. */
 export function TvSettingsDialog({ tvId, state, onClose }: { tvId: string; state: AppState; onClose: () => void }) {
@@ -42,6 +35,7 @@ export function TvSettingsDialog({ tvId, state, onClose }: { tvId: string; state
         </button>
       }
     >
+      <SavedBadge saved={tv} />
       <TvSettingsRow
         tv={tv}
         displays={displays}
@@ -86,9 +80,8 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
 
   return (
     <div className="tv-settings">
-      {/* The picture: which screen it is and how it is turned. */}
-      <section className="tv-settings__group">
-        <h4 className="tv-settings__title">Tela</h4>
+      {/* The picture: which screen it is and how it is turned (turned in the program only). */}
+      <SettingsCard title="Tela">
         <div className="tv-settings__grid">
           <label className="field">
             Nome da TV
@@ -115,26 +108,15 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
               ))}
             </select>
           </label>
-          <label className="field">
-            Girar imagem
-            <select
-              className="select"
-              value={tv.rotation}
-              onChange={(e) => dispatch({ type: 'tv/update', id: tv.id, patch: { rotation: Number(e.target.value) as TvRotation } })}
-            >
-              {ROTATIONS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
-      </section>
+        <div className="field">
+          Girar imagem
+          <RotationPicker label="Girar imagem" value={tv.rotation} onChange={(rotation) => dispatch({ type: 'tv/update', id: tv.id, patch: { rotation } })} />
+        </div>
+      </SettingsCard>
 
       {/* The alarm: where it plays. */}
-      <section className="tv-settings__group">
-        <h4 className="tv-settings__title">Som</h4>
+      <SettingsCard title="Som">
         <label className="field">
           Saída de som da TV
           <select
@@ -161,11 +143,10 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
           checked={tv.alarmOnTv}
           onChange={(alarmOnTv) => dispatch({ type: 'tv/update', id: tv.id, patch: { alarmOnTv } })}
         />
-      </section>
+      </SettingsCard>
 
       {/* What the TV shows besides the timers. */}
-      <section className="tv-settings__group">
-        <h4 className="tv-settings__title">Calendário</h4>
+      <SettingsCard title="Calendário" hint="O que a TV mostra além dos timers.">
         <Switch
           label="Tela de hoje"
           description="Sem timers, a TV mostra os torneios do dia, com o check-in e o QR code."
@@ -190,7 +171,7 @@ function TvSettingsRow({ tv, displays, matched, owners, outputs, sharesNotebookO
           checked={tv.slideshow}
           onChange={(slideshow) => dispatch({ type: 'tv/update', id: tv.id, patch: { slideshow } })}
         />
-      </section>
+      </SettingsCard>
 
       {/* A TV with its screen connected is that screen: only one without a screen can be removed. */}
       {!matched && (
@@ -224,17 +205,27 @@ interface SwitchProps {
   onChange: (checked: boolean) => void
   /** The description is a warning (shown in amber). */
   warn?: boolean
+  /** The things it stands for differ: neither on nor off. */
+  mixed?: boolean
 }
 
 /** An on/off setting on a whole line: what it is, what it does, and the switch on the right. */
-export function Switch({ label, description, checked, onChange, warn = false }: SwitchProps) {
+export function Switch({ label, description, checked, onChange, warn = false, mixed = false }: SwitchProps) {
   return (
     <label className={`switch-row${checked ? ' switch-row--on' : ''}`}>
       <span className="switch-row__text">
         <strong>{label}</strong>
-        <small className={warn ? 'switch-row__warn' : undefined}>{description}</small>
+        <small className={warn ? 'switch-row__warn' : undefined}>
+          {mixed && <em>Cada TV de um jeito. </em>}
+          {description}
+        </small>
       </span>
-      <input type="checkbox" role="switch" className="switch" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" className="switch" aria-label={label} checked={checked}
+        ref={(el) => {
+          if (el) el.indeterminate = mixed
+        }}
+        onChange={(e) => onChange(e.target.checked)}
+      />
     </label>
   )
 }
