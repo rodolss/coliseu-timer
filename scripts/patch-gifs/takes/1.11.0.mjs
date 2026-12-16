@@ -55,6 +55,20 @@ export const takes = [
     }
   },
   {
+    name: 'premiacao-tv',
+    scene: 'premiacao-tv',
+    viewport: { width: 1080, height: 675 },
+    out: OUT,
+    fps: 12,
+    async play(t) {
+      await t.sleep(1400)
+      await t.click('text:Mostrar premiação', 900)
+      await t.sleep(1600)
+      await t.act('tv')
+      await t.sleep(4200)
+    }
+  },
+  {
     name: 'modo-leve',
     scene: 'modo-leve',
     viewport: PANEL,

@@ -1,5 +1,8 @@
-/** Something shown on a TV besides the timers: a window live, or a print of one (`until`: null stays). */
-export type Share = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string; until: number | null }
+/**
+ * Something shown on a TV besides the timers: a window live, a print of one (`until`: null stays), or
+ * an ended tournament's prizes (worked out from the championship when drawn).
+ */
+export type Share = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string; until: number | null } | { kind: 'prize' }
 
 /** How something new goes in: alone, as the second one, or in the place of one already there. */
 export type ShareMode = 'replace' | 'add' | { swap: string }
@@ -7,7 +10,7 @@ export type ShareMode = 'replace' | 'add' | { swap: string }
 /** A championship or a screen shows at most this many at once. */
 export const MAX_SHARES = 2
 
-export const shareKey = (s: Share): string => (s.kind === 'live' ? `live:${s.source}` : `print:${s.file}`)
+export const shareKey = (s: Share): string => (s.kind === 'live' ? `live:${s.source}` : s.kind === 'print' ? `print:${s.file}` : 'prize')
 
 export function putShare(list: Share[], item: Share, mode: ShareMode): Share[] {
   if (mode === 'replace') return [item]

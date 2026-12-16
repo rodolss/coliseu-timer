@@ -450,3 +450,27 @@ describe('a light color (white, yellow)', () => {
     expect((container.querySelector('.champ') as HTMLElement).style.getPropertyValue('--on-c')).toBe('#ffffff')
   })
 })
+
+describe('showing the prizes of an ended tournament', () => {
+  const prize = { unit: 'money' as const, entry: 20, passOn: 0, storePercent: 0, fixedPot: null }
+
+  test('one button puts them on the TV beside what is already there', () => {
+    const c = makeChampionship({ name: 'MAGIC', ended: true, players: 8, prize })
+    renderCard(c)
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar premiação' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { championship: c.id }, content: { kind: 'prize' }, mode: 'add' })
+  })
+
+  test('without players there is nothing to show yet', () => {
+    renderCard(makeChampionship({ name: 'MAGIC', ended: true, players: null, prize }))
+    expect(screen.getByRole('button', { name: 'Mostrar premiação' })).toBeDisabled()
+  })
+
+  test('once shown it can be removed', () => {
+    const c = makeChampionship({ name: 'MAGIC', ended: true, players: 8, prize, shares: [{ kind: 'prize' }] })
+    renderCard(c)
+    expect(screen.queryByRole('button', { name: 'Mostrar premiação' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'share/remove', target: { championship: c.id }, key: 'prize' })
+  })
+})

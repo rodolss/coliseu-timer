@@ -1,6 +1,6 @@
 import { formatTime } from '@shared/format'
 import { MAX_SHARES, shareKey, type Share } from '@shared/share'
-import { LiveIcon, ShareIcon } from '../components/icons'
+import { LiveIcon, ShareIcon, TrophyIcon } from '../components/icons'
 import { mediaSrc } from '../media'
 
 interface Props {
@@ -32,9 +32,9 @@ export function ShareList({ shares, now, where, hint, onShare, onAdd, onSwap, on
         const key = shareKey(s)
         return (
           <span key={key} className={`share${s.kind === 'live' ? ' share--live' : ''}`}>
-            {s.kind === 'live' ? <LiveIcon /> : <img className="share__thumb" src={mediaSrc(s.file)} alt={`Print na ${where}`} />}
+            {s.kind === 'live' ? <LiveIcon /> : s.kind === 'prize' ? <TrophyIcon /> : <img className="share__thumb" src={mediaSrc(s.file)} alt={`Print na ${where}`} />}
             <span className="share__label" title={s.kind === 'live' ? s.name : undefined}>
-              {s.kind === 'live' ? `Ao vivo: ${s.name}` : s.until !== null ? `sai em ${formatTime(Math.max(0, s.until - now))}` : `Print na ${where}`}
+              {s.kind === 'live' ? `Ao vivo: ${s.name}` : s.kind === 'prize' ? `Premiação na ${where}` : s.until !== null ? `sai em ${formatTime(Math.max(0, s.until - now))}` : `Print na ${where}`}
             </span>
             <button type="button" className="link-btn" onClick={() => onSwap(key)}>
               Trocar Conteúdo

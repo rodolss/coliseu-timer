@@ -43,7 +43,7 @@ export type AllTvsPatch = Partial<Pick<Tv, 'message' | 'alarmOnTv' | 'audioDevic
 export type TvPatch = Partial<Pick<Tv, 'name' | 'display' | 'message' | 'alarmOnTv' | 'audioDeviceId' | 'released' | 'rotation' | 'slideshow' | 'showToday' | 'showUpcoming' | 'showFeatured'>>
 
 export type ShareTarget = { championship: string } | { tvs: string[] }
-export type ShareContent = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string }
+export type ShareContent = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string } | { kind: 'prize' }
 
 export type Command =
   | { type: 'championship/create'; input: ChampionshipInput }
@@ -289,6 +289,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     case 'share/put': {
       const { target, content, mode } = cmd
       if ('tvs' in target) {
+        // Prizes belong to a tournament: a screen on its own has none.
+        if (content.kind === 'prize') return state
         const item: Share = content.kind === 'print' ? { ...content, until: null } : content
         return mapTvs(state, target.tvs, (tv) => ({ ...tv, shares: putShare(tv.shares, item, mode) }))
       }

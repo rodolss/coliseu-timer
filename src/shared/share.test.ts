@@ -30,3 +30,7 @@ describe('putShare: up to two things on a screen or a championship', () => {
     expect(keys(putShare([print('a.png')], live('w1'), { swap: 'print:gone.png' }))).toEqual(['print:a.png', 'live:w1'])
   })
 })
+
+test('the prizes count as one of the two', () => {
+  expect(keys(putShare([print('a.png'), live('w1')], { kind: 'prize' }, 'add'))).toEqual(['print:a.png', 'prize'])
+})

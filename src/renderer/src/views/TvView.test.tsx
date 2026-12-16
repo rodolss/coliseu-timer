@@ -713,3 +713,24 @@ test('two things shared show together, on a screen and in a slot', () => {
   expect(screen.getByTestId('tv-slot-print')).toBeInTheDocument()
   expect(screen.getByTestId('tv-slot-live')).toBeInTheDocument()
 })
+
+describe('prizes on the TV', () => {
+  const ended = (partial = {}) =>
+    makeChampionship({ name: 'MAGIC', ended: true, players: 12, prize: { unit: 'money', entry: 20, passOn: 0, storePercent: 25, fixedPot: null }, shares: [{ kind: 'prize' }], ...partial })
+  const show = (c: ReturnType<typeof ended>) => render(<TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} />)
+
+  test('each place with its credit, the total and the players; never what the store keeps', () => {
+    show(ended())
+    const board = screen.getByTestId('tv-prize')
+    expect(board).toHaveTextContent('12 jogadores')
+    expect(board).toHaveTextContent('R$ 180 em crédito')
+    expect(within(board).getAllByRole('listitem')[0]).toHaveTextContent(/1º.*R\$ \d+ em crédito/)
+    expect(board).not.toHaveTextContent(/R\$ 240|R\$ 60|Loja/)
+  })
+
+  test('boosters are counted as boosters', () => {
+    show(ended({ prize: { unit: 'boosters', entry: 2, passOn: 0, storePercent: 0, fixedPot: null } }))
+    expect(screen.getByTestId('tv-prize')).toHaveTextContent('24 boosters')
+    expect(screen.getByTestId('tv-prize')).not.toHaveTextContent('crédito')
+  })
+})

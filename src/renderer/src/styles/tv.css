@@ -1281,3 +1281,54 @@
 .tv--board-roomy .board__viewport {
   zoom: 1.7;
 }
+
+/* The prizes: sized by their own box, so eight places fit even beside another content. */
+.prize-board {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.prize-board__body {
+  display: grid;
+  justify-items: center;
+  gap: 1.5cqmin;
+  width: 100%;
+  font-size: min(5.6cqh, 6.4cqw);
+  line-height: 1.15;
+}
+
+.prize-board__title {
+  font-family: var(--font-title);
+  font-size: 1.7em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.prize-board__total {
+  color: var(--steel);
+  font-weight: 700;
+}
+
+.prize-board__list {
+  display: grid;
+  gap: 0.25em;
+  width: min(100%, 17em);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prize-board__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.18em 0.8em;
+  border: 1px solid var(--line);
+  border-radius: 0.4em;
+  font-family: var(--font-num);
+  font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

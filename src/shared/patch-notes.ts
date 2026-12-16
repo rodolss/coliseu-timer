@@ -43,6 +43,13 @@ export const PATCH_NOTES: PatchNote[] = [
         media: '1.11.0/compartilhar-tela.gif'
       },
       {
+        heading: 'Premiação na TV',
+        kind: 'novo',
+        text: 'Com o torneio encerrado, um botão mostra na TV quanto cada colocação recebe, em crédito na loja ou em boosters. Dá para deixar ao lado do print da classificação.',
+        where: 'Painel › torneio encerrado › Mostrar premiação',
+        media: '1.11.0/premiacao-tv.gif'
+      },
+      {
         heading: 'Número de cada tela no painel',
         kind: 'melhoria',
         text: 'Cada TV da lista Telas do painel agora mostra o número da sua tela, o mesmo que aparece nela ao clicar em Identificar. Enquanto as telas mostram os números, eles acendem também no painel, para saber qual é qual na hora.',

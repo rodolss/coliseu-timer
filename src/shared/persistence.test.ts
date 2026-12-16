@@ -375,3 +375,12 @@ test('a screen keeps its prints after a restart, but not its live windows', () =
   const tvs = parseState(JSON.parse(JSON.stringify(saved)), 0, () => 'n').tvs
   expect(tvs.map((t) => t.shares)).toEqual([[{ kind: 'print', file: 'p.png', until: null }], []])
 })
+
+test('the prizes stay on a championship after a restart; a screen has none', () => {
+  const s = JSON.parse(JSON.stringify(sampleState()))
+  s.championships[0].shares = [{ kind: 'prize' }]
+  s.tvs = [{ id: 'a', name: 'TV', slots: [], layout: 1, shares: [{ kind: 'prize' }] }]
+  const loaded = parseState(s, NOW, idGen())
+  expect(loaded.championships[0]!.shares).toEqual([{ kind: 'prize' }])
+  expect(loaded.tvs[0]!.shares).toEqual([])
+})

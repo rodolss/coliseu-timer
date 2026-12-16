@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatClock, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
+import { prizeSplit } from '@shared/prize'
 import type { ShareMode } from '@shared/share'
 import { tableRange, tablesLabel, TABLES_ON_TV_MS } from '@shared/tables'
 import { isWaitingResults } from '@shared/timer'
@@ -248,7 +249,18 @@ export function ChampionshipCard({
         <div className="champ__ended">
           <strong>Torneio encerrado</strong>
           {c.startedAt !== null && c.endedAt !== null && <span className="champ__duration">Duração: {formatDuration(c.endedAt - c.startedAt)}</span>}
-          <span>A TV mostra que acabou. Compartilhe o resultado ou os créditos abaixo.</span>
+          <span>A TV mostra que acabou. Compartilhe o resultado ou a premiação.</span>
+          {!c.shares.some((s) => s.kind === 'prize') && (
+            <button
+              type="button"
+              className="btn btn--sm btn--primary"
+              disabled={!prizeSplit(c.players, c.prize)}
+              title={prizeSplit(c.players, c.prize) ? 'Mostrar na TV quanto cada colocação recebe' : 'Informe os jogadores e a inscrição (menu do torneio) para calcular a premiação'}
+              onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'prize' }, mode: 'add' })}
+            >
+              Mostrar premiação
+            </button>
+          )}
         </div>
       ) : (
         <div className="champ__body">

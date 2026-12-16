@@ -175,6 +175,7 @@ function parsePrints(raw: unknown, now: number, onScreen: boolean): Share[] {
   if (!Array.isArray(raw)) return []
   return raw
     .flatMap((s): Share[] => {
+      if (isObj(s) && s.kind === 'prize') return onScreen ? [] : [{ kind: 'prize' }]
       if (!isObj(s) || s.kind !== 'print' || !isPrintFile(s.file)) return []
       if (onScreen) return [{ kind: 'print', file: s.file, until: null }]
       const until = isNum(s.until) ? s.until : now + PRINT_MS
