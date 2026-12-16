@@ -52,7 +52,7 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         heading: 'Menos memória com muitas TVs',
         kind: 'melhoria',
-        text: 'Todas as TVs agora rodam juntas num só processo, e as telas que ninguém vê não ficam mais abertas por trás. Com 8 TVs, o programa usa cerca de 35% menos memória. Se as TVs travarem, elas reabrem sozinhas em poucos segundos e o painel avisa.'
+        text: 'Todas as TVs agora rodam juntas num só processo, e as telas que ninguém vê não ficam mais abertas por trás. Com 8 TVs, o programa usa cerca de 30% menos memória, e 35% com o Modo leve. Se as TVs travarem, elas reabrem sozinhas em poucos segundos e o painel avisa.'
       }
     ]
   },
