@@ -295,7 +295,7 @@ describe('presets and settings', () => {
 
   test('settings update merges', () => {
     const s = run(base, [{ type: 'settings/update', patch: { testMode: true } }])
-    expect(s.settings).toEqual({ alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108, liteMode: false })
+    expect(s.settings).toEqual({ alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: true, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108, liteMode: false })
   })
 })
 
@@ -583,14 +583,21 @@ describe('alarm repeats for every game at once', () => {
   const plays = (list: { alarmPlaysTimeUp: number; alarmPlaysFinal: number }[]) => [...new Set(list.map((x) => `${x.alarmPlaysTimeUp}/${x.alarmPlaysFinal}`))]
 
   test('changes every model and open tournament, one situation at a time, and is remembered', () => {
-    const s = run(start(), { type: 'alarms/setPlays', timeUp: 3 })
+    const s = run(start(), { type: 'alarms/set', timeUp: 3 })
     expect([plays(s.presets), plays(s.championships)]).toEqual([['3/2'], ['3/2']])
     expect(s.settings).toMatchObject({ alarmPlaysTimeUp: 3, alarmPlaysFinal: 2 })
     expect(parseState(JSON.parse(JSON.stringify(s)), 0, () => 'n').settings).toMatchObject({ alarmPlaysTimeUp: 3, alarmPlaysFinal: 2 })
   })
 
   test('stays between none and ten', () => {
-    expect(run(start(), { type: 'alarms/setPlays', final: 99 }).settings.alarmPlaysFinal).toBe(10)
-    expect(run(start(), { type: 'alarms/setPlays', final: -1 }).presets[0]!.alarmPlaysFinal).toBe(0)
+    expect(run(start(), { type: 'alarms/set', final: 99 }).settings.alarmPlaysFinal).toBe(10)
+    expect(run(start(), { type: 'alarms/set', final: -1 }).presets[0]!.alarmPlaysFinal).toBe(0)
   })
+})
+
+test('the alarm sound and volume are chosen for every game too, and remembered', () => {
+  const sound = { kind: 'file' as const, file: 'gong.mp3', label: 'Gongo' }
+  const s = applyCommand(defaultState(() => 'p' + Math.random()), { type: 'alarms/set', sound, volume: 0.4 }, 0, () => 'x')
+  expect(new Set(s.presets.map((p) => JSON.stringify([p.sound, p.volume])))).toEqual(new Set([JSON.stringify([sound, 0.4])]))
+  expect(parseState(JSON.parse(JSON.stringify(s)), 0, () => 'n').settings).toMatchObject({ alarmSound: sound, alarmVolume: 0.4 })
 })

@@ -176,6 +176,7 @@ test("the store's usual check-in link, used when a tournament has none", () => {
 test('spoken announcements can be turned off (on by default)', () => {
   render(<SettingsDialog state={state} onClose={vi.fn()} />)
   goTo('Computador')
+  goTo('Alarmes')
   const box = screen.getByRole('switch', { name: 'Avisos falados' })
   expect(box).toBeChecked()
   fireEvent.click(box)
@@ -226,15 +227,44 @@ describe('alarm settings', () => {
   test('each situation is chosen in its own field, for every game', () => {
     open()
     fireEvent.change(screen.getByLabelText('Toques ao fim do tempo'), { target: { value: '3' } })
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/setPlays', timeUp: 3 })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', timeUp: 3 })
     fireEvent.change(screen.getByLabelText('Toques ao fim do tempo extra'), { target: { value: '0' } })
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/setPlays', final: 0 })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', final: 0 })
     expect(screen.queryByRole('button', { name: 'Igualar todos' })).not.toBeInTheDocument()
   })
 
   test('a model with its own numbers is pointed out, and can be made equal', () => {
     open({ ...state, presets: state.presets.map((p, i) => (i === 0 ? { ...p, alarmPlaysTimeUp: 5 } : p)) })
     fireEvent.click(screen.getByRole('button', { name: 'Igualar todos' }))
-    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/setPlays', timeUp: 1, final: 2 })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', timeUp: 1, final: 2, sound: { kind: 'builtin', id: 'classic' }, volume: 1 })
+  })
+})
+
+describe('everything about the alarms is in one place', () => {
+  const open = () => {
+    render(<SettingsDialog state={state} onClose={vi.fn()} />)
+    goTo('Alarmes')
+  }
+
+  test('sound and volume for every game', () => {
+    open()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Som do alarme' }), { target: { value: 'builtin:bell' } })
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', sound: { kind: 'builtin', id: 'bell' } })
+    const volume = screen.getByRole('slider', { name: /Volume do alarme/ })
+    fireEvent.pointerUp(volume)
+    expect(fake.dispatch).toHaveBeenCalledTimes(1) // letting go without moving changes nothing
+    fireEvent.change(volume, { target: { value: '40' } })
+    fireEvent.pointerUp(volume)
+    expect(fake.dispatch).toHaveBeenCalledWith({ type: 'alarms/set', volume: 0.4 })
+    expect(screen.getByRole('button', { name: 'Testar som' })).toBeInTheDocument()
+  })
+
+  test('the outputs, the TVs and the spoken notices are here, once', () => {
+    open()
+    expect(screen.getByRole('combobox', { name: 'Saída de som do notebook' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Saída de som de todas as TVs' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Tocar alarme em todas as TVs' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Avisos falados' })).toBeInTheDocument()
+    expect(screen.getAllByText('Saída de som do notebook')).toHaveLength(1)
   })
 })

@@ -4,7 +4,7 @@ import type { AppState, TvRotation } from '@shared/model'
 import { api, dispatch } from '../api'
 import { toast } from '../components/toast'
 import { Frame } from '../components/Frame'
-import { useAudioOutputs, useDisplays, useUpdate } from '../hooks'
+import { useDisplays, useUpdate } from '../hooks'
 import { updateLabel } from '@shared/update'
 import { normalizeUrl } from '@shared/commands'
 import { storeLayout, storeTables, TABLES_PER_LONG_TABLE, validCapacity } from '@shared/tables'
@@ -17,11 +17,11 @@ import { AlarmSettings } from './AlarmSettings'
 type SettingsTab = 'telas' | 'alarmes' | 'loja' | 'torneios' | 'computador'
 
 const TABS: { id: SettingsTab; label: string; hint: string }[] = [
-  { id: 'telas', label: 'Telas e TVs', hint: 'Imagem, som e mensagens' },
-  { id: 'alarmes', label: 'Alarmes', hint: 'Quantas vezes o som toca' },
+  { id: 'telas', label: 'Telas e TVs', hint: 'Imagem e mensagens' },
+  { id: 'alarmes', label: 'Alarmes', hint: 'Som, toques e saídas' },
   { id: 'loja', label: 'Sua loja', hint: 'Nome, logo, check-in e mesas' },
   { id: 'torneios', label: 'Torneios', hint: 'Histórico e intervalos' },
-  { id: 'computador', label: 'Computador', hint: 'Som, mouse e inicialização' }
+  { id: 'computador', label: 'Computador', hint: 'Mouse e inicialização' }
 ]
 
 /** The value every TV shares, or 'mixed' when they differ. */
@@ -31,7 +31,6 @@ function common<T>(values: T[]): T | 'mixed' {
 
 export function SettingsDialog({ state, onClose, page = false }: { state: AppState; onClose: () => void; page?: boolean }) {
   const displays = useDisplays()
-  const outputs = useAudioOutputs()
   const update = useUpdate()
   const [message, setMessage] = useState('')
   const [showHistory, setShowHistory] = useState(false)
@@ -89,11 +88,9 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
   const taskbarOnTv = !state.settings.testMode && (displays ?? []).some((d) => !d.primary && d.taskbar)
   const tvs = state.tvs
   const rotation = common(tvs.map((tv) => tv.rotation))
-  const alarmOn = common(tvs.map((tv) => tv.alarmOnTv))
   const showToday = common(tvs.map((tv) => tv.showToday))
   const showUpcoming = common(tvs.map((tv) => tv.showUpcoming))
   const showFeatured = common(tvs.map((tv) => tv.showFeatured))
-  const audio = common(tvs.map((tv) => tv.audioDeviceId))
   const updateAll = (patch: AllTvsPatch) => dispatch({ type: 'tvs/updateAll', patch })
 
   return (
@@ -156,29 +153,6 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="field">
-              Saída de som de todas as TVs
-              <select className="select" value={audio} onChange={(e) => e.target.value !== 'mixed' && updateAll({ audioDeviceId: e.target.value })}>
-                {audio === 'mixed' && <option value="mixed">Cada TV de um jeito</option>}
-                <option value="">Padrão do Windows</option>
-                {outputs.map((o) => (
-                  <option key={o.deviceId} value={o.deviceId}>
-                    {o.label || 'Saída sem nome'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={alarmOn === true}
-                ref={(el) => {
-                  if (el) el.indeterminate = alarmOn === 'mixed'
-                }}
-                onChange={() => updateAll({ alarmOnTv: alarmOn !== true })}
-              />
-              Tocar alarme em todas as TVs
             </label>
             <label className="check">
               <input
@@ -345,21 +319,6 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
         <div className="settings-section__head">
           <h3>Meu Computador</h3>
         </div>
-        <label className="field">
-          Saída de som do notebook
-          <select
-            className="select"
-            value={state.settings.panelAudioDeviceId}
-            onChange={(e) => dispatch({ type: 'settings/update', patch: { panelAudioDeviceId: e.target.value } })}
-          >
-            <option value="">Padrão do Windows</option>
-            {outputs.map((o) => (
-              <option key={o.deviceId} value={o.deviceId}>
-                {o.label || 'Saída sem nome'}
-              </option>
-            ))}
-          </select>
-        </label>
         <Switch
           label="Iniciar com o Windows"
           description="O programa abre sozinho quando o computador liga, e as TVs voltam a mostrar os timers."
@@ -393,12 +352,6 @@ export function SettingsDialog({ state, onClose, page = false }: { state: AppSta
           description={`Desliga as animações de enfeite das TVs (faíscas, luzes e brilhos) para gastar bem menos memória. Os avisos de fim de tempo continuam. Recomendado para computadores com 8 GB ou menos${memoryGb === null ? '.' : `; este tem ${memoryGb} GB.`}`}
           checked={state.settings.liteMode}
           onChange={(liteMode) => dispatch({ type: 'settings/update', patch: { liteMode } })}
-        />
-        <Switch
-          label="Avisos falados"
-          description="Uma voz anuncia a rodada, o check-in e o fim do tempo, pela saída de som acima."
-          checked={state.settings.voiceAnnouncements}
-          onChange={(voiceAnnouncements) => dispatch({ type: 'settings/update', patch: { voiceAnnouncements } })}
         />
         <details className="settings-advanced">
           <summary>Avançado</summary>

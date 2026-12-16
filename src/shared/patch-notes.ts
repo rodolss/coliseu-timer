@@ -50,9 +50,9 @@ export const PATCH_NOTES: PatchNote[] = [
         media: '1.11.0/premiacao-tv.gif'
       },
       {
-        heading: 'Toques do alarme nas Configurações',
+        heading: 'Alarmes em um só lugar',
         kind: 'melhoria',
-        text: 'Quantas vezes o som toca no fim do tempo e no fim do tempo extra agora se escolhe nas Configurações, de uma vez para todos os jogos. Cada modelo ainda pode ter o seu.',
+        text: 'Som, volume, toques, saídas de som e avisos falados agora ficam juntos nas Configurações. Som, volume e toques valem de uma vez para todos os jogos, e cada modelo ainda pode ter os seus.',
         where: 'Configurações › Alarmes',
         media: '1.11.0/alarmes.gif'
       },

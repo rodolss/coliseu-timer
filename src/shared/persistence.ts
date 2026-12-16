@@ -36,7 +36,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 2
 
-export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, liteMode: false }
+export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, liteMode: false }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -275,6 +275,8 @@ function parseSettings(raw: unknown, lowMemory: boolean): Settings {
   return {
     alarmPlaysTimeUp: isNum(raw.alarmPlaysTimeUp) ? clamp(Math.floor(raw.alarmPlaysTimeUp), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_TIME_UP,
     alarmPlaysFinal: isNum(raw.alarmPlaysFinal) ? clamp(Math.floor(raw.alarmPlaysFinal), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_FINAL,
+    alarmSound: parseSound(raw.alarmSound),
+    alarmVolume: isNum(raw.alarmVolume) ? clamp(raw.alarmVolume, 0, 1) : 1,
     openAtLogin: boolOr(raw.openAtLogin, DEFAULT_SETTINGS.openAtLogin),
     panelAudioDeviceId: strOr(raw.panelAudioDeviceId, ''),
     testMode: boolOr(raw.testMode, DEFAULT_SETTINGS.testMode),

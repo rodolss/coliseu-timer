@@ -1,3 +1,4 @@
+import type { SoundRef } from './model'
 import { sanitizeRule, type FormatRule } from './format-rules'
 import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
@@ -46,8 +47,8 @@ export type ShareTarget = { championship: string } | { tvs: string[] }
 export type ShareContent = { kind: 'live'; source: string; name: string } | { kind: 'print'; file: string } | { kind: 'prize' }
 
 export type Command =
-  /** How many times the alarm plays, for every model and open tournament. */
-  | { type: 'alarms/setPlays'; timeUp?: number; final?: number }
+  /** The alarm (repeats, sound, volume) of every model and open tournament. */
+  | { type: 'alarms/set'; timeUp?: number; final?: number; sound?: SoundRef; volume?: number }
   | { type: 'championship/create'; input: ChampionshipInput }
   | { type: 'championship/update'; id: string; patch: Partial<ChampionshipInput> }
   | { type: 'championship/remove'; id: string }
@@ -468,16 +469,25 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         formatRules: { ...state.formatRules, [cmd.game]: rules }
       }
     }
-    case 'alarms/setPlays': {
+    case 'alarms/set': {
+      const own = {
+        ...(cmd.sound !== undefined ? { sound: cmd.sound } : {}),
+        ...(cmd.volume !== undefined ? { volume: Math.min(1, Math.max(0, cmd.volume)) } : {})
+      }
       const patch = {
         ...(cmd.timeUp !== undefined ? { alarmPlaysTimeUp: clampPlays(cmd.timeUp) } : {}),
         ...(cmd.final !== undefined ? { alarmPlaysFinal: clampPlays(cmd.final) } : {})
       }
       return {
         ...state,
-        presets: state.presets.map((p) => ({ ...p, ...patch })),
-        championships: state.championships.map((c) => ({ ...c, ...patch })),
-        settings: { ...state.settings, ...patch }
+        presets: state.presets.map((p) => ({ ...p, ...patch, ...own })),
+        championships: state.championships.map((c) => ({ ...c, ...patch, ...own })),
+        settings: {
+          ...state.settings,
+          ...patch,
+          ...(own.sound ? { alarmSound: own.sound } : {}),
+          ...(own.volume !== undefined ? { alarmVolume: own.volume } : {})
+        }
       }
     }
     case 'settings/update':

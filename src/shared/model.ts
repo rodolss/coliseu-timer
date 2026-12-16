@@ -151,6 +151,8 @@ export interface Settings {
   /** Alarm repeats chosen for every game (each model and tournament can still have its own). */
   alarmPlaysTimeUp: number
   alarmPlaysFinal: number
+  alarmSound: SoundRef
+  alarmVolume: number
   openAtLogin: boolean
   panelAudioDeviceId: string
   testMode: boolean
