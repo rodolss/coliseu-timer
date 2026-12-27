@@ -20,12 +20,15 @@ function inColumns(names: string[]): string[][] {
   return Array.from({ length: COLUMNS }, (_, i) => names.slice(from, (from += each + (i < extra ? 1 : 0)))).filter((c) => c.length > 0)
 }
 
+/** About how wide a name is, in letters: capitals take more room, and a very long name is cut. */
+const nameWidth = (name: string) => Math.min(28, name.length + 0.3 * (name.match(/\p{Lu}/gu)?.length ?? 0))
+
 /** Who is registered, for the players to check: which tournament, names and how many. Never who paid. */
 export function RosterBoard({ championship: c, names, checkin = null }: Props) {
   const columns = inColumns(names)
-  // Every name has to fit: the letter follows the longest column and the longest name (a very long one is cut).
-  const longest = Math.min(26, Math.max(10, ...names.map((n) => n.length)))
-  const size = { '--rows': Math.max(1, columns[0]?.length ?? 0), '--chars': longest } as CSSProperties
+  // Every name has to fit: the letter follows the longest column and the widest name of each.
+  const chars = columns.reduce((sum, column) => sum + Math.max(...column.map(nameWidth)), 0)
+  const size = { '--rows': Math.max(1, columns[0]?.length ?? 0), '--chars': Math.max(1, chars) } as CSSProperties
   return (
     <div className="roster-board" data-testid="tv-roster">
       <div className="roster-board__body" style={size}>
