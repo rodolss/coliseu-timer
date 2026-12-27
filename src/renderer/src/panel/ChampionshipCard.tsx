@@ -307,7 +307,7 @@ export function ChampionshipCard({
   )
   const dialogs = (
     <>
-      {picking && <ChampionshipShareDialog championship={c} mode={picking} onClose={() => setPicking(null)} />}
+      {picking && <ChampionshipShareDialog championship={c} enrolled={roster?.entries.length} mode={picking} onClose={() => setPicking(null)} />}
 
       {confirm === 'prize' && <PrizeDialog championship={c} onClose={() => setConfirm(null)} />}
       {confirm === 'remove' && (

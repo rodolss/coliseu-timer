@@ -2673,6 +2673,41 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   align-content: start;
 }
 
+/* Content the program already has, above the windows to pick from. */
+.share-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.8rem;
+  background: var(--surface-2);
+}
+
+.share-ready__text {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.share-ready__text small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.share-ready .chip-btn {
+  min-height: 2.5rem;
+  font-size: 0.9rem;
+}
+
+.chip-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
 .share-targets {
   display: flex;
   flex-wrap: wrap;

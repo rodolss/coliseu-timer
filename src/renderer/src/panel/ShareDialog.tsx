@@ -3,6 +3,7 @@ import type { ShareContent, ShareTarget } from '@shared/commands'
 import type { Championship, Tv } from '@shared/model'
 import type { ShareMode } from '@shared/share'
 import { dispatch } from '../api'
+import { TvIcon } from '../components/icons'
 import { SnapshotDialog } from './SnapshotDialog'
 
 const put = (target: ShareTarget, content: ShareContent, mode: ShareMode) => dispatch({ type: 'share/put', target, content, mode })
@@ -50,12 +51,44 @@ export function ShareDialog({ tv, targets, mode, onClose }: Props) {
   )
 }
 
+interface ChampionshipProps {
+  championship: Championship
+  /** How many are on its list of players. */
+  enrolled?: number
+  mode?: ShareMode
+  onClose: () => void
+}
+
 /** Content for a championship: it shows in its slot, on the TVs it is on. */
-export function ChampionshipShareDialog({ championship: c, mode = 'replace', onClose }: { championship: Championship; mode?: ShareMode; onClose: () => void }) {
+export function ChampionshipShareDialog({ championship: c, enrolled = 0, mode = 'replace', onClose }: ChampionshipProps) {
+  const listed = c.shares.some((s) => s.kind === 'roster')
+  const count = enrolled === 0 ? 'Ninguém inscrito ainda' : `${enrolled} ${enrolled === 1 ? 'inscrito' : 'inscritos'}${listed ? ' · já está na TV' : ''}`
   return (
     <SnapshotDialog
       title={`Conteúdo para ${c.name}`}
       printStays="sai da TV em 7 minutos"
+      ready={
+        !c.ended && (
+          <div className="share-ready">
+            <span className="share-ready__text">
+              <strong>Lista de inscritos</strong>
+              <small>{count}</small>
+            </span>
+            <button
+              type="button"
+              className="chip-btn chip-btn--add"
+              disabled={enrolled === 0 || listed}
+              onClick={() => {
+                put({ championship: c.id }, { kind: 'roster' }, mode)
+                onClose()
+              }}
+            >
+              <TvIcon />
+              Mostrar inscritos na TV
+            </button>
+          </div>
+        )
+      }
       onLive={(source, name) => put({ championship: c.id }, { kind: 'live', source, name }, mode)}
       onPrint={(file) => put({ championship: c.id }, { kind: 'print', file }, mode)}
       onClose={onClose}

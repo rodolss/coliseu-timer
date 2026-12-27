@@ -8,6 +8,8 @@ interface Props {
   title: string
   /** How long a print stays, as the hint says it. */
   printStays: string
+  /** Content the program already has, offered before the windows. */
+  ready?: ReactNode
   /** Where it goes, when that is still to be chosen. */
   children?: ReactNode
   /** Nowhere to show it yet. */
@@ -18,7 +20,7 @@ interface Props {
 }
 
 /** Lists the open windows with a preview; picking one shows it on the TV, live or as a print. */
-export function SnapshotDialog({ title, printStays, children, disabled = false, onLive, onPrint, onClose }: Props) {
+export function SnapshotDialog({ title, printStays, ready, children, disabled = false, onLive, onPrint, onClose }: Props) {
   const [windows, setWindows] = useState<WindowSource[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -70,6 +72,7 @@ export function SnapshotDialog({ title, printStays, children, disabled = false, 
         </>
       }
     >
+      {ready}
       <p className="dialog__hint">
         Escolha a janela do pareamento ou da classificação. <strong>Ao vivo</strong> mostra a janela na TV em tempo real, até você
         remover, fechar ou minimizar a janela, ou fechar o programa. <strong>Print</strong> mostra uma foto dela, que {printStays}. Em qualquer um, a janela não pode estar minimizada.

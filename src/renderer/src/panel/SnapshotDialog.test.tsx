@@ -42,6 +42,26 @@ test('"Print" takes the print of the window and shows it on the TV', async () =>
   expect(fake.dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { championship: magic.id }, content: { kind: 'print', file: 'print-1.png' }, mode: 'replace' })
 })
 
+test('the list of players can be shown from here too', async () => {
+  const onClose = vi.fn()
+  render(<ChampionshipShareDialog championship={magic} enrolled={16} mode="add" onClose={onClose} />)
+  expect(await screen.findByText('16 inscritos')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar inscritos na TV' }))
+  expect(fake.dispatch).toHaveBeenCalledWith({ type: 'share/put', target: { championship: magic.id }, content: { kind: 'roster' }, mode: 'add' })
+  expect(onClose).toHaveBeenCalled()
+})
+
+test('the list of players says why it cannot be shown', async () => {
+  const { rerender } = render(<ChampionshipShareDialog championship={magic} enrolled={0} onClose={vi.fn()} />)
+  expect(await screen.findByText('Ninguém inscrito ainda')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Mostrar inscritos na TV' })).toBeDisabled()
+  rerender(<ChampionshipShareDialog championship={{ ...magic, shares: [{ kind: 'roster' }] }} enrolled={16} onClose={vi.fn()} />)
+  expect(screen.getByText('16 inscritos · já está na TV')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Mostrar inscritos na TV' })).toBeDisabled()
+  rerender(<ChampionshipShareDialog championship={{ ...magic, ended: true }} enrolled={16} onClose={vi.fn()} />)
+  expect(screen.queryByRole('button', { name: 'Mostrar inscritos na TV' })).not.toBeInTheDocument()
+})
+
 test('a window closed in the meantime gives a message instead of a print', async () => {
   fake.api.captureWindow = vi.fn(() => Promise.resolve(null))
   render(<ChampionshipShareDialog championship={magic} onClose={vi.fn()} />)
