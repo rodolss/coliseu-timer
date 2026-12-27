@@ -1277,16 +1277,8 @@ button.table-map__table:hover .table-map__num {
   font-weight: 600;
 }
 
-.places-guide td:last-child {
-  color: var(--muted);
-}
-
 .places-guide tr[aria-current] {
   background: color-mix(in srgb, #eab308 22%, transparent);
-}
-
-.places-guide tr[aria-current] td {
-  color: #fff;
 }
 
 .prize-account {

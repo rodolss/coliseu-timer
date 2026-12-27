@@ -15,11 +15,9 @@ describe('how many places are paid', () => {
   })
 })
 
-test('the guide: how many players each top takes, and about how it shares the pot', () => {
+test('the guide: how many players each top takes', () => {
   const guide = placesGuide(32)
   expect(guide.map((g) => [g.places, g.from, g.to])).toEqual([[3, 1, 11], [4, 12, 23], [8, 24, 47], [16, 48, 95], [32, 96, 191]])
-  expect(guide[0]!.percents).toEqual([47, 29, 23])
-  expect(guide[1]!.percents).toEqual([40, 24, 19, 16])
   for (const g of guide) {
     if (g.from > 1) expect(paidPlaces(g.from - 1, 'third')).toBeLessThan(g.places)
     expect([paidPlaces(g.from, 'third'), paidPlaces(g.to, 'third')]).toEqual([g.places, g.places])

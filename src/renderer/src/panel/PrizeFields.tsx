@@ -161,9 +161,6 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
   )
 }
 
-/** The first shares and the last one: a top 16 in full would be a wall of numbers. */
-const shares = (percents: number[]): string => (percents.length <= 4 ? percents.join(' / ') : `${percents.slice(0, 3).join(' / ')} … ${percents.at(-1)}`) + '%'
-
 /** The guide of how many places are paid, with the line of this many players marked. */
 function PlacesTable({ players, old, paid }: { players: number | null; old: boolean; paid: number | null }) {
   if (old) return <p className="field-hint">Este torneio começou na tabela antiga de colocações e termina nela.</p>
@@ -175,7 +172,6 @@ function PlacesTable({ players, old, paid }: { players: number | null; old: bool
           <tr>
             <th scope="col">Quantos ganham</th>
             <th scope="col">Jogadores</th>
-            <th scope="col">Divisão do pote</th>
           </tr>
         </thead>
         <tbody>
@@ -183,7 +179,6 @@ function PlacesTable({ players, old, paid }: { players: number | null; old: bool
             <tr key={g.places} aria-current={g.places === mine || undefined}>
               <th scope="row">Top {g.places}</th>
               <td>{g.from === 1 ? `até ${g.to}` : `${g.from} a ${g.to}`}</td>
-              <td>{shares(g.percents)}</td>
             </tr>
           ))}
         </tbody>

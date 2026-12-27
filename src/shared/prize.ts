@@ -98,21 +98,17 @@ function sharesToTry(players: number, prize: PrizeConfig, pot: number, least: nu
   })
 }
 
-/** One line of the guide: a top, the players it takes, and about how it shares the pot (%). */
+/** One line of the guide: a top and the players it takes. */
 export interface PlacesGuide {
   places: number
   from: number
   to: number
-  percents: number[]
 }
 
-/** How many players each top takes, up to this top. The shares are those of three players per place, with no cuts. */
+/** How many players each top takes, up to this top. */
 export function placesGuide(upTo: number): PlacesGuide[] {
   const tops = TOP_SIZES.filter((size) => size >= 3 && size <= upTo).reverse()
-  return tops.map((places, i) => {
-    const split = prizeSplit(places * 3, { ...NO_PRIZE, entry: 100 })!
-    return { places, from: i === 0 ? 1 : places * 3, to: (places === 3 ? 4 : places * 2) * 3 - 1, percents: split.prizes.map((p) => Math.round((p / split.pot) * 100)) }
-  })
+  return tops.map((places, i) => ({ places, from: i === 0 ? 1 : places * 3, to: (places === 3 ? 4 : places * 2) * 3 - 1 }))
 }
 
 export interface PrizeSplit {

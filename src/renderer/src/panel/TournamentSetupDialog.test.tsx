@@ -338,6 +338,7 @@ describe('the fee and the prizes', () => {
     expect(guide.getByRole('row', { name: /Top 3 até 11/ })).toBeInTheDocument()
     expect(guide.getByRole('row', { name: /Top 4 12 a 23/ })).not.toHaveAttribute('aria-current')
     expect(guide.getByRole('row', { name: /Top 8 24 a 47/ })).toHaveAttribute('aria-current', 'true')
+    expect(guide.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Quantos ganham', 'Jogadores'])
     fireEvent.click(screen.getByRole('radio', { name: 'Sem prêmio' }))
     expect(screen.queryByRole('table', { name: 'Quantos ganham' })).not.toBeInTheDocument()
   })
