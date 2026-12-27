@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { championshipInputFromPreset, type Command, type ShareContent } from './commands'
+import { applyCommand as applyRaw, championshipInputFromPreset, type Command, type ShareContent } from './commands'
 import { applyClosing as applyCommand } from './test-start'
 import { shareKey, type ShareMode } from './share'
 import type { AppState, NewId } from './model'
@@ -157,6 +157,43 @@ describe('championships', () => {
     s = run(s, [{ type: 'timer/acknowledge', id }], 5000)
     expect(s.championships[0]!.timer.status).toBe('finished')
     expect(s.championships[0]!.timer.acknowledged).toBe(true)
+  })
+})
+
+describe('starting takes the list of players off the TV', () => {
+  const live = { kind: 'live' as const, source: 'w1', name: 'Pareamentos' }
+  const listed = (extra: Command[] = []): AppState => {
+    const s = withChampionship()
+    const target = { championship: s.championships[0]!.id }
+    return run(s, [{ type: 'share/put', target, content: { kind: 'roster' }, mode: 'add' }, { type: 'share/put', target, content: live, mode: 'add' }, ...extra])
+  }
+  const shares = (s: AppState) => s.championships[0]!.shares
+
+  test('the timer shows, and any other content stays', () => {
+    const s = listed()
+    const id = s.championships[0]!.id
+    const started = run(s, [{ type: 'timer/toggle', id }])
+    expect(started.championships[0]!.timer.status).toBe('running')
+    expect(shares(started)).toEqual([live])
+  })
+
+  test('put back during the round it stays through a pause, and goes when the time runs again', () => {
+    const s = listed()
+    const id = s.championships[0]!.id
+    const back = run(s, [{ type: 'timer/toggle', id }, { type: 'share/put', target: { championship: id }, content: { kind: 'roster' }, mode: 'replace' }])
+    expect(shares(back)).toEqual([{ kind: 'roster' }])
+    const paused = run(back, [{ type: 'timer/toggle', id }])
+    expect(shares(paused)).toEqual([{ kind: 'roster' }])
+    expect(shares(run(paused, [{ type: 'timer/toggle', id }]))).toEqual([])
+    // The same for everyone at once.
+    expect(shares(run(back, [{ type: 'all/pause' }, { type: 'all/resume' }]))).toEqual([])
+  })
+
+  test('a start that is refused leaves the list where it is', () => {
+    const s = listed()
+    const c = { ...s.championships[0]!, startedAt: null, registrationClosedAt: null }
+    const open = { ...s, championships: [c] }
+    expect(applyRaw(open, { type: 'timer/toggle', id: c.id }, NOW, newId).championships[0]!.shares).toHaveLength(2)
   })
 })
 

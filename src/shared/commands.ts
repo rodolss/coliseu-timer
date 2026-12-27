@@ -256,6 +256,10 @@ export function applyCommand(state: AppState, cmd: Command, now: number, newId: 
   return markStarts(reduce(tickState(state, now), cmd, now, newId), now)
 }
 
+/** The time runs: the list of players leaves the TV, so that everyone sees the timer. Other content stays. */
+const timerInSight = (c: Championship): Championship =>
+  c.timer.status === 'running' && c.shares.some((s) => s.kind === 'roster') ? { ...c, shares: c.shares.filter((s) => s.kind !== 'roster') } : c
+
 /** The first time a championship's timer runs is when its tournament started. */
 function markStarts(state: AppState, now: number): AppState {
   if (!state.championships.some((c) => c.startedAt === null && c.timer.status === 'running')) return state
@@ -407,7 +411,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       // A calendar tournament does not start while its check-in is open.
       if (startLockedUntil(state, cmd.id, now) !== null) return state
       // Nor does any tournament with its registrations still open.
-      return mapChampionship(state, cmd.id, (c) => (registrationStage(c) === 'open' ? null : { ...c, timer: toggleTimer(c.timer, now), pausedByPauseAll: false }))
+      return mapChampionship(state, cmd.id, (c) => (registrationStage(c) === 'open' ? null : timerInSight({ ...c, timer: toggleTimer(c.timer, now), pausedByPauseAll: false })))
     case 'timer/add':
       return mapChampionship(state, cmd.id, (c) => {
         const timer = addTime(c.timer, cmd.ms, now)
@@ -440,7 +444,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       return {
         ...state,
         championships: state.championships.map((c) =>
-          c.pausedByPauseAll ? { ...c, timer: startTimer(c.timer, now), pausedByPauseAll: false } : c
+          c.pausedByPauseAll ? timerInSight({ ...c, timer: startTimer(c.timer, now), pausedByPauseAll: false }) : c
         )
       }
     }
