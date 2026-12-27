@@ -39,13 +39,12 @@ export function RosterBoard({ championship: c, people, checkin = null }: Props) 
   const size = { '--rows': Math.max(1, columns[0]?.length ?? 0), '--chars': Math.max(1, chars) } as CSSProperties
   return (
     <div className="roster-board" data-testid="tv-roster">
-      <div className="roster-board__body" style={size}>
+      <div className={`roster-board__body${place ? ' roster-board__body--place' : ''}`} style={size}>
         <aside className="roster-board__game">
           {c.image && <img src={imageSrc(c.image)} alt="" data-testid="roster-logo" />}
           <div className="roster-board__title">
             <strong>{c.name}</strong>
             <span>{popularGameName(c)}</span>
-            {place && <em>{place}</em>}
           </div>
           {checkin && (
             <div className="roster-board__qr">
@@ -55,6 +54,7 @@ export function RosterBoard({ championship: c, people, checkin = null }: Props) 
           )}
         </aside>
         <div className="roster-board__names">
+          {place && <p className="roster-board__place">{place}</p>}
           <h3>
             {people.length} {people.length === 1 ? 'inscrito' : 'inscritos'}
           </h3>

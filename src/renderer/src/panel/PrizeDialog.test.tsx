@@ -23,7 +23,8 @@ test('shows the prizes and where the entries went', () => {
   expect(screen.getByText('7 jogadores')).toBeInTheDocument()
   expect(rows()).toEqual(['1ºR$ 94', '2ºR$ 62'])
   // The account, top to bottom: what comes in, what goes out, what is left for the players.
-  expect(screen.getAllByTestId('prize-amount').map((el) => el.textContent)).toEqual(['R$ 245', '− R$ 49', '− R$ 40'])
+  expect(screen.getAllByTestId('prize-amount').map((el) => el.textContent)).toEqual(['R$ 245', '− R$ 49', '− R$ 39,20'])
+  expect(screen.getByTestId('prize-left')).toHaveTextContent('Sobra para o pote R$ 156,80')
   expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 156')
 })
 

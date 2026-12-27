@@ -1235,6 +1235,11 @@ button.table-map__table:hover .table-map__num {
   gap: 0.9rem;
 }
 
+.prize-steps__prize {
+  display: grid;
+  gap: 0.9rem;
+}
+
 .prize-choice {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 18.5rem;

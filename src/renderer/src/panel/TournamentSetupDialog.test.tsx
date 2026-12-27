@@ -303,6 +303,34 @@ describe('the fee and the prizes', () => {
     expect(screen.getByText('Informe o preço dos boosters na etapa 1 para calcular os prêmios.')).toBeInTheDocument()
   })
 
+  test('the pass-on and the store share are told once, before the prize, and what is left is the pot of any prize', async () => {
+    const { dispatch } = await open(listed(), people)
+    click(/Taxa e premiação/)
+    type('Repasse por jogador (R$)', '2')
+    type('Parte da loja (%)', '10')
+    const left = () => screen.getByTestId('prize-left')
+    // (20 − 2) × 2 players, less 10%.
+    expect(left()).toHaveTextContent('Sobra para o pote R$ 32,40')
+    expect(left().compareDocumentPosition(screen.getByRole('radiogroup', { name: 'O prêmio é em' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const kind of ['Boosters', 'Sem prêmio', 'Reais', 'Boosters']) {
+      fireEvent.click(screen.getByRole('radio', { name: kind }))
+      expect(screen.getByLabelText('Repasse por jogador (R$)')).toHaveValue(2)
+      expect(screen.getByLabelText('Parte da loja (%)')).toHaveValue(10)
+    }
+    fireEvent.click(screen.getByRole('radio', { name: 'Por jogador' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Pelo valor' }))
+    expect(left()).toHaveTextContent('R$ 32,40')
+    type('Preço do booster 1 (R$)', '10')
+    click('Continuar')
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ patch: { prize: expect.objectContaining({ unit: 'boosters', entry: 20, passOn: 2, storePercent: 10 }) } }))
+  })
+
+  test('with no players yet, what is left is told per player', async () => {
+    await open()
+    type('Parte da loja (%)', '25')
+    expect(screen.getByTestId('prize-left')).toHaveTextContent('R$ 15 por jogador')
+  })
+
   test('a guide says how many players each top takes, with this tournament marked', async () => {
     await open(makeChampionship({ id: 'c1', name: 'Standard', players: 24, registrationClosedAt: null }))
     click(/Taxa e premiação/)

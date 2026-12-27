@@ -106,10 +106,12 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
   const typeFee = (raw: string) => setTypedFee(raw === '' ? null : Math.max(0, Number(raw) || 0))
   const pickKind = (next: PrizeKind) => {
     setPickedKind(next)
+    // The pass-on is told once, whatever the prize.
+    const passOn = inReais(prize) ? prize.passOn : inReais(planned) ? planned.passOn : 0
     if (next === 'none') setPrize({ ...prize, unit: 'money', packs: undefined, entry: 0, fixedPot: null })
     // Back to the planned one, it is as it was planned.
-    else if (next === 'boosters') setPrize(planned.unit === 'boosters' ? { ...prize, unit: 'boosters', packs: planned.packs, entry: planned.entry, passOn: planned.passOn } : { ...prize, unit: 'boosters', packs: newPacks() })
-    else setPrize({ ...prize, unit: 'money', packs: undefined, entry: fee ?? 0, passOn: inReais(planned) ? planned.passOn : 0 })
+    else if (next === 'boosters') setPrize(planned.unit === 'boosters' ? { ...prize, unit: 'boosters', packs: planned.packs, entry: planned.entry, passOn: planned.packs ? passOn : planned.passOn } : { ...prize, unit: 'boosters', packs: newPacks() })
+    else setPrize({ ...prize, unit: 'money', packs: undefined, entry: fee ?? 0, passOn })
   }
   const setPrize = (next: PrizeConfig) => {
     const keys = ([...Object.keys(next), 'packs'] as (keyof PrizeConfig)[]).filter((k) => next[k] !== planned[k])
@@ -219,7 +221,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               <input id="setup-fee" className="input input--big" type="number" min={0} step="any" placeholder="0" autoFocus value={fee ?? ''} onChange={(e) => typeFee(e.target.value)} />
               <small>O que cada jogador paga para entrar</small>
             </div>
-            <PrizeFields value={prize} onChange={setPrize} players={players} setup={{ kind, onKind: pickKind }} />
+            <PrizeFields value={prize} onChange={setPrize} players={players} setup={{ fee, kind, onKind: pickKind }} />
             {/* Enter goes on from any field. */}
             <button type="submit" hidden />
           </form>

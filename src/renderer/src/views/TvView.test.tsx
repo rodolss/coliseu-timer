@@ -766,10 +766,13 @@ test('the list on the TV shows names, how many and who paid', () => {
 test('the list on the TV says which tables the tournament is at, once they are told', () => {
   const show = (partial: Partial<ReturnType<typeof makeChampionship>>) => {
     const champ = makeChampionship({ id: 'c', shares: [{ kind: 'roster' }], ...partial })
-    return <TvScreen tv={makeTv({ slots: ['c'] })} championships={[champ]} now={NOW} state={makeState({ championships: [champ] })} />
+    const players = Array.from({ length: 16 }, (_, i) => ({ id: `p${i}`, name: `Jogador ${i}`, phone: '', aliases: [] }))
+    const rosters = [{ id: 'c', name: 'MAGIC', game: 'Magic', createdAt: NOW, fee: 20, entries: players.map((p) => ({ playerId: p.id, paidAt: null })) }]
+    return <TvScreen tv={makeTv({ slots: ['c'] })} championships={[champ]} now={NOW} state={makeState({ championships: [champ], players, rosters })} />
   }
   const { rerender } = render(show({ firstTable: 13, players: 16 }))
-  expect(screen.getByTestId('tv-roster')).toHaveTextContent('Mesas 13 a 20')
+  // Right above how many are registered, where everyone looks.
+  expect(screen.getByRole('heading', { name: '16 inscritos' }).previousElementSibling).toHaveTextContent('Mesas 13 a 20')
   rerender(show({ firstTable: 13, players: null }))
   expect(screen.getByTestId('tv-roster')).toHaveTextContent('A partir da mesa 13')
   rerender(show({ firstTable: null, players: 16 }))

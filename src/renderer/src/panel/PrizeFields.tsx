@@ -16,7 +16,7 @@ interface Props {
   /** On a model the players are only an example. */
   example?: boolean
   /** For a tournament being set up: its fee is asked apart, it may give no prize, and only the settings show. */
-  setup?: { kind: PrizeKind; onKind: (kind: PrizeKind) => void }
+  setup?: { fee: number | null; kind: PrizeKind; onKind: (kind: PrizeKind) => void }
 }
 
 /** A number typed in a prize field: empty is 0, never negative. */
@@ -24,8 +24,8 @@ const typed = (raw: string): number => Math.max(0, Number(raw) || 0)
 const shown = (n: number): number | '' => (n === 0 ? '' : n)
 
 /**
- * The prizes as an account read from top to bottom: what the prize is, what the entries bring in,
- * what goes out, the pot that is left, and what each place gets. Every line shows its own result.
+ * The prizes read from top to bottom: first the money, told once (what the entries bring in, what goes
+ * out, what is left for the pot), then what the prize is, how many places it pays and what each gets.
  */
 export function PrizeFields({ value, onChange, players, example = false, setup }: Props) {
   const set = (patch: Partial<PrizeConfig>) => onChange({ ...value, ...patch })
@@ -43,88 +43,113 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
     else if (kind === 'boosters') set({ unit: 'boosters', packs: newPacks() })
     else set({ unit: 'money', packs: undefined, ...(money ? {} : { entry: 0 }) })
   }
+  // Per player, the numbers are boosters: the account in reais waits aside.
+  const [aside, setAside] = useState({ entry: 0, passOn: 0, storePercent: 0 })
   const pickCount = (by: 'value' | 'player') => {
-    // The numbers change from reais to boosters, or back: they start over.
     setFixed(false)
-    set({ packs: by === 'value' ? newPacks() : undefined, entry: 0, passOn: 0, fixedPot: null })
+    setAside({ entry: value.entry, passOn: value.passOn, storePercent: value.storePercent })
+    set({ ...aside, packs: by === 'value' ? newPacks() : undefined, fixedPot: null })
   }
+  // What each entry leaves for the pot, after the pass-on and the store.
+  const fee = setup ? (setup.fee ?? 0) : value.entry
+  const net = Math.max(0, fee - value.passOn)
+  const store = (net * value.storePercent) / 100
+  const out = (each: number): string | null => (players !== null && each > 0 ? `− ${amount(players * each)}` : null)
   const pickFixed = (on: boolean) => {
     setFixed(on)
     set({ fixedPot: on && !example && split ? Math.max(1, Math.floor(split.packs?.budget ?? split.pot)) : null })
   }
 
+  const storeLine = !fixed && (
+    <Line
+      label="Parte da loja (%)"
+      hint="Fica com a loja, do que sobrou"
+      max={100}
+      value={shown(value.storePercent)}
+      onType={(raw) => set({ storePercent: Math.min(100, typed(raw)) })}
+      result={out(store)}
+    />
+  )
+
   return (
     <div className="prize-steps">
-      <Choice<PrizeKind>
-        label="O prêmio é em"
-        value={setup?.kind ?? value.unit}
-        options={[['money', 'Reais'], ['boosters', 'Boosters'], ...(setup ? [['none', 'Sem prêmio'] as [PrizeKind, string]] : [])]}
-        onPick={pickPrize}
-      />
-      {!none && value.unit === 'boosters' && <Choice label="Contar os boosters" value={packs ? 'value' : 'player'} options={[['value', 'Pelo valor'], ['player', 'Por jogador']]} onPick={pickCount} />}
-      {!none && <Choice label="O pote é definido" value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
-
-      {!none && <PlacesTable players={players} old={(value.places ?? 'table') === 'table'} paid={split?.prizes.length ?? null} />}
-
-      {!none && (
-        <div className="prize-account">
+      {money && (
+        <div className="prize-account prize-steps__money">
           {example && players !== null && <p className="prize-account__example">Exemplo com {playersLabel(players)}</p>}
-          {!(setup && money) && (
+          {!setup && (
             <Line
-              label={money ? 'Inscrição (R$)' : 'Boosters por jogador'}
-              hint={money ? 'O que cada jogador paga' : 'Quantos cada jogador soma ao pote'}
+              label="Inscrição (R$)"
+              hint="O que cada jogador paga"
               value={shown(value.entry)}
               onType={(raw) => set({ entry: typed(raw) })}
               result={players !== null && value.entry > 0 ? amount(players * value.entry) : null}
             />
           )}
-          {money && (
-            <Line
-              label="Repasse por jogador (R$)"
-              hint="Vai para a editora, se houver"
-              value={shown(value.passOn)}
-              onType={(raw) => set({ passOn: typed(raw) })}
-              result={split && value.passOn > 0 ? `− ${amount(split.passedOn)}` : null}
-            />
-          )}
-          {fixed ? (
-            <Line
-              label={money ? 'Pote fixo (R$)' : 'Pote fixo (boosters)'}
-              hint={value.fixedPot === null ? 'Enquanto vazio, vale o pote calculado' : 'O mesmo, com qualquer número de jogadores'}
-              step={1}
-              value={value.fixedPot ?? ''}
-              onType={(raw) => {
-                const pot = Math.floor(typed(raw))
-                set({ fixedPot: pot >= 1 ? pot : null })
-              }}
-              result={null}
-            />
-          ) : (
-            <Line
-              label="Parte da loja (%)"
-              hint="Fica com a loja, do que sobrou"
-              max={100}
-              value={shown(value.storePercent)}
-              onType={(raw) => set({ storePercent: Math.min(100, typed(raw)) })}
-              result={split && value.storePercent > 0 ? `− ${amount(split.packs ? split.collected - split.passedOn - split.packs.budget : split.store)}` : null}
-            />
-          )}
-          {packs && <PackFields packs={packs} split={split} onChange={(next) => set({ packs: next })} />}
-          {!setup && split && (
-            <p className="prize-account__pot" data-testid="prize-pot">
-              Pote <strong>{prizeAmount(split.pot, value.unit)}</strong>
-            </p>
-          )}
-          {split && fixed && value.entry > 0 && value.unit === 'money' && (
-            <p className="field-hint prize-account__left">{split.store < 0 ? `A loja completa ${amount(-split.store)}.` : `Ficam ${amount(split.store)} para a loja.`}</p>
-          )}
-          {!split && !setup && (
-            <p className="field-hint prize-account__left">
-              {players === null ? 'Os valores aparecem quando houver o número de jogadores.' : packs && value.entry > 0 ? 'Informe o preço dos boosters para calcular a premiação.' : money ? 'Informe a inscrição para calcular a premiação.' : 'Informe os boosters por jogador para calcular a premiação.'}
+          <Line label="Repasse por jogador (R$)" hint="Vai para a editora, se houver" value={shown(value.passOn)} onType={(raw) => set({ passOn: typed(raw) })} result={out(value.passOn)} />
+          {storeLine}
+          {!none && !fixed && fee > 0 && (
+            <p className="prize-account__pot" data-testid="prize-left">
+              Sobra para o pote <strong>{players === null ? `${amount(net - store)} por jogador` : amount(players * (net - store))}</strong>
             </p>
           )}
         </div>
       )}
+
+      <div className="prize-steps__prize">
+        <Choice<PrizeKind>
+          label="O prêmio é em"
+          value={setup?.kind ?? value.unit}
+          options={[['money', 'Reais'], ['boosters', 'Boosters'], ...(setup ? [['none', 'Sem prêmio'] as [PrizeKind, string]] : [])]}
+          onPick={pickPrize}
+        />
+        {!none && value.unit === 'boosters' && <Choice label="Contar os boosters" value={packs ? 'value' : 'player'} options={[['value', 'Pelo valor'], ['player', 'Por jogador']]} onPick={pickCount} />}
+        {!none && <Choice label="O pote é definido" value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
+        {!none && (fixed || !money || packs || !setup) && (
+          <div className="prize-account">
+            {!money && (
+              <>
+                {example && players !== null && <p className="prize-account__example">Exemplo com {playersLabel(players)}</p>}
+                <Line
+                  label="Boosters por jogador"
+                  hint="Quantos cada jogador soma ao pote"
+                  value={shown(value.entry)}
+                  onType={(raw) => set({ entry: typed(raw) })}
+                  result={players !== null && value.entry > 0 ? amount(players * value.entry) : null}
+                />
+              </>
+            )}
+            {fixed && (
+              <Line
+                label={money ? 'Pote fixo (R$)' : 'Pote fixo (boosters)'}
+                hint={value.fixedPot === null ? 'Enquanto vazio, vale o pote calculado' : 'O mesmo, com qualquer número de jogadores'}
+                step={1}
+                value={value.fixedPot ?? ''}
+                onType={(raw) => {
+                  const pot = Math.floor(typed(raw))
+                  set({ fixedPot: pot >= 1 ? pot : null })
+                }}
+                result={null}
+              />
+            )}
+            {packs && <PackFields packs={packs} split={split} onChange={(next) => set({ packs: next })} />}
+            {!setup && split && (
+              <p className="prize-account__pot" data-testid="prize-pot">
+                Pote <strong>{prizeAmount(split.pot, value.unit)}</strong>
+              </p>
+            )}
+            {split && fixed && value.entry > 0 && value.unit === 'money' && (
+              <p className="field-hint prize-account__left">{split.store < 0 ? `A loja completa ${amount(-split.store)}.` : `Ficam ${amount(split.store)} para a loja.`}</p>
+            )}
+            {!split && !setup && (
+              <p className="field-hint prize-account__left">
+                {players === null ? 'Os valores aparecem quando houver o número de jogadores.' : packs && value.entry > 0 ? 'Informe o preço dos boosters para calcular a premiação.' : money ? 'Informe a inscrição para calcular a premiação.' : 'Informe os boosters por jogador para calcular a premiação.'}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {!none && <PlacesTable players={players} old={(value.places ?? 'table') === 'table'} paid={split?.prizes.length ?? null} />}
 
       {!setup && split && (
         <div className="prize-places">
