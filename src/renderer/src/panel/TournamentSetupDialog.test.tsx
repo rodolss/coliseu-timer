@@ -297,14 +297,29 @@ describe('the fee and the prizes', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
     // The "+" of the last line turns into its "×", and a new line opens, ready to type.
     expect(screen.queryByRole('button', { name: 'Remover booster 1' })).not.toBeInTheDocument()
+    // The "+" only comes once the line has both its name and its price.
+    const plus = (n: number) => screen.queryByRole('button', { name: `Adicionar booster ${n}` })
+    expect(plus(1)).not.toBeInTheDocument()
     type('Preço do booster 1 (R$)', '18')
+    expect(plus(1)).not.toBeInTheDocument()
+    type('Nome do booster 1', 'Play')
     const button = screen.getByRole('button', { name: 'Adicionar booster 1' })
     expect(button).toHaveTextContent('+')
     fireEvent.click(button)
     expect(screen.getByRole('button', { name: 'Remover booster 1' })).toHaveTextContent('×')
     expect(screen.getByLabelText('Nome do booster 2')).toHaveFocus()
-    // Without a price there is nothing to add yet.
-    expect(screen.getByRole('button', { name: 'Adicionar booster 2' })).toBeDisabled()
+    expect(plus(2)).not.toBeInTheDocument()
+    // The line just opened can be given up, empty or filled, and the "+" goes back to the one above.
+    click('Remover booster 2')
+    expect(screen.queryByLabelText('Nome do booster 2')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Preço do booster 1 (R$)')).toHaveValue(18)
+    click('Adicionar booster 1')
+    type('Preço do booster 2 (R$)', '10')
+    click('Remover booster 2')
+    expect(screen.queryByLabelText('Nome do booster 2')).not.toBeInTheDocument()
+    // The only line stays.
+    expect(screen.queryByRole('button', { name: 'Remover booster 1' })).not.toBeInTheDocument()
+    click('Adicionar booster 1')
     // The second click of a double click does not take the line away.
     fireEvent.click(screen.getByRole('button', { name: 'Remover booster 1' }), { detail: 2 })
     expect(screen.getByLabelText('Nome do booster 2')).toBeInTheDocument()
