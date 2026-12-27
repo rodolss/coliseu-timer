@@ -283,6 +283,11 @@ describe('the fee and the prizes', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Para cima' }))
     expect(screen.getByTestId('packs-result')).toHaveTextContent('2 de cada')
     expect(screen.getByTestId('packs-result')).toHaveTextContent('A loja completa R$ 6')
+    // R$ 60: two of each and R$ 4 left, enough for most of a Set, not of a Play.
+    type(FEE, '30')
+    expect(screen.getByTestId('packs-result')).toHaveTextContent('2 de cada + 1 Set')
+    expect(screen.getByTestId('packs-result')).toHaveTextContent('A loja completa R$ 6')
+    type(FEE, '25')
     click('Continuar')
     const prize = { unit: 'boosters', entry: 25, passOn: 0, storePercent: 0, fixedPot: null, places: 'third', packs: { kinds: [{ name: 'Play', price: 18 }, { name: 'Set', price: 10 }], round: 'up' } }
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize } })

@@ -173,16 +173,35 @@ describe('boosters bought with what came in', () => {
     expect(prizeSplit(10, packs(20, [25], 'down', { fixedPot: 500 }))!.packs).toMatchObject({ budget: 500, each: 20 })
   })
 
+  test('rounding up with several kinds completes a single booster, the one the store adds the least for', () => {
+    // R$ 330 over R$ 32: ten of each and R$ 10 left. One more of R$ 12 takes R$ 2; of R$ 20, R$ 10.
+    const up = prizeSplit(33, packs(10, [20, 12], 'up'))!
+    expect(up).toMatchObject({ pot: 21, store: -2, packs: { each: 10, extra: [0, 1], budget: 330, cost: 332 } })
+    expect([total(up, 0), total(up, 1)]).toEqual([10, 11])
+    expect(up.packs!.worth.reduce((a, b) => a + b, 0)).toBe(332)
+    // R$ 15 left: the one of R$ 12 does not cover it.
+    expect(prizeSplit(67, packs(5, [20, 12], 'up'))).toMatchObject({ store: -5, packs: { each: 10, extra: [1, 0], budget: 335 } })
+    // R$ 25 left: one is paid in full and the other completed: one more of each.
+    expect(prizeSplit(69, packs(5, [20, 12], 'up'))).toMatchObject({ store: -7, packs: { each: 11, extra: [0, 0], budget: 345 } })
+    // It comes out even: nothing to complete.
+    expect(prizeSplit(32, packs(10, [20, 12], 'up'))).toMatchObject({ store: 0, packs: { each: 10, extra: [0, 0] } })
+    // Down stays: the same number of each, and the rest is the store's.
+    expect(prizeSplit(33, packs(10, [20, 12]))).toMatchObject({ store: 10, packs: { each: 10, extra: [0, 0] } })
+    // The store never adds a whole booster.
+    for (const players of [3, 7, 11, 26, 41, 95])
+      for (const prices of [[20, 12], [35, 18, 90], [9.9, 25]]) expect(-prizeSplit(players, packs(20, prices, 'up'))!.store).toBeLessThan(Math.max(...prices))
+  })
+
   test('no place gets more than a higher one, and every paid place gets at least one', () => {
     for (const players of [2, 5, 8, 12, 18, 23, 40])
       for (const prices of [[20], [20, 12], [35, 18, 90], [9.9, 25]])
         for (const round of ['up', 'down'] as const) {
           const split = prizeSplit(players, packs(20, prices, round))
           if (!split) continue
-          const { worth, places, each } = split.packs!
+          const { worth, places, each, extra } = split.packs!
           expect(worth).toEqual([...worth].sort((a, b) => b - a))
           expect(Math.min(...split.prizes)).toBeGreaterThanOrEqual(1)
-          prices.forEach((_, k) => expect(places.reduce((sum, p) => sum + p[k]!, 0)).toBe(each))
+          prices.forEach((_, k) => expect(places.reduce((sum, p) => sum + p[k]!, 0)).toBe(each + extra[k]!))
         }
   })
 

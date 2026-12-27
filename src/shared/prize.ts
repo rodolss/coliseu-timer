@@ -129,6 +129,8 @@ export interface PrizeSplit {
 export interface PackSplit {
   /** How many of each kind are given out. */
   each: number
+  /** One more of these kinds (0 or 1, in the order of the settings), when rounding up. */
+  extra: number[]
   /** Reais there were for them, and what they cost. */
   budget: number
   cost: number
@@ -166,22 +168,23 @@ export function prizeSplit(players: number | null, prize: PrizeConfig): PrizeSpl
 }
 
 /**
- * Boosters by value: the same number of each kind, as many as the reais pay (one of each kind at a
- * time, rounded as chosen), shared so that each place's boosters are worth about its share.
+ * Boosters by value: the same number of each kind, as many as the reais pay. Rounding up, what is left
+ * goes to one more of some kinds, and the store completes a single booster. They are shared so that each place's boosters are worth about its share.
  */
 function packSplit(players: number, prize: PrizeConfig, budget: number): PrizeSplit | null {
   const { kinds, round } = prize.packs!
   const prices = kinds.map((k) => k.price)
   const set = prices.reduce((a, b) => a + b, 0)
   if (set <= 0 || budget <= 0) return null
-  const each = round === 'up' ? Math.ceil(budget / set - EPSILON) : Math.floor(budget / set + EPSILON)
-  if (each < 1) return null
+  const { each, extra } = packCount(budget, prices, round)
+  const given = each * set + worthOf(extra, prices)
+  if (given <= 0) return null
   let places: number[][] = []
-  for (const shares of sharesToTry(players, prize, each * set, prize.entry)) {
-    places = sharePacks(each, prices, shares)
+  for (const shares of sharesToTry(players, prize, given, prize.entry)) {
+    places = sharePacks(each, extra, prices, shares)
     if (places.every((p) => count(p) > 0)) break
   }
-  const cost = cents(each * set)
+  const cost = cents(given)
   const collected = players * prize.entry
   const passedOn = players * prize.passOn
   return {
@@ -190,8 +193,28 @@ function packSplit(players: number, prize: PrizeConfig, budget: number): PrizeSp
     collected,
     passedOn,
     store: cents(collected - passedOn - cost),
-    packs: { each, budget: cents(budget), cost, places, worth: places.map((p) => cents(worthOf(p, prices))) }
+    packs: { each, extra, budget: cents(budget), cost, places, worth: places.map((p) => cents(worthOf(p, prices))) }
   }
+}
+
+/**
+ * How many of each kind, and which kinds get one more. Rounding up, it is the cheapest group of kinds
+ * that uses up what is left: without any of them it would not, so only one booster is completed.
+ */
+function packCount(budget: number, prices: number[], round: PackConfig['round']): { each: number; extra: number[] } {
+  const set = prices.reduce((a, b) => a + b, 0)
+  const each = Math.floor(budget / set + EPSILON)
+  const none = prices.map(() => 0)
+  const left = budget - each * set
+  if (round === 'down' || left <= EPSILON * set) return { each, extra: none }
+  let extra = prices.map((price) => (price > 0 ? 1 : 0))
+  for (let group = 1; group < 1 << prices.length; group++) {
+    const kinds = prices.map((price, k) => (price > 0 && group & (1 << k) ? 1 : 0))
+    const worth = worthOf(kinds, prices)
+    if (worth >= left - EPSILON && worth < worthOf(extra, prices) - EPSILON) extra = kinds
+  }
+  // One more of every kind is a whole set.
+  return extra.every((n, k) => n === 1 || prices[k] === 0) ? { each: each + 1, extra: none } : { each, extra }
 }
 
 const count = (place: number[]): number => place.reduce((a, b) => a + b, 0)
@@ -199,15 +222,16 @@ const worthOf = (place: number[], prices: number[]): number => place.reduce((sum
 const cents = (n: number): number => Math.round(n * 100) / 100
 
 /** Whole sets by share first; then the boosters left, dearest first, each to the place furthest from its share. */
-function sharePacks(each: number, prices: number[], percents: readonly number[]): number[][] {
+function sharePacks(each: number, extra: number[], prices: number[], percents: readonly number[]): number[][] {
   const set = prices.reduce((a, b) => a + b, 0)
   const sets = percents.map((p) => Math.floor((each * p) / 100 + EPSILON))
   const left = each - count(sets)
   const places = sets.map((n) => prices.map((price) => (price > 0 ? n : 0)))
-  const missing = percents.map((p, i) => ((each * p) / 100 - sets[i]!) * set)
+  const given = each * set + worthOf(extra, prices)
+  const missing = percents.map((p, i) => (given * p) / 100 - sets[i]! * set)
   const dearest = prices.map((price, k) => ({ price, k })).filter((x) => x.price > 0).sort((a, b) => b.price - a.price)
   for (const { price, k } of dearest) {
-    for (let n = 0; n < left; n++) {
+    for (let n = 0; n < left + extra[k]!; n++) {
       const to = missing.reduce((best, m, i) => (m > missing[best]! + EPSILON ? i : best), 0)
       places[to]![k]! += 1
       missing[to]! -= price

@@ -28,7 +28,7 @@ const HELP = {
   ],
   round: [
     ['Para baixo', 'Dá só os boosters que o pote paga. O dinheiro que sobra fica com a loja.'],
-    ['Para cima', 'Dá mais um booster de cada tipo, e a loja completa o que faltar.']
+    ['Para cima', 'Completa um booster só: o que exigir menos dinheiro da loja. Com mais de um tipo, algum pode sair com um a mais.']
   ]
 } satisfies Record<string, HelpItem[]>
 
@@ -232,6 +232,8 @@ export function PrizePlaces({ split, prize }: { split: PrizeSplit; prize: PrizeC
 }
 
 /** The kinds of booster with their prices, and what to do when the reais do not come out even. */
+type PacksGiven = NonNullable<PrizeSplit['packs']>
+
 function PackFields({ packs, split, onChange }: { packs: PackConfig; split: PrizeSplit | null; onChange: (packs: PackConfig) => void }) {
   const { kinds } = packs
   const setKind = (i: number, patch: Partial<PackConfig['kinds'][number]>) => onChange({ ...packs, kinds: kinds.map((k, j) => (j === i ? { ...k, ...patch } : k)) })
@@ -290,13 +292,20 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
       {got && (
         <p className="prize-packs__result" data-testid="packs-result">
           <strong>
-            {prizeAmount(got.budget, 'money')} ÷ {prizeAmount(set, 'money')} = {got.each} {kinds.filter((k) => k.price > 0).length > 1 ? 'de cada' : got.each === 1 ? 'booster' : 'boosters'}
+            {prizeAmount(got.budget, 'money')} ÷ {prizeAmount(set, 'money')} = {packsGiven(got, kinds)}
           </strong>
           <span>{left > 0.004 ? `Sobram ${prizeAmount(left, 'money')} para a loja.` : left < -0.004 ? `A loja completa ${prizeAmount(-left, 'money')}.` : 'Conta exata.'}</span>
         </p>
       )}
     </div>
   )
+}
+
+/** "16 boosters", "10 de cada", "10 de cada + 1 Set". */
+function packsGiven({ each, extra }: PacksGiven, kinds: PackConfig['kinds']): string {
+  const sets = kinds.filter((k) => k.price > 0).length > 1 ? `${each} de cada` : `${each} ${each === 1 ? 'booster' : 'boosters'}`
+  const more = extra.flatMap((n, k) => (n > 0 ? [`${n} ${kinds[k]!.name.trim() || 'Booster'}`] : []))
+  return [...(each > 0 ? [sets] : []), ...more].join(' + ')
 }
 
 /** A question with its answers side by side, and a "?" that tells them apart. */
