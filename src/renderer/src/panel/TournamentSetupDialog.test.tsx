@@ -43,9 +43,9 @@ const listed = () => makeChampionship({ id: 'c1', name: 'Standard', players: 2, 
 const current = () => screen.getByRole('list', { name: 'Etapas' }).querySelector('[aria-current="step"]')
 
 describe('step by step', () => {
-  test('the fee, then names and payments, then tables; the last one closes the registrations', async () => {
+  test('the fee and the prizes, then names and payments, then tables; the last one closes the registrations', async () => {
     const { c, dispatch, onClose } = await open()
-    expect(current()).toHaveTextContent('Taxa de inscrição')
+    expect(current()).toHaveTextContent('Taxa e premiação')
     click('Continuar')
     expect(current()).toHaveTextContent('Inscritos e pagamentos')
     click('Continuar sem lista')
@@ -151,10 +151,10 @@ describe('rounds and tables', () => {
 })
 
 describe('the fee and the prizes', () => {
-  test('the first step asks only the fee, and keeps it for the payments and the prizes', async () => {
+  test('the first step asks the fee and what the prize is, and keeps the fee for the payments and the prizes', async () => {
     const { c, dispatch } = await open()
     expect(screen.getByLabelText(FEE)).toHaveValue(20)
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Reais' })).toBeChecked()
     expect(screen.queryByTestId('prize-pot')).not.toBeInTheDocument()
     type(FEE, '25')
     click('Continuar')
@@ -177,30 +177,61 @@ describe('the fee and the prizes', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  test('the prizes are adjusted beside the names, and the pot follows at once', async () => {
+  test('the names step only shows how what came in is shared out, following the first step', async () => {
     const { c, dispatch } = await open(listed(), people)
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Parte da loja (%)')).not.toBeInTheDocument()
+    click(/Taxa e premiação/)
     type('Parte da loja (%)', '50')
-    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 20')
     click('Continuar')
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize: { ...c.prize, storePercent: 50 } } })
+    const pot = within(screen.getByRole('complementary', { name: 'Pote e premiação' }))
+    expect(pot.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 20')
+    expect(pot.getByText('Loja R$ 20')).toBeInTheDocument()
   })
 
   test('a tournament without prizes still has a fee', async () => {
     const { c, dispatch } = await open(makeChampionship({ name: 'Lorcana', prize: NO_PRIZE, registrationClosedAt: null }))
+    expect(screen.getByRole('radio', { name: 'Sem prêmio' })).toBeChecked()
     type(FEE, '25')
     click('Continuar')
-    expect(screen.getByRole('radio', { name: 'Sem prêmio' })).toBeChecked()
     expect(screen.getByText('Este torneio não tem premiação.')).toBeInTheDocument()
     expect(dispatch.mock.calls).toEqual([[{ type: 'roster/fee', id: c.id, fee: 25 }]])
   })
 
+  test('a prize in reais chosen before the fee follows the fee typed after it', async () => {
+    const { c, dispatch } = await open(makeChampionship({ name: 'Lorcana', prize: NO_PRIZE, registrationClosedAt: null }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Reais' }))
+    type(FEE, '25')
+    click('Continuar')
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: c.id, patch: { prize: { ...NO_PRIZE, unit: 'money', entry: 25 } } })
+  })
+
   test('prizes in boosters keep the fee in reais apart', async () => {
     const { c, dispatch } = await open(listed(), people)
+    click('Voltar')
     fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
     type('Boosters por jogador', '2')
-    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote 4 boosters')
-    click('Voltar')
-    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize: { ...c.prize, unit: 'boosters', entry: 2 } } })
     expect(screen.getByLabelText(FEE)).toHaveValue(20)
+    click('Continuar')
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize: { ...c.prize, unit: 'boosters', entry: 2 } } })
+    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote 4 boosters')
+  })
+
+  test('trying boosters and going back to reais changes nothing', async () => {
+    const c = makeChampionship({ name: 'Standard', registrationClosedAt: null })
+    const { dispatch } = await open({ ...c, prize: { ...c.prize, passOn: 5 } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Reais' }))
+    expect(screen.getByLabelText('Repasse por jogador (R$)')).toHaveValue(5)
+    click('Continuar')
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  test('boosters without how many say what is missing', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
+    click('Continuar')
+    expect(screen.getByText('Informe os boosters por jogador na etapa 1 para calcular os prêmios.')).toBeInTheDocument()
   })
 })

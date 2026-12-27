@@ -6,7 +6,7 @@ import { tablesOnTv } from '@shared/tables'
 import { remainingAt } from '@shared/timer'
 import type { Championship } from '@shared/model'
 import { Crossfade } from '../components/Crossfade'
-import { RosterBoard } from '../components/RosterBoard'
+import { RosterBoard, type RosterPerson } from '../components/RosterBoard'
 import { PrizeBoard } from '../components/PrizeBoard'
 import { QrCode } from '../components/QrCode'
 import { SharedContent } from '../components/SharedContent'
@@ -17,7 +17,7 @@ import { popularGameName } from '../panel/labels'
 interface Props {
   championship: Championship | null
   /** Who is registered, when the list is shown. */
-  names?: string[]
+  people?: RosterPerson[]
   now: number
   /** When the tournament should end (shown quietly once it has started). */
   forecast?: number | null
@@ -28,7 +28,7 @@ interface Props {
   checkin?: { url: string; logo: string; startAt?: number | null; price?: string | null } | null
 }
 
-export function TvSlot({ names = [], championship, now, forecast = null, checkin = null }: Props) {
+export function TvSlot({ people = [], championship, now, forecast = null, checkin = null }: Props) {
   if (!championship) {
     return (
       <section className="tv-slot tv-slot--empty" data-testid="tv-slot">
@@ -77,7 +77,7 @@ export function TvSlot({ names = [], championship, now, forecast = null, checkin
       <Crossfade id={shared ? 'shared' : championship.ended ? 'ended' : checkin ? 'checkin' : tables ? 'tables' : 'timer'} className="tv-slot__body">
       {shared ? (
         // Pairings, standings, a window live: they take the slot; the timer stays in the strip above.
-        <SharedContent shares={championship.shares} className="tv-slot__print" printTestId="tv-slot-print" prize={<PrizeBoard championship={championship} />} roster={<RosterBoard championship={championship} names={names} checkin={checkin} />} />
+        <SharedContent shares={championship.shares} className="tv-slot__print" printTestId="tv-slot-print" prize={<PrizeBoard championship={championship} />} roster={<RosterBoard championship={championship} people={people} checkin={checkin} />} />
       ) : championship.ended ? (
         // The tournament is over: no timer, just the news (and any content the organizer shares).
         <div className="tv-slot__ended">

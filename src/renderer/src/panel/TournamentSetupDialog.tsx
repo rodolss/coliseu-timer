@@ -22,7 +22,7 @@ import { Dialog } from '../components/Dialog'
 import { toast } from '../components/toast'
 import { useAppState } from '../hooks'
 import { popularGameName } from './labels'
-import { PrizeFields, PrizePlaces } from './PrizeFields'
+import { PrizeFields, PrizePlaces, type PrizeKind } from './PrizeFields'
 import { money, RosterAdd, RosterList } from './RosterParts'
 import { TableMap } from './TableMap'
 import { SummaryCard } from './TournamentParts'
@@ -39,7 +39,7 @@ interface Props {
   checkin?: ReactNode
 }
 
-const STEPS = ['Taxa de inscrição', 'Inscritos e pagamentos', 'Rodadas e mesas'] as const
+const STEPS = ['Taxa e premiação', 'Inscritos e pagamentos', 'Rodadas e mesas'] as const
 const FEE = 0
 const NAMES = 1
 const TABLES = 2
@@ -48,8 +48,8 @@ const TABLES = 2
 const typed = (text: string): number => (text.trim() === '' ? Number.NaN : Number(text))
 
 /**
- * Everything before a tournament starts, one step at a time: what it costs, who plays (and paid, and
- * for which prizes), how many rounds and which tables. The last step closes the registrations, and the card
+ * Everything before a tournament starts, one step at a time: what it costs and gives, who plays (and paid,
+ * beside what each place gets), how many rounds and which tables. The last step closes the registrations, and the card
  * then gets its clock. Rounds and tables follow the players until the organizer types their own.
  */
 export function TournamentSetupDialog({ championship: c, now, onClose, when = null, tools, checkin }: Props) {
@@ -92,18 +92,31 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
   const fee = typedFee === undefined ? plannedFee : typedFee
   const planned: PrizeConfig = c.prize.unit === 'money' && c.prize.entry > 0 && (fee !== null || typedFee === null) ? { ...c.prize, entry: fee ?? 0 } : c.prize
   const [adjusted, setAdjusted] = useState<Partial<PrizeConfig>>({})
-  const prize: PrizeConfig = { ...planned, ...adjusted }
-  const typeFee = (raw: string) => {
-    const next = raw === '' ? null : Math.max(0, Number(raw) || 0)
-    setTypedFee(next)
-    // A prize in reais chosen here follows the fee too.
-    if (prize.unit === 'money' && adjusted.entry) setAdjusted({ ...adjusted, entry: next ?? 0 })
+  const [pickedKind, setPickedKind] = useState<PrizeKind | null>(null)
+  const kind: PrizeKind = pickedKind ?? (planned.entry === 0 && planned.fixedPot === null ? 'none' : planned.unit)
+  // A prize in reais chosen here comes from the fee, typed before or after it.
+  const prize: PrizeConfig = { ...planned, ...adjusted, ...(pickedKind === 'money' ? { entry: fee ?? 0 } : {}) }
+  const typeFee = (raw: string) => setTypedFee(raw === '' ? null : Math.max(0, Number(raw) || 0))
+  const pickKind = (next: PrizeKind) => {
+    // Back to the planned one, it is as it was planned.
+    const back = planned.unit === next
+    setPickedKind(next)
+    if (next === 'none') setPrize({ ...prize, unit: 'money', entry: 0, fixedPot: null })
+    else if (next === 'boosters') setPrize({ ...prize, unit: 'boosters', entry: back ? planned.entry : 0, passOn: 0 })
+    else setPrize({ ...prize, unit: 'money', entry: fee ?? 0, passOn: back ? planned.passOn : 0 })
   }
   const setPrize = (next: PrizeConfig) => {
     const keys = (Object.keys(next) as (keyof PrizeConfig)[]).filter((k) => next[k] !== planned[k])
     setAdjusted(Object.fromEntries(keys.map((k) => [k, next[k]])))
   }
   const split = prizeSplit(players, prize)
+  /** Why there is no pot to show yet. */
+  const potHint =
+    kind === 'none'
+      ? 'Este torneio não tem premiação.'
+      : prize.entry > 0 || prize.fixedPot !== null
+        ? 'O pote e os prêmios aparecem conforme os nomes entram.'
+        : `Informe ${kind === 'boosters' ? 'os boosters por jogador' : 'a taxa'} na etapa 1 para calcular os prêmios.`
 
   /** Keeps what this step told. */
   const save = () => {
@@ -177,11 +190,14 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               go(NAMES)
             }}
           >
-            <label className="field">
-              Taxa de inscrição (R$)
-              <input className="input input--big" type="number" min={0} step="any" placeholder="0" autoFocus value={fee ?? ''} onChange={(e) => typeFee(e.target.value)} />
-            </label>
-            <p className="field-hint">O que cada jogador paga para entrar. Vale para os pagamentos e para o pote.</p>
+            <div className="setup__fee-line">
+              <label htmlFor="setup-fee">Taxa de inscrição (R$)</label>
+              <input id="setup-fee" className="input input--big" type="number" min={0} step="any" placeholder="0" autoFocus value={fee ?? ''} onChange={(e) => typeFee(e.target.value)} />
+              <small>O que cada jogador paga para entrar</small>
+            </div>
+            <PrizeFields value={prize} onChange={setPrize} players={players} setup={{ kind, onKind: pickKind }} />
+            {/* Enter goes on from any field. */}
+            <button type="submit" hidden />
           </form>
         )}
 
@@ -196,7 +212,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                   <PrizePlaces prizes={split.prizes} unit={prize.unit} />
                 </>
               ) : (
-                <p className="field-hint">{prize.entry === 0 && prize.fixedPot === null ? 'Este torneio não tem premiação.' : 'O pote e os prêmios aparecem conforme os nomes entram.'}</p>
+                <p className="field-hint">{potHint}</p>
               )}
               {hasList && (
                 <p className="roster__summary">
@@ -204,10 +220,8 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                 </p>
               )}
               {hasList && <p className="setup__income">Entrada {money((fee ?? 0) * paid)}</p>}
-              <details className="setup__adjust">
-                <summary>Ajustar premiação</summary>
-                <PrizeFields value={prize} onChange={setPrize} players={players} fee={fee} />
-              </details>
+              {split && split.store > 0 && <p className="setup__income">Loja {prizeAmount(split.store, prize.unit)}</p>}
+              {split && split.passedOn > 0 && <p className="setup__income">Repasse {prizeAmount(split.passedOn, prize.unit)}</p>}
               {hasList && !c.shares.some((s) => s.kind === 'roster') && (
                 <button type="button" className="link-btn" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
                   Mostrar inscritos na TV

@@ -4,9 +4,15 @@ import { imageSrc } from '../media'
 import { popularGameName } from '../panel/labels'
 import { QrCode } from './QrCode'
 
+/** Someone on the list, as the TV shows them. */
+export interface RosterPerson {
+  name: string
+  paid: boolean
+}
+
 interface Props {
   championship: Championship
-  names: string[]
+  people: RosterPerson[]
   /** While check-in is open: the code to enter, kept beside the list. */
   checkin?: { url: string; logo: string } | null
 }
@@ -14,20 +20,20 @@ interface Props {
 const COLUMNS = 4
 
 /** The names in four columns read downwards, as even as they go: with 5, 2 + 1 + 1 + 1. */
-function inColumns(names: string[]): string[][] {
-  const [each, extra] = [Math.floor(names.length / COLUMNS), names.length % COLUMNS]
+function inColumns(people: RosterPerson[]): RosterPerson[][] {
+  const [each, extra] = [Math.floor(people.length / COLUMNS), people.length % COLUMNS]
   let from = 0
-  return Array.from({ length: COLUMNS }, (_, i) => names.slice(from, (from += each + (i < extra ? 1 : 0)))).filter((c) => c.length > 0)
+  return Array.from({ length: COLUMNS }, (_, i) => people.slice(from, (from += each + (i < extra ? 1 : 0)))).filter((c) => c.length > 0)
 }
 
-/** About how wide a name is, in letters: capitals take more room, and a very long name is cut. */
-const nameWidth = (name: string) => Math.min(28, name.length + 0.3 * (name.match(/\p{Lu}/gu)?.length ?? 0))
+/** About how wide someone's line is, in letters: capitals and the tag take more room, and a very long name is cut. */
+const lineWidth = ({ name, paid }: RosterPerson) => Math.min(28, name.length + 0.3 * (name.match(/\p{Lu}/gu)?.length ?? 0)) + (paid ? 5 : 0)
 
-/** Who is registered, for the players to check: which tournament, names and how many. Never who paid. */
-export function RosterBoard({ championship: c, names, checkin = null }: Props) {
-  const columns = inColumns(names)
-  // Every name has to fit: the letter follows the longest column and the widest name of each.
-  const chars = columns.reduce((sum, column) => sum + Math.max(...column.map(nameWidth)), 0)
+/** Who is registered, for the players to check: which tournament, names, how many, and a tag on whoever paid. It never points out who did not. */
+export function RosterBoard({ championship: c, people, checkin = null }: Props) {
+  const columns = inColumns(people)
+  // Every name has to fit: the letter follows the longest column and the widest line of each.
+  const chars = columns.reduce((sum, column) => sum + Math.max(...column.map(lineWidth)), 0)
   const size = { '--rows': Math.max(1, columns[0]?.length ?? 0), '--chars': Math.max(1, chars) } as CSSProperties
   return (
     <div className="roster-board" data-testid="tv-roster">
@@ -47,13 +53,16 @@ export function RosterBoard({ championship: c, names, checkin = null }: Props) {
         </aside>
         <div className="roster-board__names">
           <h3>
-            {names.length} {names.length === 1 ? 'inscrito' : 'inscritos'}
+            {people.length} {people.length === 1 ? 'inscrito' : 'inscritos'}
           </h3>
           <div className="roster-board__columns">
             {columns.map((column, i) => (
               <ul key={i}>
-                {column.map((n) => (
-                  <li key={n}>{n}</li>
+                {column.map((p) => (
+                  <li key={p.name}>
+                    <span>{p.name}</span>
+                    {p.paid && <b>Pago</b>}
+                  </li>
                 ))}
               </ul>
             ))}

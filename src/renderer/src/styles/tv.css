@@ -1442,9 +1442,27 @@
 }
 
 .roster-board__names li {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+
+.roster-board__names li span {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.roster-board__names li b {
+  flex: none;
+  padding: 0.15em 0.4em;
+  border-radius: 0.35em;
+  background: #16a34a;
+  color: #fff;
+  font-size: 0.55em;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 @container (max-aspect-ratio: 5 / 4) {

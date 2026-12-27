@@ -735,7 +735,7 @@ describe('prizes on the TV', () => {
   })
 })
 
-test('the list on the TV shows names and how many, never who paid', () => {
+test('the list on the TV shows names, how many and who paid', () => {
   const champ = makeChampionship({ name: 'MAGIC', shares: [{ kind: 'roster' }] })
   const players = [{ id: 'a', name: 'Ana Souza', phone: '', aliases: [] }, { id: 'b', name: 'Bruno Lima', phone: '', aliases: [] }]
   const rosters = [{ id: champ.id, name: 'MAGIC', game: 'Magic', createdAt: NOW, fee: 20, entries: [{ playerId: 'a', paidAt: NOW }, { playerId: 'b', paidAt: null }] }]
@@ -744,7 +744,9 @@ test('the list on the TV shows names and how many, never who paid', () => {
   expect(board).toHaveTextContent('2 inscritos')
   expect(board).toHaveTextContent('Ana Souza')
   expect(board).toHaveTextContent('Bruno Lima')
-  expect(board).not.toHaveTextContent(/pag|R\$/i)
+  // Whoever paid has a tag; about the others, and about money, it says nothing.
+  expect(within(board).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Ana SouzaPago', 'Bruno Lima'])
+  expect(board).not.toHaveTextContent(/não pag|R\$/i)
 })
 
 test('the list on the TV says which game it is for and keeps the QR code while check-in is open', () => {

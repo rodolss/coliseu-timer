@@ -2,6 +2,9 @@ import { useId, useState, type ReactNode } from 'react'
 import { playersLabel } from '@shared/format'
 import { prizeAmount, prizeSplit, type PrizeConfig } from '@shared/prize'
 
+/** What a tournament gives: reais, boosters or nothing. */
+export type PrizeKind = PrizeConfig['unit'] | 'none'
+
 interface Props {
   value: PrizeConfig
   onChange: (prize: PrizeConfig) => void
@@ -9,8 +12,8 @@ interface Props {
   players: number | null
   /** On a model the players are only an example. */
   example?: boolean
-  /** For a tournament being set up: its fee, told before. Only the settings show; the pot and the places are beside them. */
-  fee?: number | null
+  /** For a tournament being set up: its fee is asked apart, it may give no prize, and only the settings show. */
+  setup?: { kind: PrizeKind; onKind: (kind: PrizeKind) => void }
 }
 
 /** A number typed in a prize field: empty is 0, never negative. */
@@ -21,23 +24,19 @@ const shown = (n: number): number | '' => (n === 0 ? '' : n)
  * The prizes as an account read from top to bottom: what the prize is, what the entries bring in,
  * what goes out, the pot that is left, and what each place gets. Every line shows its own result.
  */
-export function PrizeFields({ value, onChange, players, example = false, fee }: Props) {
+export function PrizeFields({ value, onChange, players, example = false, setup }: Props) {
   const set = (patch: Partial<PrizeConfig>) => onChange({ ...value, ...patch })
   const money = value.unit === 'money'
   const split = prizeSplit(players, value)
   const amount = (n: number): string => prizeAmount(n, value.unit)
   // Chosen, a fixed pot may still be empty: until it is typed, the one worked out stands.
   const [fixed, setFixed] = useState(value.fixedPot !== null)
-  const settingUp = fee !== undefined
-  // A tournament may charge and give no prize: then the fee stays out of the prize settings.
-  const [none, setNone] = useState(settingUp && value.entry === 0 && value.fixedPot === null)
-  const pickPrize = (kind: PrizeConfig['unit'] | 'none') => {
-    setNone(kind === 'none')
-    if (kind === 'none') {
-      setFixed(false)
-      set({ unit: 'money', entry: 0, fixedPot: null })
-    } else if (kind === 'boosters') set({ unit: 'boosters', passOn: 0, ...(settingUp ? { entry: 0 } : {}) })
-    else set({ unit: 'money', ...(settingUp ? { entry: fee ?? 0 } : {}) })
+  const none = setup?.kind === 'none'
+  const pickPrize = (kind: PrizeKind) => {
+    if (kind === 'none') setFixed(false)
+    if (setup) setup.onKind(kind)
+    else if (kind === 'boosters') set({ unit: 'boosters', passOn: 0 })
+    else set({ unit: 'money' })
   }
   const pickFixed = (on: boolean) => {
     setFixed(on)
@@ -46,10 +45,10 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
 
   return (
     <div className="prize-steps">
-      <Choice<PrizeConfig['unit'] | 'none'>
+      <Choice<PrizeKind>
         label="O prêmio é em"
-        value={none ? 'none' : value.unit}
-        options={[['money', 'Reais'], ['boosters', 'Boosters'], ...(settingUp ? [['none', 'Sem prêmio'] as ['none', string]] : [])]}
+        value={setup?.kind ?? value.unit}
+        options={[['money', 'Reais'], ['boosters', 'Boosters'], ...(setup ? [['none', 'Sem prêmio'] as [PrizeKind, string]] : [])]}
         onPick={pickPrize}
       />
       {!none && <Choice label="O pote é definido" value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
@@ -57,17 +56,7 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
       {!none && (
         <div className="prize-account">
           {example && players !== null && <p className="prize-account__example">Exemplo com {playersLabel(players)}</p>}
-          {settingUp && money ? (
-            // The fee is typed before; here, what it brings in.
-            <div className="prize-line">
-              <span className="prize-line__text">
-                <strong>Inscrições</strong>
-                <small>{players === null ? 'Taxa de cada jogador' : `${playersLabel(players)} × ${amount(value.entry)}`}</small>
-              </span>
-              <span />
-              <span className="prize-line__result">{players !== null && <span data-testid="prize-amount">{amount(players * value.entry)}</span>}</span>
-            </div>
-          ) : (
+          {!(setup && money) && (
             <Line
               label={money ? 'Inscrição (R$)' : 'Boosters por jogador'}
               hint={money ? 'O que cada jogador paga' : 'Quantos cada jogador soma ao pote'}
@@ -107,7 +96,7 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
               result={split && value.storePercent > 0 ? `− ${amount(split.store)}` : null}
             />
           )}
-          {!settingUp && split && (
+          {!setup && split && (
             <p className="prize-account__pot" data-testid="prize-pot">
               Pote <strong>{amount(split.pot)}</strong>
             </p>
@@ -115,7 +104,7 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
           {split && fixed && value.entry > 0 && money && (
             <p className="field-hint prize-account__left">{split.store < 0 ? `A loja completa ${amount(-split.store)}.` : `Ficam ${amount(split.store)} para a loja.`}</p>
           )}
-          {!split && !settingUp && (
+          {!split && !setup && (
             <p className="field-hint prize-account__left">
               {players === null ? 'Os valores aparecem quando houver o número de jogadores.' : money ? 'Informe a inscrição para calcular a premiação.' : 'Informe os boosters por jogador para calcular a premiação.'}
             </p>
@@ -123,7 +112,7 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
         </div>
       )}
 
-      {!settingUp && split && (
+      {!setup && split && (
         <div className="prize-places">
           <h4>Cada colocação ganha</h4>
           <PrizePlaces prizes={split.prizes} unit={value.unit} />
