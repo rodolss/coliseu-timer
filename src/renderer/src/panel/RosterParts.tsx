@@ -96,8 +96,8 @@ export function RosterFee({ id, state }: { id: string; state: AppState | null })
   )
 }
 
-/** Who is on the list, with what they owe from before; marking payments and taking names off when asked. */
-export function RosterList({ id, state, now, pay = false, remove = false }: { id: string; state: AppState | null; now: number; pay?: boolean; remove?: boolean }) {
+/** Who is on the list, who paid (a switch) and what they owe from before; names come off when asked. */
+export function RosterList({ id, state, now, remove = false }: { id: string; state: AppState | null; now: number; remove?: boolean }) {
   const entries = state?.rosters.find((r) => r.id === id)?.entries ?? []
   if (!state || entries.length === 0) return <p className="empty-hint__text">Ninguém inscrito ainda.</p>
   const byId = new Map(state.players.map((p) => [p.id, p]))
@@ -115,16 +115,17 @@ export function RosterList({ id, state, now, pay = false, remove = false }: { id
                 </button>
               ))}
             </span>
-            {pay && (
-              <button
-                type="button"
-                className={`btn btn--sm roster__pay${entry.paidAt !== null ? ' roster__pay--paid' : ''}`}
-                aria-pressed={entry.paidAt !== null}
-                onClick={() => dispatch({ type: 'roster/pay', id, playerId: entry.playerId, paid: entry.paidAt === null })}
-              >
-                {entry.paidAt !== null ? 'Pago' : 'Pagar'}
-              </button>
-            )}
+            <label className={`roster__pay${entry.paidAt !== null ? ' roster__pay--paid' : ''}`}>
+              <span aria-hidden="true">{entry.paidAt !== null ? 'Pago' : 'Não pago'}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                aria-label="Pago"
+                checked={entry.paidAt !== null}
+                onChange={(e) => dispatch({ type: 'roster/pay', id, playerId: entry.playerId, paid: e.target.checked })}
+              />
+            </label>
             {remove && (
               <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${label}`} title="Tirar da lista" onClick={() => dispatch({ type: 'roster/remove', id, playerId: entry.playerId })}>
                 <CloseIcon />

@@ -67,7 +67,7 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
       )}
       {!locked && <RosterAdd id={id} state={state} />}
       <RosterFee id={id} state={state} />
-      <RosterList id={id} state={state} now={now} pay remove={!locked} />
+      <RosterList id={id} state={state} now={now} remove={!locked} />
     </Dialog>
   )
 }

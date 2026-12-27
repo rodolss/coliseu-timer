@@ -38,14 +38,12 @@ const people = {
 const listed = () => makeChampionship({ id: 'c1', name: 'Standard', players: 2, registrationClosedAt: null })
 
 describe('step by step', () => {
-  test('names, then payments, then tables, then prizes; the last one closes the registrations', async () => {
+  test('names and payments, then tables, then prizes; the last one closes the registrations', async () => {
     const { dispatch, onClose } = await open(listed(), people)
     const current = () => screen.getByRole('list', { name: 'Etapas' }).querySelector('[aria-current="step"]')
-    expect(current()).toHaveTextContent('Inscritos')
-    expect(screen.queryByRole('button', { name: 'Pagar' })).not.toBeInTheDocument()
-    click('Continuar')
-    expect(current()).toHaveTextContent('Pagamentos')
-    click('Pagar')
+    expect(current()).toHaveTextContent('Inscritos e pagamentos')
+    expect(screen.getByText('2 inscritos · 1 pago · Entrada R$ 20')).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('listitem', { name: 'Bruno Lima' })).getByRole('switch', { name: 'Pago' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'c1', playerId: 'b', paid: true })
     click('Continuar')
     expect(current()).toHaveTextContent('Rodadas e mesas')
@@ -68,11 +66,11 @@ describe('step by step', () => {
     click('Continuar')
     click('Voltar')
     expect(screen.getByLabelText('Nome do jogador')).toBeInTheDocument()
-    click(/Pagamentos/)
-    expect(screen.getByRole('button', { name: 'Pagar' })).toBeInTheDocument()
+    click(/Rodadas e mesas/)
+    expect(screen.getByLabelText('Rodadas')).toBeInTheDocument()
   })
 
-  test('without a list, the payments are skipped and the number of players is asked', async () => {
+  test('without a list, the number of players is asked', async () => {
     const { c, dispatch } = await withPlayers('12')
     expect(screen.getByLabelText('Rodadas')).toHaveValue(4)
     click('Continuar')

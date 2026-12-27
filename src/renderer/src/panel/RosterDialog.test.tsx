@@ -26,11 +26,13 @@ describe('the list of a tournament', () => {
     expect(screen.getByTestId('roster-summary')).toHaveTextContent('2 inscritos · 1 pago · Entrada R$ 20')
   })
 
-  test('one tap marks and unmarks the payment', () => {
+  test('one switch marks and unmarks the payment', () => {
     open()
-    fireEvent.click(row('Bruno Lima').getByRole('button', { name: 'Pagar' }))
+    expect(row('Bruno Lima').getByRole('switch', { name: 'Pago' })).not.toBeChecked()
+    fireEvent.click(row('Bruno Lima').getByRole('switch', { name: 'Pago' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'c1', playerId: 'b', paid: true })
-    fireEvent.click(row('Ana Souza').getByRole('button', { name: 'Pago' }))
+    expect(row('Ana Souza').getByRole('switch', { name: 'Pago' })).toBeChecked()
+    fireEvent.click(row('Ana Souza').getByRole('switch', { name: 'Pago' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'c1', playerId: 'a', paid: false })
   })
 
@@ -73,7 +75,7 @@ describe('closing the registrations', () => {
     const onClose = show({ registrationClosedAt: NOW })
     expect(screen.queryByLabelText('Nome do jogador')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remover Ana Souza' })).not.toBeInTheDocument()
-    expect(row('Bruno Lima').getByRole('button', { name: 'Pagar' })).toBeEnabled()
+    expect(row('Bruno Lima').getByRole('switch', { name: 'Pago' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Reabrir inscrições' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/reopen', id: 'c1' })
     // Back to the steps, from the card.

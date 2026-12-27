@@ -39,17 +39,16 @@ interface Props {
   checkin?: ReactNode
 }
 
-const STEPS = ['Inscritos', 'Pagamentos', 'Rodadas e mesas', 'Premiação'] as const
-const PAYMENTS = 1
-const TABLES = 2
-const PRIZES = 3
+const STEPS = ['Inscritos e pagamentos', 'Rodadas e mesas', 'Premiação'] as const
+const TABLES = 1
+const PRIZES = 2
 
 /** A number typed in a field, or null when it is empty. */
 const typed = (text: string): number => (text.trim() === '' ? Number.NaN : Number(text))
 
 /**
- * Everything before a tournament starts, one step at a time: who plays, who paid, how many rounds
- * and which tables, and what they play for. The last step closes the registrations, and the card
+ * Everything before a tournament starts, one step at a time: who plays and who paid, how many
+ * rounds and which tables, and what they play for. The last step closes the registrations, and the card
  * then gets its clock. Rounds and tables follow the players until the organizer types their own.
  */
 export function TournamentSetupDialog({ championship: c, now, onClose, when = null, tools, checkin }: Props) {
@@ -90,10 +89,8 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
 
   const next = () => {
     if (step === TABLES) setSkipped(false)
-    // Without a list there is nobody to collect from.
-    go(step === 0 && !hasList ? TABLES : step + 1)
+    go(step + 1)
   }
-  const back = () => setStep(step === TABLES && !hasList ? 0 : step - 1)
   const finish = () => {
     const patch = {
       ...(skipped || !tablesReady ? {} : { players, totalRounds: rounds, firstTable }),
@@ -114,7 +111,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
       actions={
         <>
           {step > 0 && (
-            <button type="button" className="btn dialog__actions-left" onClick={back}>
+            <button type="button" className="btn dialog__actions-left" onClick={() => setStep(step - 1)}>
               Voltar
             </button>
           )}
@@ -150,7 +147,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               type="button"
               className={`setup__step${i < step ? ' setup__step--done' : ''}`}
               aria-current={i === step ? 'step' : undefined}
-              disabled={i > reached || (i === PAYMENTS && !hasList)}
+              disabled={i > reached}
               onClick={() => setStep(i)}
             >
               <span aria-hidden="true">{i + 1}</span>
@@ -168,7 +165,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
             {hasList && (
               <div className="setup__count">
                 <p className="roster__summary">
-                  {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'}
+                  {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · Entrada {money((roster?.fee ?? 0) * paid)}
                 </p>
                 {!c.shares.some((s) => s.kind === 'roster') && (
                   <button type="button" className="link-btn" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
@@ -177,18 +174,9 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                 )}
               </div>
             )}
+            {hasList && <RosterFee id={c.id} state={state} />}
             <RosterList id={c.id} state={state} now={now} remove />
-          </>
-        )}
-
-        {step === PAYMENTS && (
-          <>
-            <p className="roster__summary">
-              {paid} de {entries.length} pagos · Entrada {money((roster?.fee ?? 0) * paid)}
-            </p>
-            <RosterFee id={c.id} state={state} />
-            <RosterList id={c.id} state={state} now={now} pay />
-            <p className="field-hint">Quem ainda não pagou pode ser marcado depois, na lista do torneio ou em Pendências.</p>
+            {hasList && <p className="field-hint">Quem ainda não pagou pode ser marcado depois, na lista do torneio ou em Pendências.</p>}
           </>
         )}
 
