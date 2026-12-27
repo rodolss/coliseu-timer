@@ -36,7 +36,7 @@ interface Props {
   when?: string | null
   /** What the card leaves out while the registrations are open: TVs, sharing, edit, remove. */
   tools?: ReactNode
-  /** The check-in link, beside the names. */
+  /** The check-in link, above everything on the names step. */
   checkin?: ReactNode
 }
 
@@ -256,6 +256,8 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
           </form>
         )}
 
+        {step === NAMES && checkin}
+
         {step === NAMES && (
           <div className="setup__names">
             <aside className="setup__pot" aria-label="Pote e premiação">
@@ -283,7 +285,6 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                   Mostrar inscritos na TV
                 </button>
               )}
-              {checkin}
             </aside>
             <div className="setup__people">
               <RosterAdd id={c.id} state={state} />

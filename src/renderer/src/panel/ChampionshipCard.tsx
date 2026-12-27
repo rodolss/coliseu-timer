@@ -265,25 +265,45 @@ export function ChampionshipCard({
   )
   // A calendar tournament's own check-in link (a QR code on the TVs), until it starts:
   // each week of a weekly tournament gets its own.
+  const checkinInput = (
+    <input
+      className="input"
+      aria-label="Link do check-in"
+      inputMode="url"
+      value={checkinUrl}
+      placeholder={checkinFallback ? `vazio = ${checkinFallback}` : 'Cole o link deste torneio (vira QR code nas TVs)'}
+      onChange={(e) => setCheckinUrl(e.target.value)}
+      onBlur={saveCheckinUrl}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') saveCheckinUrl()
+      }}
+    />
+  )
   const checkinLink = (
     <details className="champ__checkin">
       <summary>
         <LinkIcon />
         {c.checkinUrl ? 'Check-in com link próprio' : checkinFallback ? 'Check-in com o link padrão' : 'Adicionar link do check-in'}
       </summary>
-      <input
-        className="input"
-        aria-label="Link do check-in"
-        inputMode="url"
-        value={checkinUrl}
-        placeholder={checkinFallback ? `vazio = ${checkinFallback}` : 'Cole o link deste torneio (vira QR code nas TVs)'}
-        onChange={(e) => setCheckinUrl(e.target.value)}
-        onBlur={saveCheckinUrl}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') saveCheckinUrl()
-        }}
-      />
+      {checkinInput}
     </details>
+  )
+  // On the names step it is the first thing, always open.
+  const checkinBar = (
+    <div className={`setup__link${c.checkinUrl || checkinFallback ? ' setup__link--set' : ''}`}>
+      <strong>
+        <LinkIcon />
+        Link do check-in
+      </strong>
+      {checkinInput}
+      {checkinUrl.trim() !== (c.checkinUrl ?? '') ? (
+        <button type="button" className="btn btn--primary" onClick={saveCheckinUrl}>
+          Salvar link
+        </button>
+      ) : (
+        <span>{c.checkinUrl ? 'QR code pronto' : checkinFallback ? 'Usando o link padrão' : 'Sem QR code'}</span>
+      )}
+    </div>
   )
   const dialogs = (
     <>
@@ -362,7 +382,7 @@ export function ChampionshipCard({
             now={now}
             onClose={() => setListing(false)}
             when={calendarDay ?? (startLockedUntil !== null ? `começa às ${formatClock(startLockedUntil)}` : null)}
-            checkin={checkinLink}
+            checkin={checkinBar}
             tools={
               <>
                 {screens}
