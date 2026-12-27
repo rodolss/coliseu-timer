@@ -10,6 +10,7 @@ import {
   tablesFor,
   tablesInUse,
   tablesLabel,
+  tablesPlace,
   tablesOnTv,
   TABLES_ON_TV_MS,
   validCapacity,
@@ -162,4 +163,10 @@ describe('the tables in use and the free ones', () => {
     expect(freeRuns(10, [])).toEqual([{ first: 1, last: 10 }])
     expect(freeRuns(4, [{ first: 1, last: 4 }])).toEqual([])
   })
+})
+
+test('where a tournament is: its tables, or from which one on while the players are not told', () => {
+  expect(tablesPlace(16, 13)).toBe('Mesas 13 a 20')
+  expect(tablesPlace(null, 13)).toBe('A partir da mesa 13')
+  expect(tablesPlace(16, null)).toBeNull()
 })

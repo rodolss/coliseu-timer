@@ -3176,11 +3176,16 @@
 
 .setup__steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.setup__tables {
+  display: grid;
+  gap: 1rem;
 }
 
 .setup__step {

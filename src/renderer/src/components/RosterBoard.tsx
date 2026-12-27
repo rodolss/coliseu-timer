@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Championship } from '@shared/model'
+import { tablesPlace } from '@shared/tables'
 import { imageSrc } from '../media'
 import { popularGameName } from '../panel/labels'
 import { QrCode } from './QrCode'
@@ -31,6 +32,7 @@ const lineWidth = ({ name, paid }: RosterPerson) => Math.min(28, name.length + 0
 
 /** Who is registered, for the players to check: which tournament, names, how many, and a tag on whoever paid. It never points out who did not. */
 export function RosterBoard({ championship: c, people, checkin = null }: Props) {
+  const place = tablesPlace(c.players, c.firstTable)
   const columns = inColumns(people)
   // Every name has to fit: the letter follows the longest column and the widest line of each.
   const chars = columns.reduce((sum, column) => sum + Math.max(...column.map(lineWidth)), 0)
@@ -43,6 +45,7 @@ export function RosterBoard({ championship: c, people, checkin = null }: Props) 
           <div className="roster-board__title">
             <strong>{c.name}</strong>
             <span>{popularGameName(c)}</span>
+            {place && <em>{place}</em>}
           </div>
           {checkin && (
             <div className="roster-board__qr">

@@ -1401,6 +1401,19 @@
   font-size: min(3.6cqh, 2cqw);
 }
 
+/* Where to sit: the second thing anyone looks for, after their name. */
+.roster-board__title em {
+  justify-self: center;
+  margin-top: 0.35em;
+  padding: 0.15em 0.6em;
+  border-radius: 0.35em;
+  background: color-mix(in srgb, var(--c, #fff) 24%, transparent);
+  color: #fff;
+  font-size: min(4.6cqh, 2.4cqw);
+  font-style: normal;
+  white-space: nowrap;
+}
+
 .roster-board__qr {
   display: grid;
   justify-items: center;
@@ -1511,6 +1524,10 @@
 
   .roster-board__title span {
     font-size: min(3cqh, 3.6cqw);
+  }
+
+  .roster-board__title em {
+    font-size: min(3.4cqh, 4cqw);
   }
 
   .roster-board__qr {

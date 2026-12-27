@@ -490,8 +490,11 @@ describe('the tables a tournament uses', () => {
   })
 
   test('telling the tables puts them on the TV for five minutes; an edit that keeps them does not', () => {
-    const s = withChampionship()
-    const id = s.championships[0]!.id
+    const open = withChampionship()
+    const id = open.championships[0]!.id
+    // While the registrations are open, only the list on the TV says where it will be.
+    expect(run(open, [{ type: 'championship/update', id, patch: { players: 16, firstTable: 9 } }], NOW).championships[0]!.tablesUntil).toBeNull()
+    const s = run(open, [{ type: 'roster/close', id }], NOW)
     const told = run(s, [{ type: 'championship/update', id, patch: { players: 16, firstTable: 9 } }], NOW)
     expect(told.championships[0]!.tablesUntil).toBe(NOW + 5 * 60_000)
     const later = NOW + 10 * 60_000

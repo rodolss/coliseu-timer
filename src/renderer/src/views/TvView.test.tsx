@@ -756,6 +756,19 @@ test('the list on the TV shows names, how many and who paid', () => {
   expect(board).not.toHaveTextContent(/não pag|R\$/i)
 })
 
+test('the list on the TV says which tables the tournament is at, once they are told', () => {
+  const show = (partial: Partial<ReturnType<typeof makeChampionship>>) => {
+    const champ = makeChampionship({ id: 'c', shares: [{ kind: 'roster' }], ...partial })
+    return <TvScreen tv={makeTv({ slots: ['c'] })} championships={[champ]} now={NOW} state={makeState({ championships: [champ] })} />
+  }
+  const { rerender } = render(show({ firstTable: 13, players: 16 }))
+  expect(screen.getByTestId('tv-roster')).toHaveTextContent('Mesas 13 a 20')
+  rerender(show({ firstTable: 13, players: null }))
+  expect(screen.getByTestId('tv-roster')).toHaveTextContent('A partir da mesa 13')
+  rerender(show({ firstTable: null, players: 16 }))
+  expect(screen.getByTestId('tv-roster')).not.toHaveTextContent(/mesa/i)
+})
+
 test('the list on the TV says which game it is for and keeps the QR code while check-in is open', () => {
   const champ = makeChampionship({ name: 'Commander', image: 'logo:magic', shares: [{ kind: 'roster' }], checkinUrl: 'https://loja.link/a' })
   const show = (c: typeof champ) => <TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} state={makeState({ championships: [c] })} />

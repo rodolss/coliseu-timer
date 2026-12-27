@@ -21,9 +21,9 @@
 
 ## Revisão (2026-12-27, pedida pelo operador): cartão limpo e passo a passo
 - Com as inscrições abertas, o cartão mostra só o logo do jogo e o tipo de torneio. Clicar nele abre o passo a passo.
-- Etapas: 1 Taxa e premiação (taxa, tipo de prêmio e como o pote é formado), 2 Inscritos e pagamentos (um switch por pessoa, nomes em ordem alfabética), 3 Rodadas e mesas. A última tem "Finalizar inscrições"; só então o cartão mostra o tempo e "Iniciar".
+- Etapas: 1 Taxa e premiação (taxa, tipo de prêmio e como o pote é formado), 2 Mesas (onde o torneio começa; aparece na lista da TV), 3 Inscritos e pagamentos (um switch por pessoa, nomes em ordem alfabética), 4 Rodadas. A última tem "Finalizar inscrições"; só então o cartão mostra o tempo e "Iniciar".
 - O passo a passo absorve a janela que abria ao iniciar (jogadores, mesas, premiação): "Iniciar" começa direto e mostra as mesas nas TVs.
-- Premiação como uma conta de cima para baixo: tipo de prêmio, pote pelas inscrições ou fixo, inscrição, repasse, loja, pote e cada colocação. A taxa é perguntada primeiro e vale para os pagamentos e o pote; todos os ajustes do prêmio ficam na etapa 1; a etapa 2 só mostra a distribuição (pote, colocações, loja e repasse).
+- Premiação como uma conta de cima para baixo: tipo de prêmio, pote pelas inscrições ou fixo, inscrição, repasse, loja, pote e cada colocação. A taxa é perguntada primeiro e vale para os pagamentos e o pote; todos os ajustes do prêmio ficam na etapa 1; a etapa dos inscritos só mostra a distribuição (pote, colocações, loja e repasse).
 - Boosters pelo valor: cada tipo tem nome e preço. O arrecadado (sem repasse e parte da loja) dividido pela soma dos preços dá quantos entram de cada tipo, a mesma quantidade de todos, arredondado para baixo ou para cima. Eles são repartidos para cada colocação valer perto do seu percentual do pote. A sobra fica com a loja; o que falta, a loja completa. "Por jogador" continua existindo.
 - Na etapa 2, pote e prêmios à esquerda e os nomes à direita, 12 à vista e o resto rolando.
 - A lista não passa da capacidade da loja (Configurações › Sua loja); numa lista colada ou do TOM entram os que cabem e a janela diz quem ficou de fora.

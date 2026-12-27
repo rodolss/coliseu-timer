@@ -232,7 +232,8 @@ function updateChampionship(c: Championship, patch: Partial<ChampionshipInput>, 
   const firstTable = validFirstTable(merged.firstTable)
   // Tables told or changed: the TV shows them for a few minutes.
   const range = tableRange(players, firstTable)
-  const moved = range !== null && (players !== c.players || firstTable !== c.firstTable)
+  // While the registrations are open the players come and go: the TVs show the tables at the start.
+  const moved = range !== null && registrationStage(c) !== 'open' && (players !== c.players || firstTable !== c.firstTable)
   return { ...merged, round, players, firstTable, tablesUntil: moved ? now + TABLES_ON_TV_MS : c.tablesUntil, timer: tickTimer(timer, now) }
 }
 

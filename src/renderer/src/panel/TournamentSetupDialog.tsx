@@ -12,6 +12,7 @@ import {
   tableRange,
   tablesFor,
   tablesLabel,
+  tablesPlace,
   TABLES_PER_LONG_TABLE,
   validFirstTable,
   type TableRange
@@ -39,17 +40,18 @@ interface Props {
   checkin?: ReactNode
 }
 
-const STEPS = ['Taxa e premiação', 'Inscritos e pagamentos', 'Rodadas e mesas'] as const
+const STEPS = ['Taxa e premiação', 'Mesas', 'Inscritos e pagamentos', 'Rodadas'] as const
 const FEE = 0
-const NAMES = 1
-const TABLES = 2
+const TABLES = 1
+const NAMES = 2
+const ROUNDS = 3
 
 /** A number typed in a field, or null when it is empty. */
 const typed = (text: string): number => (text.trim() === '' ? Number.NaN : Number(text))
 
 /**
- * Everything before a tournament starts, one step at a time: what it costs and gives, who plays (and paid,
- * beside what each place gets), how many rounds and which tables. The last step closes the registrations, and the card
+ * Everything before a tournament starts, one step at a time: what it costs and gives, which tables, who plays
+ * (and paid, beside what each place gets), and how many rounds. The last step closes the registrations, and the card
  * then gets its clock. Rounds and tables follow the players until the organizer types their own.
  */
 export function TournamentSetupDialog({ championship: c, now, onClose, when = null, tools, checkin }: Props) {
@@ -60,6 +62,9 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
   const [reached, setReached] = useState(step)
   const go = (to: number) => {
     save()
+    // Going on from the tables takes the one suggested.
+    if (step === TABLES && firstText === null) setFirstText(String(firstTable))
+    if (step === TABLES) keepTable()
     setStep(to)
     setReached((r) => Math.max(r, to))
   }
@@ -122,13 +127,28 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
     return 'O pote e os prêmios aparecem conforme os nomes entram.'
   }
 
+  const keepTable = () => {
+    if (firstTable !== c.firstTable) dispatch({ type: 'championship/update', id: c.id, patch: { firstTable } })
+  }
+  const clashes = (range ? overlaps(range, busy) : []).map((b) => {
+    const shared = { first: Math.max(range!.first, b.first), last: Math.min(range!.last, b.last) }
+    return (
+      <p key={b.id} className="start-tournament__clash">
+        {tablesLabel(shared)} já {shared.first === shared.last ? 'está' : 'estão'} com {b.name}.
+      </p>
+    )
+  })
+  // Before the players are told, only the first table is known.
+  const marked = range ?? (firstTable === null ? null : { first: firstTable, last: firstTable })
+
   /** Keeps what this step told. */
   const save = () => {
-    if (step !== TABLES && JSON.stringify(prize) !== JSON.stringify(c.prize)) dispatch({ type: 'championship/update', id: c.id, patch: { prize } })
+    if (step !== ROUNDS && JSON.stringify(prize) !== JSON.stringify(c.prize)) dispatch({ type: 'championship/update', id: c.id, patch: { prize } })
     if (step === FEE && fee !== plannedFee) dispatch({ type: 'roster/fee', id: c.id, fee })
   }
   const close = () => {
     save()
+    if (step === TABLES && firstText !== null) keepTable()
     onClose()
   }
   const finish = () => {
@@ -151,12 +171,12 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               Voltar
             </button>
           )}
-          {step === TABLES && !tablesReady && (
+          {step === ROUNDS && !tablesReady && (
             <button type="button" className="btn" title="Segue sem informar as mesas, com as rodadas do modelo" onClick={finish}>
               Finalizar sem mesas
             </button>
           )}
-          {step === TABLES ? (
+          {step === ROUNDS ? (
             <button type="button" className="btn btn--primary" disabled={!tablesReady} onClick={finish}>
               Finalizar inscrições
             </button>
@@ -191,7 +211,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
             className="setup__fee"
             onSubmit={(e) => {
               e.preventDefault()
-              go(NAMES)
+              go(TABLES)
             }}
           >
             <div className="setup__fee-line">
@@ -202,6 +222,35 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
             <PrizeFields value={prize} onChange={setPrize} players={players} setup={{ kind, onKind: pickKind }} />
             {/* Enter goes on from any field. */}
             <button type="submit" hidden />
+          </form>
+        )}
+
+        {step === TABLES && (
+          <form
+            className="setup__tables"
+            onSubmit={(e) => {
+              e.preventDefault()
+              go(NAMES)
+            }}
+          >
+            <div className="start-tournament__row">
+              <label className="field start-tournament__first">
+                Primeira mesa
+                <input className="input input--big" type="number" min={1} max={total} inputMode="numeric" autoFocus value={firstText ?? String(suggestedFirst)} onChange={(e) => setFirstText(e.target.value)} />
+              </label>
+              <p className="start-tables__status">
+                <strong>{tablesPlace(players, firstTable) ?? 'Sem mesa definida'}</strong>
+                <span>{firstTable === null ? 'Você pode escolher no fim' : 'Aparece na TV junto com a lista de inscritos'}</span>
+              </p>
+            </div>
+            {pastStore && range && (
+              <p className="form-error" role="alert">
+                A última mesa seria a {range.last}, mas a loja tem {total} mesas.
+              </p>
+            )}
+            {clashes}
+            <TableMap total={total} busy={busy} range={marked} onPick={(n) => setFirstText(String(n))} />
+            <p className="field-hint">Clique na mesa onde o torneio começa. As outras seguem dela, conforme os jogadores entram: 2 por mesa.</p>
           </form>
         )}
 
@@ -243,7 +292,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
           </div>
         )}
 
-        {step === TABLES && (
+        {step === ROUNDS && (
           <div className="tform">
             <div className="tform__main">
               <div className="start-tournament__row">
@@ -256,10 +305,6 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                 <label className="field start-tournament__rounds">
                   Rodadas
                   <input className="input input--big" type="number" min={1} max={99} value={roundsText ?? String(suggestedRounds)} onChange={(e) => setRoundsText(e.target.value)} />
-                </label>
-                <label className="field start-tournament__first">
-                  Primeira mesa
-                  <input className="input input--big" type="number" min={1} max={total} inputMode="numeric" value={firstText ?? String(suggestedFirst)} onChange={(e) => setFirstText(e.target.value)} />
                 </label>
                 <TablesStatus players={players} firstTable={firstTable} range={range} />
               </div>
@@ -283,18 +328,10 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                   </p>
                 )
               )}
-              {range &&
-                overlaps(range, busy).map((b) => {
-                  const shared = { first: Math.max(range.first, b.first), last: Math.min(range.last, b.last) }
-                  return (
-                    <p key={b.id} className="start-tournament__clash">
-                      {tablesLabel(shared)} já {shared.first === shared.last ? 'está' : 'estão'} com {b.name}.
-                    </p>
-                  )
-                })}
+              {clashes}
               <TableMap total={total} busy={busy} range={range} onPick={(n) => setFirstText(String(n))} />
               <p className="field-hint">
-                Clique numa mesa do mapa para começar nela. Cada mesa tem 2 jogadores; cada mesa comprida da loja tem {TABLES_PER_LONG_TABLE} delas. Ao
+                Para mudar o lugar, clique numa mesa do mapa. Cada mesa tem 2 jogadores; cada mesa comprida da loja tem {TABLES_PER_LONG_TABLE} delas. Ao
                 iniciar o torneio, as TVs mostram as mesas dele por alguns minutos.
               </p>
             </div>

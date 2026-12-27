@@ -58,6 +58,13 @@ export function tablesLabel(range: TableRange): string {
   return range.first === range.last ? `Mesa ${range.first}` : `Mesas ${range.first} a ${range.last}`
 }
 
+/** Where a tournament is, in words: its tables, or from which one on while its players are not told. */
+export function tablesPlace(players: number | null, firstTable: number | null): string | null {
+  const range = tableRange(players, firstTable)
+  if (range) return tablesLabel(range)
+  return firstTable === null ? null : `A partir da mesa ${firstTable}`
+}
+
 const wholeFrom = (value: unknown, least: number): number | null => {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null
   const n = Math.floor(value)
