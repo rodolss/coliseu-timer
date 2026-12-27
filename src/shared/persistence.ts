@@ -23,7 +23,7 @@ import { logoRef, type GameLogoId } from './game-logos'
 import { MAX_SHARES, type Share } from './share'
 import { tickTimer, type TimerState, type TimerStatus } from './timer'
 import { gameOf } from './game-formats'
-import { defaultPrize, sanitizePrize } from './prize'
+import { defaultPrize, sanitizePrize, type PrizeConfig } from './prize'
 import { validPlayers } from './swiss'
 import { DEFAULT_CAPACITY, validCapacity, validFirstTable } from './tables'
 import type { WidgetPlace } from './widget'
@@ -116,6 +116,13 @@ export function parseSound(raw: unknown): SoundRef {
   return DEFAULT_SOUND
 }
 
+/** Prizes saved before the places could be chosen: a tournament under way keeps the old table. */
+function parsePrize(raw: Raw): PrizeConfig {
+  const prize = sanitizePrize(raw.prize)
+  if (!prize) return defaultPrize(gameOf({ image: isNonEmptyString(raw.image) ? raw.image : null, name: typeof raw.name === 'string' ? raw.name : '' }))
+  return prize.places ? prize : { ...prize, places: isNum(raw.startedAt) || raw.ended === true ? 'table' : 'third' }
+}
+
 function parseTimerConfig(raw: Raw): TimerConfig | null {
   if (!isNum(raw.durationMs) || raw.durationMs <= 0) return null
   return {
@@ -130,7 +137,7 @@ function parseTimerConfig(raw: Raw): TimerConfig | null {
     alarmPlaysTimeUp: isNum(raw.alarmPlaysTimeUp) ? clamp(Math.floor(raw.alarmPlaysTimeUp), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_TIME_UP,
     alarmPlaysFinal: isNum(raw.alarmPlaysFinal) ? clamp(Math.floor(raw.alarmPlaysFinal), 0, MAX_ALARM_PLAYS) : DEFAULT_ALARM_PLAYS_FINAL,
     // Saved before prizes existed: the game's own settings.
-    prize: sanitizePrize(raw.prize) ?? defaultPrize(gameOf({ image: isNonEmptyString(raw.image) ? raw.image : null, name: typeof raw.name === 'string' ? raw.name : '' }))
+    prize: parsePrize(raw)
   }
 }
 

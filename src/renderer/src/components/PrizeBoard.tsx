@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { playersLabel } from '@shared/format'
 import type { Championship } from '@shared/model'
 import { prizeLabels, prizeSplit } from '@shared/prize'
@@ -12,6 +13,9 @@ export function PrizeBoard({ championship: c }: { championship: Championship }) 
   // Money prizes are store credit.
   const credit = c.prize.unit === 'money' ? ' em crédito' : ''
   const labels = prizeLabels(split, c.prize)
+  // Up to a top 8 in one column; a top 16 or more side by side, read downwards.
+  const cols = Math.min(4, Math.ceil(labels.places.length / 8))
+  const size = { '--cols': cols, '--rows': Math.ceil(labels.places.length / cols) } as CSSProperties
   return (
     <div className="prize-board" data-testid="tv-prize">
       <div className={`prize-board__body${split.packs ? ' prize-board__body--packs' : ''}`}>
@@ -20,13 +24,13 @@ export function PrizeBoard({ championship: c }: { championship: Championship }) 
           {playersLabel(c.players)} · {labels.pot}
           {credit}
         </span>
-        <ol className="prize-board__list">
+        <ol className={`prize-board__list${cols > 1 ? ' prize-board__list--many' : ''}`} style={size}>
           {labels.places.map((p, i) => (
             <li key={i}>
               <span>{i + 1}º</span>
               <strong>
                 {p}
-                {credit}
+                {cols === 1 && credit}
               </strong>
             </li>
           ))}

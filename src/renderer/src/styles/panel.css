@@ -3281,6 +3281,9 @@
 }
 
 .setup__pot .prize-table__list {
+  /* A top 16 or 32 scrolls here, not the window. */
+  max-height: 13.5rem;
+  overflow-y: auto;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
   gap: 0.25rem;
@@ -3351,7 +3354,7 @@
 
   .setup__fee .prize-steps:has(.prize-packs) {
     grid-template-columns: minmax(0, 20.5rem) minmax(0, 1fr);
-    grid-template-rows: repeat(3, auto) 1fr;
+    grid-template-rows: repeat(4, auto) 1fr;
     column-gap: 1.6rem;
   }
 

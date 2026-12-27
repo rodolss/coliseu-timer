@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { playersLabel } from '@shared/format'
-import { inReais, MAX_PACK_KINDS, prizeAmount, prizeLabels, prizeSplit, type PackConfig, type PrizeConfig, type PrizeSplit } from '@shared/prize'
+import { inReais, MAX_PACK_KINDS, prizeAmount, prizeLabels, prizeSplit, type PackConfig, type PlacesRule, type PrizeConfig, type PrizeSplit } from '@shared/prize'
 
 /** What a tournament gives: reais, boosters or nothing. */
 export type PrizeKind = PrizeConfig['unit'] | 'none'
@@ -63,6 +63,16 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
       />
       {!none && value.unit === 'boosters' && <Choice label="Contar os boosters" value={packs ? 'value' : 'player'} options={[['value', 'Pelo valor'], ['player', 'Por jogador']]} onPick={pickCount} />}
       {!none && <Choice label="O pote é definido" value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
+
+      {!none && (
+        <Choice<PlacesRule>
+          label="Quantos ganham"
+          hint={split && players !== null ? `Top ${split.prizes.length} com ${playersLabel(players)}` : 'Top 3, 4, 8, 16, 32…'}
+          value={value.places ?? 'table'}
+          options={[['third', '1 a cada 3'], ['quarter', '1 a cada 4'], ['table', 'Antiga']]}
+          onPick={(places) => set({ places })}
+        />
+      )}
 
       {!none && (
         <div className="prize-account">
@@ -189,10 +199,13 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
 }
 
 /** A question with two answers side by side. */
-function Choice<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
+function Choice<T extends string>({ label, hint, value, options, onPick }: { label: string; hint?: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
   return (
     <div className="prize-choice">
-      <span>{label}</span>
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
       <div className="segmented" role="radiogroup" aria-label={label}>
         {options.map(([v, text]) => (
           <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => v !== value && onPick(v)}>

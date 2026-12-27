@@ -1,12 +1,52 @@
 import { describe, expect, test } from 'vitest'
 import { defaultPrize, NO_PRIZE, paidPlaces, prizeAmount, prizeLabels, prizeSplit, prizeText, sanitizePrize, type PrizeConfig } from './prize'
 
-const money = (entry: number, extra: Partial<PrizeConfig> = {}): PrizeConfig => ({ ...NO_PRIZE, entry, ...extra })
+const money = (entry: number, extra: Partial<PrizeConfig> = {}): PrizeConfig => ({ ...NO_PRIZE, places: 'table', entry, ...extra })
 
-describe('how many places are paid (as in the store spreadsheet)', () => {
-  test('3 up to 11 players, then about a third of the field in even steps, at most 8', () => {
+describe('how many places are paid', () => {
+  test('one in three (or four) players, always a top 3, 4, 8, 16, 32, 64...: in between goes down', () => {
+    const third: [number, number][] = [[4, 3], [11, 3], [12, 4], [23, 4], [24, 8], [47, 8], [48, 16], [95, 16], [96, 32], [192, 64]]
+    for (const [players, places] of third) expect([players, paidPlaces(players, 'third')]).toEqual([players, places])
+    const quarter: [number, number][] = [[12, 3], [16, 4], [31, 4], [32, 8], [64, 16], [108, 16], [128, 32]]
+    for (const [players, places] of quarter) expect([players, paidPlaces(players, 'quarter')]).toEqual([players, places])
+  })
+
+  test('3 up to 11 players, then about a third of the field in even steps, at most 8 (the store spreadsheet)', () => {
     const table: [number, number][] = [[4, 3], [11, 3], [12, 4], [17, 4], [18, 6], [22, 6], [23, 8], [64, 8]]
-    for (const [players, places] of table) expect([players, paidPlaces(players)]).toEqual([players, places])
+    for (const [players, places] of table) expect([players, paidPlaces(players, 'table')]).toEqual([players, places])
+  })
+})
+
+describe('the entry back to everyone paid, and the rest by place', () => {
+  const tops = (players: number, extra: Partial<PrizeConfig> = {}) => prizeSplit(players, { ...NO_PRIZE, entry: 20, ...extra })!
+
+  test('8 players at R$ 20 pay a top 3; 24 a top 8; 48 a top 16', () => {
+    expect(tops(8).prizes).toEqual([75, 47, 38])
+    expect(tops(24).prizes).toEqual([138, 79, 59, 49, 43, 40, 37, 35])
+    expect(tops(48).prizes).toHaveLength(16)
+  })
+
+  test('the prizes add up to the pot, never grow down the places, and give at least the entry', () => {
+    for (let players = 1; players <= 200; players++)
+      for (const extra of [{}, { passOn: 4 }, { storePercent: 20 }, { places: 'quarter' as const }]) {
+        const { pot, prizes } = tops(players, extra)
+        expect(prizes.reduce((a, b) => a + b, 0)).toBe(pot)
+        expect(prizes).toEqual([...prizes].sort((a, b) => b - a))
+        if (prizes.length > 1) expect(prizes.at(-1)).toBeGreaterThanOrEqual(20)
+        expect([1, 2, 3, 4, 8, 16, 32, 64]).toContain(prizes.length)
+      }
+  })
+
+  test('a pot too small to tell the places apart pays fewer', () => {
+    expect(tops(4).prizes).toHaveLength(2)
+    expect(tops(24, { fixedPot: 100 }).prizes).toHaveLength(3)
+  })
+
+  test('boosters follow the same places, at least one each', () => {
+    expect(prizeSplit(24, { ...NO_PRIZE, unit: 'boosters', entry: 1 })!.prizes).toHaveLength(8)
+    const byValue = prizeSplit(48, { ...NO_PRIZE, unit: 'boosters', entry: 20, packs: { kinds: [{ name: 'A', price: 15 }], round: 'down' } })!
+    expect(byValue.prizes).toHaveLength(16)
+    expect(Math.min(...byValue.prizes)).toBeGreaterThanOrEqual(1)
   })
 })
 
@@ -40,8 +80,8 @@ describe('the prize split', () => {
   })
 
   test('boosters are whole packs: 14 players at half a booster share 7 as 3/2/1/1', () => {
-    expect(prizeSplit(14, { ...NO_PRIZE, unit: 'boosters', entry: 0.5 })).toMatchObject({ pot: 7, prizes: [3, 2, 1, 1] })
-    expect(prizeSplit(4, { ...NO_PRIZE, unit: 'boosters', entry: 0.5 })!.prizes).toEqual([1, 1])
+    expect(prizeSplit(14, { ...NO_PRIZE, places: 'table', unit: 'boosters', entry: 0.5 })).toMatchObject({ pot: 7, prizes: [3, 2, 1, 1] })
+    expect(prizeSplit(4, { ...NO_PRIZE, places: 'table', unit: 'boosters', entry: 0.5 })!.prizes).toEqual([1, 1])
   })
 
   test('a fixed pot replaces the computed one', () => {
@@ -63,12 +103,14 @@ describe('the prize split', () => {
 test('typed values are kept in range; anything but an object is not a prize setting', () => {
   expect(sanitizePrize({ unit: 'x', entry: -5, passOn: Number.NaN, storePercent: 150, fixedPot: 0 })).toEqual({ unit: 'money', entry: 0, passOn: 0, storePercent: 100, fixedPot: null })
   expect(sanitizePrize({ unit: 'boosters', entry: 0.5, passOn: 0, storePercent: 0, fixedPot: 12.6 })).toEqual({ unit: 'boosters', entry: 0.5, passOn: 0, storePercent: 0, fixedPot: 12 })
+  expect(sanitizePrize({ ...NO_PRIZE, places: 'quarter' })).toEqual({ ...NO_PRIZE, places: 'quarter' })
+  expect(sanitizePrize({ ...NO_PRIZE, places: 'x' })).not.toHaveProperty('places')
   expect(sanitizePrize(null)).toBeNull()
   expect(sanitizePrize('20')).toBeNull()
 })
 
 test('each game starts with the store spreadsheet values; other games start with none', () => {
-  expect(defaultPrize('riftbound')).toEqual({ unit: 'money', entry: 35, passOn: 7, storePercent: 20, fixedPot: null })
+  expect(defaultPrize('riftbound')).toEqual({ unit: 'money', entry: 35, passOn: 7, storePercent: 20, fixedPot: null, places: 'third' })
   expect(defaultPrize('yu-gi-oh')).toMatchObject({ entry: 15, storePercent: 20 })
   expect(defaultPrize('magic')).toMatchObject({ entry: 20, storePercent: 0 })
   expect(defaultPrize('lorcana')).toEqual(NO_PRIZE)
@@ -95,6 +137,7 @@ test('amounts of the store breakdown may have cents or be negative (a fixed pot 
 describe('boosters bought with what came in', () => {
   const packs = (entry: number, prices: number[], round: 'up' | 'down' = 'down', extra: Partial<PrizeConfig> = {}): PrizeConfig => ({
     ...NO_PRIZE,
+    places: 'table',
     unit: 'boosters',
     entry,
     packs: { kinds: prices.map((price, i) => ({ name: 'ABC'[i]!, price })), round },

@@ -236,7 +236,7 @@ describe('the prize of a model', () => {
     // 16 players: (35 − 7) × 16 × 80% = R$ 358,40 → R$ 358 in 4 prizes.
     expect(screen.getByText('Exemplo com 16 jogadores')).toBeInTheDocument()
     expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 358')
-    expect(screen.getByRole('list', { name: 'Premiação' })).toHaveTextContent('1ºR$ 1432ºR$ 893ºR$ 724ºR$ 54')
+    expect(screen.getByRole('list', { name: 'Premiação' })).toHaveTextContent('1ºR$ 1402ºR$ 873ºR$ 704ºR$ 61')
   })
 
   test('changes are saved with the model', () => {
@@ -247,7 +247,7 @@ describe('the prize of a model', () => {
     // The example's players are not the tournament's: no pot is suggested on a model.
     expect(screen.getByLabelText('Pote fixo (R$)')).toHaveValue(null)
     fireEvent.change(screen.getByLabelText('Pote fixo (R$)'), { target: { value: '500' } })
-    expect(savedPrize()).toEqual({ unit: 'money', entry: 40, passOn: 7, storePercent: 0, fixedPot: 500 })
+    expect(savedPrize()).toEqual({ unit: 'money', entry: 40, passOn: 7, storePercent: 0, fixedPot: 500, places: 'third' })
   })
 
   test('a prize in boosters may be counted per player, and then has no pass-on', () => {

@@ -15,6 +15,10 @@ export interface PackConfig {
 
 export const MAX_PACK_KINDS = 8
 
+/** How many places are paid: one in three players, one in four, or the store's old spreadsheet table. */
+export type PlacesRule = 'third' | 'quarter' | 'table'
+const PLACES_RULES: readonly PlacesRule[] = ['third', 'quarter', 'table']
+
 /** How a tournament's prizes are worked out (kept on each game's model, adjustable per tournament). */
 export interface PrizeConfig {
   /** Prizes in reais or in booster packs (whole packs). */
@@ -29,14 +33,16 @@ export interface PrizeConfig {
   fixedPot: number | null
   /** Boosters counted by value: entry, pass-on and fixed pot are then in reais. Without it, boosters are per player. */
   packs?: PackConfig
+  /** Without it, the old table: how prizes were worked out before this could be chosen. */
+  places?: PlacesRule
 }
 
 /** Whether what comes in is told in reais (money, or boosters bought with it). */
 export const inReais = (prize: PrizeConfig): boolean => prize.unit === 'money' || prize.packs !== undefined
 
-export const NO_PRIZE: PrizeConfig = { unit: 'money', entry: 0, passOn: 0, storePercent: 0, fixedPot: null }
+export const NO_PRIZE: PrizeConfig = { unit: 'money', entry: 0, passOn: 0, storePercent: 0, fixedPot: null, places: 'third' }
 
-/** Share of the pot (%) by place, for each number of paid places. */
+/** The old table: share of the pot (%) by place, for each number of paid places. */
 export const PRIZE_SPLITS: Readonly<Record<number, readonly number[]>> = {
   1: [100],
   2: [60, 40],
@@ -45,7 +51,9 @@ export const PRIZE_SPLITS: Readonly<Record<number, readonly number[]>> = {
   6: [33, 22, 15, 12, 9, 9],
   8: [25, 18, 14, 11, 9, 8, 8, 7]
 }
-const SIZES = [8, 6, 4, 3, 2, 1]
+const TABLE_SIZES = [8, 6, 4, 3, 2, 1]
+/** The tops a tournament pays: 3, 4, and from there always doubling. 1 and 2 are for pots too small. */
+const TOP_SIZES = [512, 256, 128, 64, 32, 16, 8, 4, 3, 2, 1]
 
 /** The store's starting values, from its prize spreadsheet. */
 const GAME_PRIZES: Partial<Record<GameLogoId, Partial<PrizeConfig>>> = {
@@ -60,11 +68,35 @@ export function defaultPrize(game: GameLogoId | null): PrizeConfig {
   return { ...NO_PRIZE, ...(game ? GAME_PRIZES[game] : undefined) }
 }
 
-/** Places paid: 3 up to 11 players, then about a third of the field in even steps (4, 6, 8), at most 8. */
-export function paidPlaces(players: number): number {
+/**
+ * Places paid. One in three or four players, brought down to a top 3, 4, 8, 16, 32...; or the old
+ * table: 3 up to 11 players, then about a third of the field in even steps (4, 6, 8), at most 8.
+ */
+export function paidPlaces(players: number, rule: PlacesRule = 'table'): number {
+  if (rule !== 'table') {
+    const most = players / (rule === 'third' ? 3 : 4)
+    return Math.max(3, TOP_SIZES.find((size) => size <= most) ?? 3)
+  }
   if (players <= 11) return 3
   const places = Math.floor(Math.min(8, (players * 7) / 20))
   return places % 2 === 0 ? places : places - 1
+}
+
+/**
+ * The shares to try, from the most places this many players pay down to one. By the table, its
+ * percentages; else each place gets `least` (the entry back, or a booster) and the rest goes by place:
+ * the 2nd half of the 1st's, the 3rd a third... At least a third of the pot must be left for that.
+ */
+function sharesToTry(players: number, prize: PrizeConfig, pot: number, least: number): (readonly number[])[] {
+  const rule = prize.places ?? 'table'
+  const most = Math.min(paidPlaces(players, rule), players)
+  if (rule === 'table') return TABLE_SIZES.filter((size) => size <= most).map((size) => PRIZE_SPLITS[size]!)
+  return TOP_SIZES.filter((size) => size <= most && (size === 1 || size * least <= (pot * 2) / 3 + EPSILON)).map((size) => {
+    if (size === 1) return [100]
+    const weights = Array.from({ length: size }, (_, i) => 1 / (i + 1))
+    const sum = weights.reduce((a, b) => a + b, 0)
+    return weights.map((w) => ((least + ((pot - size * least) * w) / sum) / pot) * 100)
+  })
 }
 
 export interface PrizeSplit {
@@ -99,8 +131,8 @@ const EPSILON = 1e-6
 /**
  * The prizes for this many players: the pot is split by the table for the places paid, in whole units
  * that add up to the pot (each place gets its share rounded down, and the units left over go to the
- * places with the biggest remainders, the higher place first). If the last prize would be under the
- * entry (or under one booster), fewer places are paid. Null when there are no players or no pot.
+ * places with the biggest remainders, the higher place first). When the pot does not give the last
+ * place the entry (or one booster), fewer places are paid. Null when there are no players or no pot.
  */
 export function prizeSplit(players: number | null, prize: PrizeConfig): PrizeSplit | null {
   if (players === null || players < 1) return null
@@ -109,12 +141,12 @@ export function prizeSplit(players: number | null, prize: PrizeConfig): PrizeSpl
   const pot = Math.floor(exact + EPSILON)
   if (pot < 1) return null
   const least = prize.unit === 'money' ? Math.max(1, prize.entry) : 1
-  const most = Math.min(paidPlaces(players), players)
+  const byTable = (prize.places ?? 'table') === 'table'
   let prizes: number[] = [pot]
-  for (const size of SIZES) {
-    if (size > most) continue
-    prizes = shareOut(pot, PRIZE_SPLITS[size]!)
-    if (prizes[prizes.length - 1]! >= least) break
+  for (const shares of sharesToTry(players, prize, pot, least)) {
+    prizes = shareOut(pot, shares)
+    // The new rule already tried only what the pot pays.
+    if (!byTable || prizes[prizes.length - 1]! >= least) break
   }
   const collected = players * prize.entry
   const passedOn = players * prize.passOn
@@ -132,11 +164,9 @@ function packSplit(players: number, prize: PrizeConfig, budget: number): PrizeSp
   if (set <= 0 || budget <= 0) return null
   const each = round === 'up' ? Math.ceil(budget / set - EPSILON) : Math.floor(budget / set + EPSILON)
   if (each < 1) return null
-  const most = Math.min(paidPlaces(players), players)
   let places: number[][] = []
-  for (const size of SIZES) {
-    if (size > most) continue
-    places = sharePacks(each, prices, PRIZE_SPLITS[size]!)
+  for (const shares of sharesToTry(players, prize, each * set, prize.entry)) {
+    places = sharePacks(each, prices, shares)
     if (places.every((p) => count(p) > 0)) break
   }
   const cost = cents(each * set)
@@ -203,7 +233,8 @@ export function sanitizePrize(raw: unknown): PrizeConfig | null {
     passOn: amount(r.passOn),
     storePercent: Math.min(100, amount(r.storePercent)),
     fixedPot: fixed >= 1 ? fixed : null,
-    ...(packs ? { packs } : {})
+    ...(packs ? { packs } : {}),
+    ...(PLACES_RULES.includes(r.places as PlacesRule) ? { places: r.places as PlacesRule } : {})
   }
 }
 

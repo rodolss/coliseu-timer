@@ -728,6 +728,13 @@ describe('prizes on the TV', () => {
     expect(board).not.toHaveTextContent(/R\$ 240|R\$ 60|Loja/)
   })
 
+  test('a long list of places goes in columns, all of them there', () => {
+    show(ended({ players: 96, prize: { unit: 'money', entry: 20, passOn: 0, storePercent: 0, fixedPot: null, places: 'third' } }))
+    const list = within(screen.getByTestId('tv-prize')).getByRole('list')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(32)
+    expect(list.style.getPropertyValue('--cols')).toBe('4')
+  })
+
   test('boosters are counted as boosters', () => {
     show(ended({ prize: { unit: 'boosters', entry: 2, passOn: 0, storePercent: 0, fixedPot: null } }))
     expect(screen.getByTestId('tv-prize')).toHaveTextContent('24 boosters')

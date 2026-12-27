@@ -284,11 +284,11 @@ describe('the fee and the prizes', () => {
     expect(screen.getByTestId('packs-result')).toHaveTextContent('2 de cada')
     expect(screen.getByTestId('packs-result')).toHaveTextContent('A loja completa R$ 6')
     click('Continuar')
-    const prize = { unit: 'boosters', entry: 25, passOn: 0, storePercent: 0, fixedPot: null, packs: { kinds: [{ name: 'Play', price: 18 }, { name: 'Set', price: 10 }], round: 'up' } }
+    const prize = { unit: 'boosters', entry: 25, passOn: 0, storePercent: 0, fixedPot: null, places: 'third', packs: { kinds: [{ name: 'Play', price: 18 }, { name: 'Set', price: 10 }], round: 'up' } }
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize } })
     click('Continuar')
     expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote 4 boosters')
-    expect(screen.getByRole('list', { name: 'Premiação' })).toHaveTextContent('1×')
+    expect(screen.getByRole('list', { name: 'Premiação' })).toHaveTextContent('1º2× Play · 2× SetR$ 56')
   })
 
   test('a kind of booster can be taken out; without a price it says what is missing', async () => {
@@ -301,5 +301,17 @@ describe('the fee and the prizes', () => {
     click('Continuar')
     click('Continuar')
     expect(screen.getByText('Informe o preço dos boosters na etapa 1 para calcular os prêmios.')).toBeInTheDocument()
+  })
+
+  test('how many places are paid is chosen with the prize, and says the top it gives', async () => {
+    const c = makeChampionship({ id: 'c1', name: 'Standard', players: 24, registrationClosedAt: null })
+    const { dispatch } = await open(c)
+    click(/Taxa e premiação/)
+    expect(screen.getByRole('radio', { name: '1 a cada 3' })).toBeChecked()
+    expect(screen.getByText('Top 8 com 24 jogadores')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: '1 a cada 4' }))
+    expect(screen.getByText('Top 4 com 24 jogadores')).toBeInTheDocument()
+    click('Continuar')
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize: { ...c.prize, places: 'quarter' } } })
   })
 })

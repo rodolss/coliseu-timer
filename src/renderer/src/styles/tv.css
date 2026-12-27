@@ -1346,6 +1346,21 @@
   white-space: nowrap;
 }
 
+/* A top 16 or more: columns, in a letter where they all fit. */
+.prize-board .prize-board__list--many {
+  --line-w: 9.5;
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 0.25em 0.6em;
+  width: 96cqw;
+  font-size: min(4.6cqh, calc(66cqh / var(--rows) / 1.9), calc(96cqw / var(--cols) / var(--line-w) / 1.15));
+}
+
+.prize-board__body--packs .prize-board__list--many {
+  --line-w: 20;
+}
+
 /* The registration list: names in four columns, sized by its own box. */
 .roster-board {
   container-type: size;

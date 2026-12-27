@@ -385,3 +385,16 @@ test('the prizes stay on a championship after a restart; a screen has none', () 
   expect(loaded.championships[0]!.shares).toEqual([{ kind: 'prize' }])
   expect(loaded.tvs[0]!.shares).toEqual([])
 })
+
+test('saved before the places could be chosen: tournaments under way keep the old table, the rest follow the new rule', () => {
+  const saved = JSON.parse(JSON.stringify(defaultState(() => 'x')))
+  const { id: presetId, ...model } = saved.presets[0]
+  const { places: _places, ...prize } = model.prize
+  const timer = { configuredDurationMs: 60_000, remainingMs: 60_000, endAt: null, status: 'ready', acknowledged: false, overtimeEnabled: false, overtimeDurationMs: 0 }
+  const c = (id: string, extra: object) => ({ ...model, prize, id, presetId, round: 1, timer, ...extra })
+  saved.presets = [{ ...saved.presets[0], prize }]
+  saved.championships = [c('new', {}), c('going', { startedAt: 5 }), c('chosen', { startedAt: 5, prize: { ...prize, places: 'quarter' } })]
+  const state = parseState(saved, 10, () => 'y')
+  expect(state.presets[0]!.prize.places).toBe('third')
+  expect(state.championships.map((x) => x.prize.places)).toEqual(['third', 'table', 'quarter'])
+})

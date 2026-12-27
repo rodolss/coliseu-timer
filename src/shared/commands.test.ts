@@ -539,7 +539,7 @@ test('the history keeps how many players an ended tournament had', () => {
 describe('prize settings', () => {
   test('a game model starts with its prize settings, and a championship takes them from its model', () => {
     const rift = base.presets.find((p) => p.name === 'RIFTBOUND')!
-    expect(rift.prize).toEqual({ unit: 'money', entry: 35, passOn: 7, storePercent: 20, fixedPot: null })
+    expect(rift.prize).toEqual({ unit: 'money', entry: 35, passOn: 7, storePercent: 20, fixedPot: null, places: 'third' })
     const s = run(base, [{ type: 'championship/create', input: championshipInputFromPreset(rift) }])
     expect(s.championships[0]!.prize).toEqual(rift.prize)
   })
