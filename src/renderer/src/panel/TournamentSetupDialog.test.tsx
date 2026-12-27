@@ -356,6 +356,28 @@ describe('the fee and the prizes', () => {
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ patch: { prize: expect.objectContaining({ unit: 'boosters', entry: 20, passOn: 2, storePercent: 10 }) } }))
   })
 
+  test('the pass-on and the store share are in a tray, closed until wanted, that says what comes off', async () => {
+    await open(listed(), people)
+    click(/Taxa e premiação/)
+    const tray = screen.getByTestId('prize-tray')
+    expect(tray).not.toHaveAttribute('open')
+    expect(tray).toContainElement(screen.getByLabelText('Repasse por jogador (R$)'))
+    expect(tray).toContainElement(screen.getByLabelText('Parte da loja (%)'))
+    const head = tray.querySelector('summary')!
+    expect(head).toHaveTextContent('Repasse e parte da lojaNada é descontado')
+    // What is left for the pot stays in sight.
+    expect(tray).not.toContainElement(screen.getByTestId('prize-left'))
+    fireEvent.click(head)
+    expect(tray).toHaveAttribute('open')
+    type('Repasse por jogador (R$)', '2')
+    type('Parte da loja (%)', '10')
+    // 2 players: R$ 4, and 10% of the other R$ 36.
+    expect(head).toHaveTextContent('R$ 2 por jogador · 10% para a loja− R$ 7,60')
+    fireEvent.click(head)
+    expect(tray).not.toHaveAttribute('open')
+    expect(screen.getByTestId('prize-left')).toHaveTextContent('R$ 32,40')
+  })
+
   test('with no players yet, what is left is told per player', async () => {
     await open()
     type('Parte da loja (%)', '25')

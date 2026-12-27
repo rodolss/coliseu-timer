@@ -1372,6 +1372,39 @@ button.table-map__table:hover .table-map__num {
   border-bottom: 1px solid var(--border);
 }
 
+/* A tray of lines that not everyone needs: closed, its head says what is inside. */
+.prize-tray > summary {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  list-style: none;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+
+.prize-tray > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prize-tray > summary:hover {
+  background: var(--surface-2);
+}
+
+.prize-tray > summary:focus-visible {
+  outline-offset: -2px;
+}
+
+.prize-tray > summary svg {
+  color: var(--muted);
+  transition: transform var(--dur-fast) ease;
+}
+
+.prize-tray[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.prize-tray[open] > .prize-line:not(summary) {
+  background: rgba(255, 255, 255, 0.025);
+}
+
 .prize-line__text {
   display: grid;
   gap: 0.1rem;

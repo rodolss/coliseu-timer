@@ -3404,7 +3404,7 @@
     grid-column: 1;
   }
 
-  .setup__fee .prize-line {
+  .setup__fee .prize-line:not(summary) {
     grid-template-columns: minmax(0, 1fr) 5.5rem 5.5rem;
   }
 

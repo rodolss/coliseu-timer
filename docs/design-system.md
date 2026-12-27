@@ -154,6 +154,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Situação do torneio | `.status-pill` | `--live`, `--paused`, `--warn`, `--danger`, `--info` ou `--muted` |
 | Faixa de algo importante a preencher | `.setup__link` | No topo; amarela enquanto falta, verde quando está pronta |
 | Conta em reais | `.prize-account` | Cada linha mostra o seu resultado; o total em `.prize-account__pot` |
+| Campos que nem todos usam | `.prize-tray` | Bandeja fechada por padrão; o cabeçalho resume o que há dentro ("R$ 7 por jogador · 10% para a loja") |
 | Tabela de referência | `.places-guide` | Poucas colunas; a linha que vale agora fica destacada |
 | Menu de ações | `Menu` e `MenuItem` | Para o que se usa pouco |
 | Janela | `Dialog` | Esc fecha só a de cima; `wide` ou `xl` quando precisar de largura |

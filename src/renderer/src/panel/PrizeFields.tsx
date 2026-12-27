@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { playersLabel } from '@shared/format'
 import { HelpTip, type HelpItem } from '../components/HelpTip'
+import { ChevronIcon } from '../components/icons'
 import { inReais, paidPlaces, placesGuide, MAX_PACK_KINDS, prizeAmount, prizeLabels, prizeSplit, type PackConfig, type PrizeConfig, type PrizeSplit } from '@shared/prize'
 
 /** What a tournament gives: reais, boosters or nothing. */
@@ -98,6 +99,9 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
     />
   )
 
+  // What the closed tray says: what comes off, in a few words.
+  const comesOff = [value.passOn > 0 && `${amount(value.passOn)} por jogador`, !fixed && value.storePercent > 0 && `${String(value.storePercent).replace('.', ',')}% para a loja`].filter(Boolean).join(' · ')
+
   return (
     <div className="prize-steps">
       {money && (
@@ -112,8 +116,18 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
               result={players !== null && value.entry > 0 ? amount(players * value.entry) : null}
             />
           )}
-          <Line label="Repasse por jogador (R$)" hint="Vai para a editora, se houver" value={shown(value.passOn)} onType={(raw) => set({ passOn: typed(raw) })} result={out(value.passOn)} />
-          {storeLine}
+          <details className="prize-tray" data-testid="prize-tray">
+            <summary className="prize-line">
+              <span className="prize-line__text">
+                {fixed ? 'Repasse' : 'Repasse e parte da loja'}
+                <small>{comesOff || 'Nada é descontado'}</small>
+              </span>
+              <span className="prize-line__result">{out(value.passOn + (fixed ? 0 : store))}</span>
+              <ChevronIcon />
+            </summary>
+            <Line label="Repasse por jogador (R$)" hint="Vai para a editora, se houver" value={shown(value.passOn)} onType={(raw) => set({ passOn: typed(raw) })} result={out(value.passOn)} />
+            {storeLine}
+          </details>
           {!none && !fixed && fee > 0 && (
             <p className="prize-account__pot" data-testid="prize-left">
               Sobra para o pote <strong>{players === null ? `${amount(net - store)} por jogador` : amount(players * (net - store))}</strong>
