@@ -7,7 +7,7 @@ import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { Page } from '../components/Page'
 import { PencilIcon } from '../components/icons'
-import { shortDate } from './RosterDialog'
+import { shortDate } from './RosterParts'
 
 const money = (n: number): string => prizeAmount(n, 'money')
 

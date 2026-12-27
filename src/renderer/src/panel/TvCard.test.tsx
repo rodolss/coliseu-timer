@@ -46,7 +46,6 @@ describe('TvCard', () => {
     const tv = makeTv({ slots: [magic.id] })
     renderTv(tv, [magic])
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar MAGIC' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Pular' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'timer/toggle', id: magic.id })
   })
 })

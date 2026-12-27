@@ -63,34 +63,21 @@ describe('the list of a tournament', () => {
 })
 
 describe('closing the registrations', () => {
-  const show = (over: object, rosters = [roster]) => {
+  const show = (over: object) => {
     const onClose = vi.fn()
-    render(<RosterDialog id="c1" state={{ ...state, rosters, championships: [{ ...champ, ...over }] }} now={NOW} onClose={onClose} />)
+    render(<RosterDialog id="c1" state={{ ...state, championships: [{ ...champ, ...over }] }} now={NOW} onClose={onClose} />)
     return onClose
   }
 
-  test('open: one button closes them, saying who has not paid yet', () => {
-    const onClose = show({ registrationClosedAt: null })
-    expect(screen.getByText(/1 inscrito ainda não pagou/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Finalizar inscrições' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/close', id: 'c1' })
-    expect(onClose).toHaveBeenCalled()
-  })
-
-  test('with nobody on the list, going on without one is said out loud', () => {
-    show({ registrationClosedAt: null }, [])
-    expect(screen.queryByRole('button', { name: 'Finalizar inscrições' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Finalizar sem lista' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/close', id: 'c1' })
-  })
-
   test('closed: names are locked, payments are not, and they can be reopened', () => {
-    show({ registrationClosedAt: NOW })
+    const onClose = show({ registrationClosedAt: NOW })
     expect(screen.queryByLabelText('Nome do jogador')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remover Ana Souza' })).not.toBeInTheDocument()
     expect(row('Bruno Lima').getByRole('button', { name: 'Pagar' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Reabrir inscrições' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/reopen', id: 'c1' })
+    // Back to the steps, from the card.
+    expect(onClose).toHaveBeenCalled()
   })
 
   test('once started, late players still get in', () => {

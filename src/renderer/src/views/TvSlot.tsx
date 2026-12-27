@@ -77,7 +77,7 @@ export function TvSlot({ names = [], championship, now, forecast = null, checkin
       <Crossfade id={shared ? 'shared' : championship.ended ? 'ended' : checkin ? 'checkin' : tables ? 'tables' : 'timer'} className="tv-slot__body">
       {shared ? (
         // Pairings, standings, a window live: they take the slot; the timer stays in the strip above.
-        <SharedContent shares={championship.shares} className="tv-slot__print" printTestId="tv-slot-print" prize={<PrizeBoard championship={championship} />} roster={<RosterBoard names={names} />} />
+        <SharedContent shares={championship.shares} className="tv-slot__print" printTestId="tv-slot-print" prize={<PrizeBoard championship={championship} />} roster={<RosterBoard championship={championship} names={names} checkin={checkin} />} />
       ) : championship.ended ? (
         // The tournament is over: no timer, just the news (and any content the organizer shares).
         <div className="tv-slot__ended">

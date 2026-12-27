@@ -4,7 +4,7 @@ import { prizeAmount } from '@shared/prize'
 import { nameKey, pendencies } from '@shared/roster'
 import { dispatch } from '../api'
 import { Page } from '../components/Page'
-import { shortDate } from './RosterDialog'
+import { shortDate } from './RosterParts'
 
 const money = (n: number): string => prizeAmount(n, 'money')
 

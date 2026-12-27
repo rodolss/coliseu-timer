@@ -1337,45 +1337,148 @@
 .roster-board {
   container-type: size;
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
 }
 
+/* Which tournament (and its QR code) on the left, the names on the right; one above the other when tall. */
 .roster-board__body {
+  --names-w: 60cqw;
+  --names-h: 82cqh;
   display: grid;
-  justify-items: center;
-  gap: 1cqmin;
+  grid-template-columns: 30cqw minmax(0, 1fr);
+  gap: 3cqw;
+  align-items: center;
+  box-sizing: border-box;
   width: 100%;
-  font-size: min(4.4cqh, 4.6cqw);
+  height: 100cqh;
+  padding: 2cqh 2cqw;
   font-weight: 700;
   line-height: 1.25;
 }
 
-.roster-board__body strong {
+.roster-board__game {
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqh;
+  text-align: center;
+}
+
+.roster-board__game > img {
+  max-width: 24cqw;
+  max-height: 20cqh;
+  object-fit: contain;
+}
+
+.roster-board__title {
+  display: grid;
+  max-width: 100%;
+}
+
+.roster-board__title strong {
   font-family: var(--font-title);
-  font-size: 1.6em;
-  letter-spacing: 0.08em;
+  font-size: min(7cqh, 3.8cqw);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.roster-board__body span {
+.roster-board__title span {
   color: var(--steel);
+  font-size: min(3.6cqh, 2cqw);
 }
 
-.roster-board__body ul {
+.roster-board__qr {
+  display: grid;
+  justify-items: center;
+  gap: 1.2cqh;
+  width: min(42cqh, 26cqw);
+}
+
+.roster-board__qr b {
+  color: #3ccf6e;
+  font-family: var(--font-title);
+  font-size: min(4cqh, 2.3cqw);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.roster-board__names {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2cqh;
+  min-width: 0;
+}
+
+.roster-board__names h3 {
+  margin: 0;
+  color: var(--steel);
+  font-size: min(5cqh, 4cqw);
+  text-align: center;
+}
+
+.roster-board__names ul {
   columns: var(--cols);
   width: 100%;
   margin: 0;
-  padding: 0 2cqw;
+  padding: 0;
   list-style: none;
   text-align: center;
   /* Small enough for every row to fit the height, and for a name to fit its column. */
-  font-size: min(4.4cqh, calc(66cqh / var(--rows) / 1.25), calc(92cqw / var(--cols) / 11));
+  font-size: min(5.4cqh, calc(var(--names-h) / var(--rows) / 1.25), calc(var(--names-w) / var(--cols) / 13));
 }
 
-.roster-board__body li {
+.roster-board__names li {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   break-inside: avoid;
 }
+
+@container (max-aspect-ratio: 1 / 1) {
+  .roster-board__body {
+    --names-w: 92cqw;
+    --names-h: 50cqh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .roster-board__game {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+    gap: 1cqh 6cqw;
+  }
+
+  .roster-board__game > img {
+    align-self: end;
+    max-width: 46cqw;
+    max-height: 14cqh;
+  }
+
+  .roster-board__title {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .roster-board__title strong {
+    font-size: min(5cqh, 6cqw);
+  }
+
+  .roster-board__title span {
+    font-size: min(3cqh, 3.6cqw);
+  }
+
+  .roster-board__qr {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    width: min(26cqh, 34cqw);
+  }
+
+  .roster-board__qr b {
+    font-size: min(2.4cqh, 3cqw);
+  }
+}
+

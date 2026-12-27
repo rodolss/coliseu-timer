@@ -746,3 +746,17 @@ test('the list on the TV shows names and how many, never who paid', () => {
   expect(board).toHaveTextContent('Bruno Lima')
   expect(board).not.toHaveTextContent(/pag|R\$/i)
 })
+
+test('the list on the TV says which game it is for and keeps the QR code while check-in is open', () => {
+  const champ = makeChampionship({ name: 'Commander', image: 'logo:magic', shares: [{ kind: 'roster' }], checkinUrl: 'https://loja.link/a' })
+  const show = (c: typeof champ) => <TvScreen tv={makeTv({ slots: [c.id] })} championships={[c]} now={NOW} state={makeState({ championships: [c] })} />
+  const { rerender } = render(show(champ))
+  const board = within(screen.getByTestId('tv-roster'))
+  expect(board.getByText('Commander')).toBeInTheDocument()
+  expect(board.getByTestId('roster-logo')).toBeInTheDocument()
+  expect(board.getByText('Check-in aberto')).toBeInTheDocument()
+  // Once it has started nobody checks in any more: the game stays, the code goes.
+  rerender(show({ ...champ, startedAt: NOW }))
+  expect(within(screen.getByTestId('tv-roster')).getByText('Commander')).toBeInTheDocument()
+  expect(screen.queryByText('Check-in aberto')).not.toBeInTheDocument()
+})

@@ -3109,66 +3109,161 @@
   justify-self: start;
 }
 
-/* Before the start: the registrations, a step of their own (amber while open, green once closed). */
-.signup {
-  --s: #f59e0b;
-  grid-column: 1 / -1;
+/* Registrations open: just the game and the format, the whole card a button. */
+.champ--idle {
+  padding: 0;
+}
+
+.champ__open {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 13rem;
+  padding: 1.6rem 1.2rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.champ__open img {
+  max-width: min(100%, 13rem);
+  height: 5.5rem;
+  object-fit: contain;
+  transition: transform 220ms var(--ease);
+}
+
+.champ__open:hover img {
+  transform: scale(1.05);
+}
+
+.champ__open strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.champ__open:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: -4px;
+}
+
+/* The steps to the start. */
+.setup .dialog__body {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-height: min(30rem, 60vh);
+}
+
+.setup__steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup__step {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.55rem 0.2rem;
+  border: 0;
+  border-top: 3px solid #333;
+  background: none;
+  color: #8b8b8b;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.setup__step:disabled {
+  cursor: default;
+}
+
+.setup__step span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: #262626;
+  font-size: 0.8rem;
+}
+
+.setup__step--done {
+  border-color: #22c55e;
+  color: #cfcfcf;
+}
+
+.setup__step--done span {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.setup__step[aria-current] {
+  border-color: var(--red);
+  color: #fff;
+}
+
+.setup__step[aria-current] span {
+  background: var(--red);
+}
+
+.setup__page {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+  animation: fade-in 180ms ease;
+}
+
+.setup__page .champ__checkin {
+  margin-top: 0;
+}
+
+.setup__count {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Always in reach, however long the list. */
+.setup__tools {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #131313;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--s) 60%, #333);
-  border-radius: 0.7rem;
-  background: color-mix(in srgb, var(--s) 14%, #111);
+  align-self: end;
+  gap: 0.5rem;
+  padding: 0.7rem 0 0.2rem;
+  border-top: 1px solid #222;
 }
 
-.signup--closed {
-  --s: #22c55e;
-}
-
-.signup__text {
-  display: grid;
-  gap: 0.1rem;
-  margin-right: auto;
-}
-
-.signup__text strong {
-  color: color-mix(in srgb, var(--s) 70%, #fff);
-  font-size: 0.95rem;
-}
-
-.signup__text span {
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.btn--signup,
-.btn--signup:hover:not(:disabled) {
-  border-color: #f59e0b;
-  background: #f59e0b;
-  color: #1a1204;
-  font-weight: 800;
-}
-
-.btn--signup:hover:not(:disabled) {
-  background: #fbb53c;
+.setup__tools .champ__more {
+  margin-left: auto;
 }
 
 .roster__stage {
   margin: 0;
   padding: 0.6rem 0.8rem;
-  border: 1px solid #f59e0b80;
+  border: 1px solid #22c55e80;
   border-radius: 0.6rem;
-  background: #2a1d08;
-  color: #ffe2ad;
-  font-size: 0.88rem;
-}
-
-.roster__stage--closed {
-  border-color: #22c55e80;
   background: #0d2416;
   color: #b9f0cb;
+  font-size: 0.88rem;
 }
 
 .page--roster .scard,

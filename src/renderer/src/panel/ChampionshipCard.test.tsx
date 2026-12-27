@@ -27,11 +27,10 @@ const running = (c: Championship): Championship => ({ ...c, timer: startTimer(c.
 const paused = (c: Championship): Championship => ({ ...c, timer: pauseTimer(startTimer(c.timer, NOW - 2000), NOW - 1000) })
 
 describe('ChampionshipCard', () => {
-  test('Iniciar toggles the timer (the first time, after asking the players)', () => {
+  test('Iniciar toggles the timer', () => {
     const c = makeChampionship()
     renderCard(c)
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Pular' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'timer/toggle', id: c.id })
   })
 
@@ -484,18 +483,29 @@ describe('the registrations of a tournament', () => {
     render(<ChampionshipCard championship={champ} now={NOW} tvNames={[]} onEdit={vi.fn()} state={makeState({ championships: [champ], rosters })} />)
   }
 
-  test('open, they stand out on the card, with how many are in and paid', () => {
-    show({ registrationClosedAt: null })
-    const block = within(screen.getByRole('group', { name: 'Inscrições de MAGIC' }))
-    expect(block.getByText('Inscrições abertas')).toBeInTheDocument()
-    expect(block.getByText('2 inscritos · 1 pago')).toBeInTheDocument()
-    fireEvent.click(block.getByRole('button', { name: 'Abrir lista' }))
-    expect(screen.getByRole('dialog', { name: 'Inscritos · MAGIC' })).toBeInTheDocument()
+  test('open, the card shows only the game logo and the format; clicking it opens the steps', () => {
+    show({ registrationClosedAt: null, image: 'logo:magic' })
+    const card = screen.getByRole('article')
+    expect(card).toHaveTextContent(/^MAGIC$/)
+    expect(within(card).getAllByRole('button')).toHaveLength(1)
+    fireEvent.click(within(card).getByRole('button', { name: 'Abrir inscrições de MAGIC' }))
+    expect(screen.getByRole('dialog', { name: 'MAGIC' })).toBeInTheDocument()
   })
 
-  test('closed, the card says so', () => {
+  test('what left the card (edit, TVs, sharing, check-in link, remove) is in the steps', () => {
+    show({ registrationClosedAt: null })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir inscrições de MAGIC' }))
+    expect(screen.getByRole('button', { name: 'Compartilhar Conteúdo' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Link do check-in')).toBeInTheDocument()
+    menuAction('MAGIC', /^Remover MAGIC/)
+    fireEvent.click(screen.getByRole('button', { name: 'Remover campeonato' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/remove', id: 'r1' })
+  })
+
+  test('closed, the time tools come to the card', () => {
     show({ registrationClosedAt: 1 })
-    expect(screen.getByText('Inscrições finalizadas')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+1min' })).toBeInTheDocument()
   })
 
   test('once started, the list is a plain button', () => {
