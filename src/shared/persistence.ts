@@ -206,6 +206,7 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     players: validPlayers(raw.players),
     firstTable: validFirstTable(raw.firstTable),
     tablesUntil: isNum(raw.tablesUntil) ? raw.tablesUntil : null,
+    registrationClosedAt: isNum(raw.registrationClosedAt) ? raw.registrationClosedAt : null,
     ...(normalizeUrl(raw.checkinUrl) ? { checkinUrl: normalizeUrl(raw.checkinUrl) } : {}),
     // Versions up to 1.10 saved one print as `snapshot` and `snapshotUntil`.
     shares: parsePrints(Array.isArray(raw.shares) ? raw.shares : [{ kind: 'print', file: raw.snapshot, until: raw.snapshotUntil }], now, false),

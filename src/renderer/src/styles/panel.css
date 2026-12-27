@@ -3109,6 +3109,68 @@
   justify-self: start;
 }
 
+/* Before the start: the registrations, a step of their own (amber while open, green once closed). */
+.signup {
+  --s: #f59e0b;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--s) 60%, #333);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--s) 14%, #111);
+}
+
+.signup--closed {
+  --s: #22c55e;
+}
+
+.signup__text {
+  display: grid;
+  gap: 0.1rem;
+  margin-right: auto;
+}
+
+.signup__text strong {
+  color: color-mix(in srgb, var(--s) 70%, #fff);
+  font-size: 0.95rem;
+}
+
+.signup__text span {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.btn--signup,
+.btn--signup:hover:not(:disabled) {
+  border-color: #f59e0b;
+  background: #f59e0b;
+  color: #1a1204;
+  font-weight: 800;
+}
+
+.btn--signup:hover:not(:disabled) {
+  background: #fbb53c;
+}
+
+.roster__stage {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #f59e0b80;
+  border-radius: 0.6rem;
+  background: #2a1d08;
+  color: #ffe2ad;
+  font-size: 0.88rem;
+}
+
+.roster__stage--closed {
+  border-color: #22c55e80;
+  background: #0d2416;
+  color: #b9f0cb;
+}
+
 .page--roster .scard,
 .roster__search {
   max-width: 52rem;

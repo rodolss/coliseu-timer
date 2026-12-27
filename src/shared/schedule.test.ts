@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { applyCommand, championshipInputFromPreset, startLockedUntil } from './commands'
+import { championshipInputFromPreset, startLockedUntil } from './commands'
+import { applyClosing as applyCommand } from './test-start'
 import type { AppState, ScheduledEvent } from './model'
 import { defaultState, parseState } from './persistence'
 import { localDate } from './local-time'

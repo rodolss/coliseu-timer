@@ -21,6 +21,13 @@ export const takes = [
     await t.click('text:Adicionar 1 nome', 800)
     await t.sleep(2200)
   }),
+  take('finalizar', async (t) => {
+    await t.sleep(1300)
+    await t.click('.timer-controls__main', 900)
+    await t.sleep(2000)
+    await t.click('.dialog__actions .btn--primary', 900)
+    await t.sleep(3000)
+  }),
   take('pendencias', async (t) => {
     await t.sleep(900)
     await t.click('text:Pendências', 900)

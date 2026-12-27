@@ -22,6 +22,7 @@ function championship(timer = createTimer(3000000, { overtimeEnabled: true, over
     players: null,
     firstTable: null,
     tablesUntil: null,
+    registrationClosedAt: null,
     prize: NO_PRIZE,
     durationMs: 3000000,
     overtimeEnabled: true,

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { applyCommand, championshipInputFromPreset } from './commands'
+import { championshipInputFromPreset } from './commands'
+import { applyClosing as applyCommand } from './test-start'
 import type { AppState } from './model'
 import { announcementFacts, checkinClosedSpeech, checkinOpenSpeech, reportSpeech, roundSpeech, speechesAhead, speechSsml, speechText } from './announcements'
 import { defaultState } from './persistence'

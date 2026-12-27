@@ -1,4 +1,5 @@
 import { makeTv } from '@renderer/fixtures'
+import { createTimer } from '@shared/timer'
 import type { Scene } from '../scene'
 import { floor, store } from '../1.10.0/store'
 import { Panel } from '../1.10.0/Panel'
@@ -8,7 +9,7 @@ const NAMES = ['Ana Souza', 'Bruno Lima', 'Caio Reis', 'Duda Alves', 'Edu Melo',
 const players = NAMES.map((name, i) => ({ id: `p${i}`, name, phone: '', aliases: [] }))
 const entry = (i: number, paid: boolean) => ({ playerId: `p${i}`, paidAt: paid ? Date.now() : null })
 
-/** A Commander about to be collected, a Standard from last week with one unpaid, and last month's. */
+/** A Commander with its registrations open, a Standard from last week with one unpaid, and last month's. */
 const scene: Scene = {
   state: () => {
     const s = store()
@@ -24,7 +25,7 @@ const scene: Scene = {
     return {
       ...s,
       settings: { ...s.settings, lastSeenVersion: '1.12.0', voiceAnnouncements: false },
-      championships: [{ ...magic!, players: 6 }],
+      championships: [{ ...magic!, players: 6, firstTable: null, startedAt: null, registrationClosedAt: null, timer: createTimer(magic!.durationMs, magic!) }],
       tvs: [makeTv({ id: 'tv', name: 'TV Entrada', slots: [magic!.id], display: { id: 2, label: 'SAMSUNG', width: 1920, height: 1080 } })],
       players,
       rosters: [

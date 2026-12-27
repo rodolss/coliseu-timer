@@ -1,4 +1,4 @@
-import type { AppState, Roster } from './model'
+import type { AppState, Championship, Roster } from './model'
 import { localDate } from './local-time'
 
 /** Someone to put on a list: a name and, from a game's file, their ID there. */
@@ -31,6 +31,12 @@ export function parseTom(xml: string): Person[] {
     const alias = /userid="([^"]+)"/.exec(attributes!)?.[1]
     return name ? [alias ? { name, alias } : { name }] : []
   })
+}
+
+/** Before its first start a tournament goes through its registrations: open, then closed. Null once started or ended. */
+export function registrationStage(c: Championship): 'open' | 'closed' | null {
+  if (c.startedAt !== null || c.ended || c.timer.status !== 'ready') return null
+  return c.registrationClosedAt === null ? 'open' : 'closed'
 }
 
 /** A list is collected from once its tournament is over: ended, gone from the panel, or from another day. */

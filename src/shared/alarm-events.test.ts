@@ -23,6 +23,7 @@ function champ(partial: Partial<Championship> = {}, overtime = true): Championsh
     players: null,
     firstTable: null,
     tablesUntil: null,
+    registrationClosedAt: null,
     prize: NO_PRIZE,
     durationMs,
     overtimeEnabled: overtime,

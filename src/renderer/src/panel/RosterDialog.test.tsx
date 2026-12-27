@@ -4,7 +4,7 @@ import { installFakeApi, makeChampionship, makeState } from '../test-utils'
 import { RosterDialog } from './RosterDialog'
 
 const NOW = new Date(2026, 11, 10, 14).getTime()
-const champ = makeChampionship({ id: 'c1', name: 'Commander', players: 2, totalRounds: 4 })
+const champ = makeChampionship({ id: 'c1', name: 'Commander', players: 2, totalRounds: 4, registrationClosedAt: null })
 const players = [
   { id: 'a', name: 'Ana Souza', phone: '', aliases: [] },
   { id: 'b', name: 'Bruno Lima', phone: '', aliases: [] }
@@ -59,5 +59,43 @@ describe('the list of a tournament', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/remove', id: 'c1', playerId: 'a' })
     fireEvent.click(screen.getByRole('button', { name: 'Usar 1 rodada' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { totalRounds: 1 } })
+  })
+})
+
+describe('closing the registrations', () => {
+  const show = (over: object, rosters = [roster]) => {
+    const onClose = vi.fn()
+    render(<RosterDialog id="c1" state={{ ...state, rosters, championships: [{ ...champ, ...over }] }} now={NOW} onClose={onClose} />)
+    return onClose
+  }
+
+  test('open: one button closes them, saying who has not paid yet', () => {
+    const onClose = show({ registrationClosedAt: null })
+    expect(screen.getByText(/1 inscrito ainda não pagou/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar inscrições' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/close', id: 'c1' })
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  test('with nobody on the list, going on without one is said out loud', () => {
+    show({ registrationClosedAt: null }, [])
+    expect(screen.queryByRole('button', { name: 'Finalizar inscrições' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar sem lista' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/close', id: 'c1' })
+  })
+
+  test('closed: names are locked, payments are not, and they can be reopened', () => {
+    show({ registrationClosedAt: NOW })
+    expect(screen.queryByLabelText('Nome do jogador')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remover Ana Souza' })).not.toBeInTheDocument()
+    expect(row('Bruno Lima').getByRole('button', { name: 'Pagar' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir inscrições' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/reopen', id: 'c1' })
+  })
+
+  test('once started, late players still get in', () => {
+    show({ registrationClosedAt: NOW, startedAt: NOW })
+    expect(screen.getByLabelText('Nome do jogador')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reabrir inscrições' })).not.toBeInTheDocument()
   })
 })

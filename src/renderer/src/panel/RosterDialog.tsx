@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { playersLabel } from '@shared/format'
 import type { AppState } from '@shared/model'
 import { prizeAmount, prizeSplit } from '@shared/prize'
-import { debtsOf, parseNames, parseTom, type Person } from '@shared/roster'
+import { debtsOf, parseNames, parseTom, registrationStage, type Person } from '@shared/roster'
 import { swissRounds } from '@shared/swiss'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
@@ -24,6 +24,16 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
   const paid = entries.filter((e) => e.paidAt !== null).length
   const byId = new Map(state.players.map((p) => [p.id, p]))
   const title = c?.name ?? roster?.name ?? 'Torneio'
+
+  // Closed before the start, names are locked; once it has started, late players get in as before.
+  const stage = c ? registrationStage(c) : null
+  const locked = stage === 'closed'
+  const unpaid = fee === 0 ? 0 : entries.length - paid
+  const finish = () => {
+    dispatch({ type: 'roster/close', id })
+    toast('Inscrições finalizadas')
+    onClose()
+  }
 
   const add = (people: Person[]) => dispatch({ type: 'roster/add', id, people })
   const addTyped = (e: FormEvent) => {
@@ -50,11 +60,36 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
       onClose={onClose}
       wide
       actions={
-        <button type="button" className="btn btn--primary" onClick={onClose}>
-          Fechar
-        </button>
+        <>
+          {locked && (
+            <button type="button" className="btn dialog__actions-left" onClick={() => dispatch({ type: 'roster/reopen', id })}>
+              Reabrir inscrições
+            </button>
+          )}
+          <button type="button" className={`btn${stage === 'open' ? '' : ' btn--primary'}`} onClick={onClose}>
+            Fechar
+          </button>
+          {stage === 'open' && (
+            <button type="button" className={`btn${entries.length ? ' btn--primary' : ''}`} onClick={finish}>
+              {entries.length ? 'Finalizar inscrições' : 'Finalizar sem lista'}
+            </button>
+          )}
+        </>
       }
     >
+      {stage === 'open' && (
+        <p className="roster__stage">
+          <strong>Inscrições abertas.</strong> O torneio só começa depois de finalizá-las.
+          {entries.length === 0
+            ? ' Sem lista, o número de jogadores é digitado ao iniciar.'
+            : unpaid > 0 && ` ${unpaid} ${unpaid === 1 ? 'inscrito ainda não pagou' : 'inscritos ainda não pagaram'}: dá para marcar depois.`}
+        </p>
+      )}
+      {locked && (
+        <p className="roster__stage roster__stage--closed">
+          <strong>Inscrições finalizadas.</strong> O torneio já pode começar. Para mudar os nomes, reabra as inscrições.
+        </p>
+      )}
       <p className="roster__summary" data-testid="roster-summary">
         {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · Entrada {money((fee ?? 0) * paid)}
       </p>
@@ -72,25 +107,27 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
         </p>
       )}
 
-      <form className="roster__add" onSubmit={addTyped}>
-        <input className="input form-row__grow" aria-label="Nome do jogador" list="roster-players" placeholder="Nome do jogador" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        <datalist id="roster-players">
-          {state.players.map((p) => (
-            <option key={p.id} value={p.name} />
-          ))}
-        </datalist>
-        <button type="submit" className="btn btn--primary">
-          Adicionar
-        </button>
-        <button type="button" className="btn" aria-expanded={pasting} onClick={() => setPasting((v) => !v)}>
-          Colar lista
-        </button>
-        <label className="btn roster__tom">
-          Ler TOM
-          <input type="file" accept=".tdf,.xml" aria-label="Arquivo do TOM" onChange={(e) => void readTom(e.target.files?.[0]).then(() => (e.target.value = ''))} />
-        </label>
-      </form>
-      {pasting && (
+      {!locked && (
+        <form className="roster__add" onSubmit={addTyped}>
+          <input className="input form-row__grow" aria-label="Nome do jogador" list="roster-players" placeholder="Nome do jogador" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <datalist id="roster-players">
+            {state.players.map((p) => (
+              <option key={p.id} value={p.name} />
+            ))}
+          </datalist>
+          <button type="submit" className="btn btn--primary">
+            Adicionar
+          </button>
+          <button type="button" className="btn" aria-expanded={pasting} onClick={() => setPasting((v) => !v)}>
+            Colar lista
+          </button>
+          <label className="btn roster__tom">
+            Ler TOM
+            <input type="file" accept=".tdf,.xml" aria-label="Arquivo do TOM" onChange={(e) => void readTom(e.target.files?.[0]).then(() => (e.target.value = ''))} />
+          </label>
+        </form>
+      )}
+      {!locked && pasting && (
         <div className="roster__paste">
           <textarea className="input" aria-label="Lista copiada do site" rows={6} placeholder="Selecione a lista no site do jogo, copie e cole aqui (um nome por linha)" value={pasted} onChange={(e) => setPasted(e.target.value)} />
           {found.length > 0 && <p className="field-hint">Vão entrar: {found.join(', ')}</p>}
@@ -148,9 +185,11 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
               >
                 {entry.paidAt !== null ? 'Pago' : 'Pagar'}
               </button>
-              <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${label}`} title="Tirar da lista" onClick={() => dispatch({ type: 'roster/remove', id, playerId: entry.playerId })}>
-                <CloseIcon />
-              </button>
+              {!locked && (
+                <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${label}`} title="Tirar da lista" onClick={() => dispatch({ type: 'roster/remove', id, playerId: entry.playerId })}>
+                  <CloseIcon />
+                </button>
+              )}
             </li>
           )
         })}

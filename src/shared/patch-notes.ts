@@ -37,6 +37,13 @@ export const PATCH_NOTES: PatchNote[] = [
         media: '1.12.0/inscritos.gif'
       },
       {
+        heading: 'Finalizar as inscrições antes de começar',
+        kind: 'novo',
+        text: 'As inscrições agora aparecem em destaque no torneio, com quantos entraram e quantos pagaram. O torneio só começa depois que você finaliza as inscrições; se faltou alguém, é só reabrir.',
+        where: 'Painel › torneio › Finalizar inscrições',
+        media: '1.12.0/finalizar.gif'
+      },
+      {
         heading: 'Pendências',
         kind: 'novo',
         text: 'Quem não pagou um torneio encerrado fica na lista de Pendências até pagar. Quando a pessoa se inscrever de novo, o programa avisa na hora quanto ela deve.',

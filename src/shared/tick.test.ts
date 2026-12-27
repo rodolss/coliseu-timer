@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { isPauseAllActive, shouldAlarm } from './alarms'
-import { applyCommand, championshipInputFromPreset } from './commands'
+import { championshipInputFromPreset } from './commands'
+import { applyClosing as applyCommand } from './test-start'
 import type { AppState, Championship } from './model'
 import { defaultState } from './persistence'
 import { tickState } from './tick'

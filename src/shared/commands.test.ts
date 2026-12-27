@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { applyCommand, championshipInputFromPreset, type Command, type ShareContent } from './commands'
+import { championshipInputFromPreset, type Command, type ShareContent } from './commands'
+import { applyClosing as applyCommand } from './test-start'
 import { shareKey, type ShareMode } from './share'
 import type { AppState, NewId } from './model'
 import { defaultState, parseState } from './persistence'

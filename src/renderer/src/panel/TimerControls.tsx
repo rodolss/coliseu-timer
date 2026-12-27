@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { formatClock, formatTime } from '@shared/format'
 import type { Championship } from '@shared/model'
+import { registrationStage } from '@shared/roster'
 import { isWaitingResults } from '@shared/timer'
 import { dispatch } from '../api'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { NextIcon, PauseIcon, PlayIcon } from '../components/icons'
+import { useAppState } from '../hooks'
+import { RosterDialog } from './RosterDialog'
 import { StartTournamentDialog } from './StartTournamentDialog'
 
 interface Props {
@@ -32,7 +35,16 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
   const [asking, setAsking] = useState(false)
   const firstStart = c.startedAt === null && c.timer.status === 'ready'
   const toggle = () => (firstStart ? setAsking(true) : dispatch({ type: 'timer/toggle', id: c.id }))
-  const startDialog = asking && <StartTournamentDialog championship={c} onClose={() => setAsking(false)} />
+  // Before that, the registrations must be closed, on the tournament's list.
+  const state = useAppState()
+  const [listing, setListing] = useState(false)
+  const registering = registrationStage(c) === 'open'
+  const dialogs = (
+    <>
+      {asking && <StartTournamentDialog championship={c} onClose={() => setAsking(false)} />}
+      {listing && state && <RosterDialog id={c.id} state={state} now={now} onClose={() => setListing(false)} />}
+    </>
+  )
 
   if (alarming) {
     return (
@@ -46,26 +58,32 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
   if (compact) {
     return (
       <div className="timer-controls timer-controls--compact">
-        <button
-          type="button"
-          className="btn btn--sm btn--primary"
-          aria-label={
-            lockedUntil !== null
-              ? `Check-in aberto: ${c.name} libera às ${formatClock(lockedUntil)}`
-              : roundOver
-                ? `Rodada encerrada: ${c.name}`
-                : `${running ? 'Pausar' : 'Iniciar'} ${c.name}`
-          }
-          title={lockedUntil !== null ? `Check-in aberto: libera às ${formatClock(lockedUntil)}` : roundOver ? 'Rodada encerrada' : running ? 'Pausar' : 'Iniciar'}
-          disabled={lockedUntil !== null || roundOver}
-          onClick={toggle}
-        >
-          {running ? <PauseIcon /> : <PlayIcon />}
-        </button>
+        {registering ? (
+          <button type="button" className="btn btn--sm btn--signup" aria-label={`Finalizar inscrições de ${c.name}`} title="Finalize as inscrições para poder iniciar" onClick={() => setListing(true)}>
+            Inscrições
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn--sm btn--primary"
+            aria-label={
+              lockedUntil !== null
+                ? `Check-in aberto: ${c.name} libera às ${formatClock(lockedUntil)}`
+                : roundOver
+                  ? `Rodada encerrada: ${c.name}`
+                  : `${running ? 'Pausar' : 'Iniciar'} ${c.name}`
+            }
+            title={lockedUntil !== null ? `Check-in aberto: libera às ${formatClock(lockedUntil)}` : roundOver ? 'Rodada encerrada' : running ? 'Pausar' : 'Iniciar'}
+            disabled={lockedUntil !== null || roundOver}
+            onClick={toggle}
+          >
+            {running ? <PauseIcon /> : <PlayIcon />}
+          </button>
+        )}
         <button type="button" className="btn btn--sm" aria-label={`Adicionar 1 minuto a ${c.name}`} onClick={() => dispatch({ type: 'timer/add', id: c.id, ms: 60000 })}>
           +1min
         </button>
-        {startDialog}
+        {dialogs}
       </div>
     )
   }
@@ -89,6 +107,10 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
       ) : roundOver ? (
         <button type="button" className="btn timer-controls__main timer-controls__over" disabled>
           Rodada encerrada
+        </button>
+      ) : registering ? (
+        <button type="button" className="btn btn--signup timer-controls__main" title="Finalize as inscrições para poder iniciar" onClick={() => setListing(true)}>
+          Finalizar inscrições
         </button>
       ) : (
         <button type="button" className="btn btn--primary timer-controls__main" onClick={toggle}>
@@ -128,7 +150,7 @@ export function TimerControls({ championship: c, compact = false, now = Date.now
           O timer desta rodada ainda está correndo. Ele será zerado e ficará pronto para a próxima rodada.
         </ConfirmDialog>
       )}
-      {startDialog}
+      {dialogs}
       {confirm === 'last' && (
         <Dialog
           title="Esta era a última rodada prevista"

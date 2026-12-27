@@ -50,6 +50,8 @@ export interface Championship extends TimerConfig {
   shares: Share[]
   /** The organizer ended the tournament: the TV shows it ended (and any shared content). */
   ended: boolean
+  /** When the organizer closed the registrations (epoch ms); null while open. The first start waits for it. */
+  registrationClosedAt: number | null
   /** First time round 1 was started (epoch ms): the tournament's start. */
   startedAt: number | null
   /** When the organizer ended it (epoch ms). */

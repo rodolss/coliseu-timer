@@ -20,7 +20,7 @@ import {
 } from './timer'
 import { localTime } from './local-time'
 import { GAME_LOGOS } from './game-logos'
-import { nameKey, type Person } from './roster'
+import { nameKey, registrationStage, type Person } from './roster'
 import { putShare, shareKey, type Share, type ShareMode } from './share'
 import { tickState } from './tick'
 
@@ -55,6 +55,9 @@ export type Command =
   | { type: 'roster/remove'; id: string; playerId: string }
   | { type: 'roster/pay'; id: string; playerId: string; paid: boolean }
   | { type: 'roster/fee'; id: string; fee: number | null }
+  /** Closes the registrations, so the tournament can start; or opens them again before it does. */
+  | { type: 'roster/close'; id: string }
+  | { type: 'roster/reopen'; id: string }
   | { type: 'player/update'; id: string; name: string; phone: string; aliases: string }
   /** The alarm (repeats, sound, volume) of every model and open tournament. */
   | { type: 'alarms/set'; timeUp?: number; final?: number; sound?: SoundRef; volume?: number }
@@ -266,7 +269,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         // Asked when it starts.
         players: null,
         firstTable: null,
-        tablesUntil: null
+        tablesUntil: null,
+        registrationClosedAt: null
       }
       return { ...state, championships: [...state.championships, championship] }
     }
@@ -348,6 +352,10 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       return mapRoster(state, cmd.id, (r) => ({ ...r, entries: r.entries.map((e) => (e.playerId === cmd.playerId ? { ...e, paidAt: cmd.paid ? now : null } : e)) }))
     case 'roster/fee':
       return mapRoster(state, cmd.id, (r) => ({ ...r, fee: cmd.fee === null || !Number.isFinite(cmd.fee) ? null : Math.max(0, cmd.fee) }))
+    case 'roster/close':
+      return mapChampionship(state, cmd.id, (c) => (registrationStage(c) === 'open' ? { ...c, registrationClosedAt: now } : null))
+    case 'roster/reopen':
+      return mapChampionship(state, cmd.id, (c) => (registrationStage(c) === 'closed' ? { ...c, registrationClosedAt: null } : null))
     case 'player/update': {
       const name = cmd.name.trim()
       if (!name) return state
@@ -384,7 +392,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     case 'timer/toggle':
       // A calendar tournament does not start while its check-in is open.
       if (startLockedUntil(state, cmd.id, now) !== null) return state
-      return mapChampionship(state, cmd.id, (c) => ({ ...c, timer: toggleTimer(c.timer, now), pausedByPauseAll: false }))
+      // Nor does any tournament with its registrations still open.
+      return mapChampionship(state, cmd.id, (c) => (registrationStage(c) === 'open' ? null : { ...c, timer: toggleTimer(c.timer, now), pausedByPauseAll: false }))
     case 'timer/add':
       return mapChampionship(state, cmd.id, (c) => {
         const timer = addTime(c.timer, cmd.ms, now)

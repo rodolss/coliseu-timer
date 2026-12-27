@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { applyCommand, championshipInputFromPreset } from '@shared/commands'
+import { championshipInputFromPreset } from '@shared/commands'
+import { applyClosing as applyCommand } from '@shared/test-start'
 import type { AppState } from '@shared/model'
 import { defaultState } from '@shared/persistence'
 import { tickState } from '@shared/tick'

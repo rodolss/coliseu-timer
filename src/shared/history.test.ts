@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { applyCommand, championshipInputFromPreset } from './commands'
+import { championshipInputFromPreset } from './commands'
+import { applyClosing as applyCommand } from './test-start'
 import { forecastEnd, formatDuration } from './history'
 import type { AppState, TournamentRecord } from './model'
 import { defaultState, parseState } from './persistence'

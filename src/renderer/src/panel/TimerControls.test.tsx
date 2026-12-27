@@ -214,3 +214,13 @@ describe('the tables, two players to a table', () => {
     expect(screen.getByRole('button', { name: 'Começar torneio' })).toBeDisabled()
   })
 })
+
+test.each([false, true])('with the registrations open, the list comes before the start (compact: %s)', async (compact) => {
+  const c = makeChampionship({ name: 'Standard', registrationClosedAt: null })
+  dispatch = installFakeApi(makeState({ championships: [c] })).dispatch
+  render(<TimerControls championship={c} now={NOW} compact={compact} />)
+  expect(screen.queryByRole('button', { name: /^Iniciar/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^Finalizar inscrições/ }))
+  expect(await screen.findByRole('dialog', { name: 'Inscritos · Standard' })).toBeInTheDocument()
+  expect(dispatch).not.toHaveBeenCalled()
+})

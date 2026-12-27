@@ -4,6 +4,7 @@ import { formatClock, isLastRoundOver, playersLabel, roundLabel, statusLabel, vi
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
 import { prizeSplit } from '@shared/prize'
+import { registrationStage } from '@shared/roster'
 import type { ShareMode } from '@shared/share'
 import { tableRange, tablesLabel, TABLES_ON_TV_MS } from '@shared/tables'
 import { isWaitingResults } from '@shared/timer'
@@ -70,11 +71,30 @@ function status(c: Championship, now: number, lockedUntil: number | null): { tex
 
 type Confirm = 'remove' | 'reset' | 'end' | 'prize' | null
 
+const paidLabel = (roster: Roster): string => {
+  const paid = roster.entries.filter((e) => e.paidAt !== null).length
+  return `${paid} ${paid === 1 ? 'pago' : 'pagos'}`
+}
+
 /** "Inscritos (8 · 5 pagos)". */
 function rosterLabel(roster: Roster | undefined): string {
-  if (!roster?.entries.length) return 'Inscritos'
-  const paid = roster.entries.filter((e) => e.paidAt !== null).length
-  return `Inscritos (${roster.entries.length} · ${paid} ${paid === 1 ? 'pago' : 'pagos'})`
+  return roster?.entries.length ? `Inscritos (${roster.entries.length} · ${paidLabel(roster)})` : 'Inscritos'
+}
+
+/** Before the start the registrations are a step of their own: how many are in, and whether they are closed. */
+function SignupBlock({ name, stage, roster, onOpen }: { name: string; stage: 'open' | 'closed'; roster: Roster | undefined; onOpen: () => void }) {
+  const count = roster?.entries.length ?? 0
+  return (
+    <div className={`signup signup--${stage}`} role="group" aria-label={`Inscrições de ${name}`}>
+      <div className="signup__text">
+        <strong>{stage === 'open' ? 'Inscrições abertas' : 'Inscrições finalizadas'}</strong>
+        <span>{roster && count ? `${count} ${count === 1 ? 'inscrito' : 'inscritos'} · ${paidLabel(roster)}` : stage === 'open' ? 'Ninguém inscrito ainda' : 'Sem lista de nomes'}</span>
+      </div>
+      <button type="button" className={`btn champ__roster${stage === 'open' ? ' btn--signup' : ''}`} onClick={onOpen}>
+        {stage === 'open' && !count ? 'Inscrever jogadores' : 'Abrir lista'}
+      </button>
+    </div>
+  )
 }
 
 /**
@@ -111,6 +131,8 @@ export function ChampionshipCard({
   const running = c.timer.status === 'running'
   const pill = status(c, now, startLockedUntil)
   const tables = tableRange(c.players, c.firstTable)
+  const stage = registrationStage(c)
+  const roster = state?.rosters.find((r) => r.id === c.id)
 
   const save = () => {
     const name = draft.trim()
@@ -258,6 +280,8 @@ export function ChampionshipCard({
         </p>
       )}
 
+      {state && stage && <SignupBlock name={c.name} stage={stage} roster={roster} onOpen={() => setListing(true)} />}
+
       {c.ended ? (
         <div className="champ__ended">
           <strong>Torneio encerrado</strong>
@@ -294,12 +318,12 @@ export function ChampionshipCard({
         </div>
       )}
 
-      {state && (
+      {state && !stage && (
         <button type="button" className="btn btn--sm champ__roster" onClick={() => setListing(true)}>
-          {rosterLabel(state.rosters.find((r) => r.id === c.id))}
+          {rosterLabel(roster)}
         </button>
       )}
-      {state && !c.ended && state.rosters.find((r) => r.id === c.id)?.entries.length ? (
+      {!c.ended && roster?.entries.length ? (
         !c.shares.some((s) => s.kind === 'roster') && (
           <button type="button" className="link-btn champ__roster-tv" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
             Mostrar inscritos na TV

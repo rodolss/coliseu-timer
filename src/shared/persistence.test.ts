@@ -30,7 +30,8 @@ function sampleState(): AppState {
         endedAt: null,
         players: null,
         firstTable: null,
-        tablesUntil: null
+        tablesUntil: null,
+        registrationClosedAt: null
       }
     ],
     tvs: [

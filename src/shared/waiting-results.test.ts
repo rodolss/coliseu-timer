@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { alarmEvents, shouldAlarm } from './alarms'
-import { applyCommand, championshipInputFromPreset } from './commands'
+import { championshipInputFromPreset } from './commands'
+import { applyClosing as applyCommand } from './test-start'
 import { slotMessage, statusLabel, visualState } from './format'
 import type { AppState, Championship } from './model'
 import { defaultState } from './persistence'

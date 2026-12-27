@@ -104,3 +104,35 @@ describe('reports', () => {
     expect(playerStats(next, NOW + 31 * DAY)[0]!.away).toBe(true)
   })
 })
+
+describe('closing the registrations before the start', () => {
+  const status = (s: AppState) => s.championships[0]!.timer.status
+
+  test('a new tournament waits for them; closed, it starts', () => {
+    const { s, id } = setup()
+    expect(status(run(s, { type: 'timer/toggle', id }))).toBe('ready')
+    const closed = run(s, { type: 'roster/close', id })
+    expect(closed.championships[0]!.registrationClosedAt).toBe(NOW)
+    expect(status(run(closed, { type: 'timer/toggle', id }))).toBe('running')
+  })
+
+  test('reopened, it waits again, until it has started', () => {
+    const { s, id } = setup()
+    const reopened = run(run(s, { type: 'roster/close', id }), { type: 'roster/reopen', id })
+    expect(status(run(reopened, { type: 'timer/toggle', id }))).toBe('ready')
+    const started = run(run(s, { type: 'roster/close', id }), { type: 'timer/toggle', id })
+    expect(run(started, { type: 'roster/reopen', id }).championships[0]!.registrationClosedAt).toBe(NOW)
+  })
+
+  test('is saved; a tournament already started by an older version is never held', () => {
+    const { s, id } = setup()
+    const closed = run(s, { type: 'roster/close', id })
+    expect(parseState(JSON.parse(JSON.stringify(closed)), NOW, newId).championships[0]!.registrationClosedAt).toBe(NOW)
+    const old = JSON.parse(JSON.stringify(s))
+    delete old.championships[0].registrationClosedAt
+    old.championships[0].startedAt = NOW - 1000
+    const loaded = parseState(old, NOW, newId)
+    expect(loaded.championships[0]!.registrationClosedAt).toBeNull()
+    expect(status(run(loaded, { type: 'timer/toggle', id }))).toBe('running')
+  })
+})

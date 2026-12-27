@@ -27,6 +27,8 @@ export function makeChampionship(partial: Partial<Championship> = {}): Champions
     players: null,
     firstTable: null,
     tablesUntil: null,
+    // Closed, so the tournament is ready to start.
+    registrationClosedAt: 0,
     // A MAGIC at R$ 20 entry, like the store's.
     prize: { ...NO_PRIZE, entry: 20 },
     durationMs,

@@ -479,8 +479,28 @@ describe('the registrations of a tournament', () => {
   const c = makeChampionship({ id: 'r1', name: 'MAGIC' })
   const rosters = [{ id: 'r1', name: 'MAGIC', game: 'Magic', createdAt: 0, fee: 20, entries: [{ playerId: 'a', paidAt: 1 }, { playerId: 'b', paidAt: null }] }]
 
-  test('the card says how many are in and paid, and opens the list', () => {
-    render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} state={makeState({ championships: [c], rosters })} />)
+  const show = (over: Partial<Championship>) => {
+    const champ = { ...c, ...over }
+    render(<ChampionshipCard championship={champ} now={NOW} tvNames={[]} onEdit={vi.fn()} state={makeState({ championships: [champ], rosters })} />)
+  }
+
+  test('open, they stand out on the card, with how many are in and paid', () => {
+    show({ registrationClosedAt: null })
+    const block = within(screen.getByRole('group', { name: 'Inscrições de MAGIC' }))
+    expect(block.getByText('Inscrições abertas')).toBeInTheDocument()
+    expect(block.getByText('2 inscritos · 1 pago')).toBeInTheDocument()
+    fireEvent.click(block.getByRole('button', { name: 'Abrir lista' }))
+    expect(screen.getByRole('dialog', { name: 'Inscritos · MAGIC' })).toBeInTheDocument()
+  })
+
+  test('closed, the card says so', () => {
+    show({ registrationClosedAt: 1 })
+    expect(screen.getByText('Inscrições finalizadas')).toBeInTheDocument()
+  })
+
+  test('once started, the list is a plain button', () => {
+    show({ startedAt: 1 })
+    expect(screen.queryByRole('group', { name: 'Inscrições de MAGIC' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Inscritos (2 · 1 pago)' }))
     expect(screen.getByRole('dialog', { name: 'Inscritos · MAGIC' })).toBeInTheDocument()
   })
