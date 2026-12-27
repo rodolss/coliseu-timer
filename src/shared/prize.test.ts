@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { defaultPrize, NO_PRIZE, paidPlaces, prizeAmount, prizeSplit, prizeText, sanitizePrize, type PrizeConfig } from './prize'
+import { defaultPrize, NO_PRIZE, paidPlaces, prizeAmount, prizeLabels, prizeSplit, prizeText, sanitizePrize, type PrizeConfig } from './prize'
 
 const money = (entry: number, extra: Partial<PrizeConfig> = {}): PrizeConfig => ({ ...NO_PRIZE, entry, ...extra })
 
@@ -80,7 +80,7 @@ test('amounts and the text to share', () => {
   expect(prizeAmount(1000, 'money')).toBe('R$ 1.000')
   expect(prizeAmount(3, 'boosters')).toBe('3 boosters')
   expect(prizeAmount(1, 'boosters')).toBe('1 booster')
-  expect(prizeText('MAGIC · Standard', 7, 'money', prizeSplit(7, money(20))!)).toBe(
+  expect(prizeText('MAGIC · Standard', 7, money(20), prizeSplit(7, money(20))!)).toBe(
     ['Premiação · MAGIC · Standard', '7 jogadores · pote R$ 140', '1º lugar: R$ 70', '2º lugar: R$ 42', '3º lugar: R$ 28'].join('\n')
   )
 })
@@ -90,4 +90,74 @@ test('amounts of the store breakdown may have cents or be negative (a fixed pot 
   expect(prizeAmount(1234.5, 'money')).toBe('R$ 1.234,50')
   expect(prizeAmount(-50, 'money')).toBe('−R$ 50')
   expect(prizeAmount(0.1 + 0.2, 'money')).toBe('R$ 0,30')
+})
+
+describe('boosters bought with what came in', () => {
+  const packs = (entry: number, prices: number[], round: 'up' | 'down' = 'down', extra: Partial<PrizeConfig> = {}): PrizeConfig => ({
+    ...NO_PRIZE,
+    unit: 'boosters',
+    entry,
+    packs: { kinds: prices.map((price, i) => ({ name: 'ABC'[i]!, price })), round },
+    ...extra
+  })
+  const total = (split: ReturnType<typeof prizeSplit>, kind: number) => split!.packs!.places.reduce((sum, p) => sum + p[kind]!, 0)
+
+  test('as many of each kind as the pot pays: R$ 320 over R$ 20 + R$ 12 is 10 of each', () => {
+    const split = prizeSplit(16, packs(20, [20, 12]))!
+    expect(split).toMatchObject({ pot: 20, store: 0, packs: { each: 10, budget: 320, cost: 320 } })
+    expect([total(split, 0), total(split, 1)]).toEqual([10, 10])
+    // Each place gets about its share of the money: 40%, 25%, 20%, 15%.
+    expect(split.packs!.worth.reduce((a, b) => a + b, 0)).toBe(320)
+    split.packs!.worth.forEach((w, i) => expect(Math.abs(w - 320 * [0.4, 0.25, 0.2, 0.15][i]!)).toBeLessThanOrEqual(20))
+  })
+
+  test('when it does not come out even, it goes down or up; the store keeps or completes the difference', () => {
+    expect(prizeSplit(7, packs(20, [30]))).toMatchObject({ pot: 4, store: 20, packs: { each: 4, budget: 140, cost: 120 } })
+    expect(prizeSplit(7, packs(20, [30], 'up'))).toMatchObject({ pot: 5, store: -10, packs: { each: 5, budget: 140, cost: 150 } })
+    // Even already: nothing to round.
+    expect(prizeSplit(6, packs(20, [30], 'up'))!.packs!.each).toBe(4)
+  })
+
+  test('the pass-on and the store share come off before the boosters; a fixed pot is in reais', () => {
+    expect(prizeSplit(10, packs(35, [28], 'down', { passOn: 7, storePercent: 20 }))!.packs).toMatchObject({ budget: 224, each: 8 })
+    expect(prizeSplit(10, packs(20, [25], 'down', { fixedPot: 500 }))!.packs).toMatchObject({ budget: 500, each: 20 })
+  })
+
+  test('no place gets more than a higher one, and every paid place gets at least one', () => {
+    for (const players of [2, 5, 8, 12, 18, 23, 40])
+      for (const prices of [[20], [20, 12], [35, 18, 90], [9.9, 25]])
+        for (const round of ['up', 'down'] as const) {
+          const split = prizeSplit(players, packs(20, prices, round))
+          if (!split) continue
+          const { worth, places, each } = split.packs!
+          expect(worth).toEqual([...worth].sort((a, b) => b - a))
+          expect(Math.min(...split.prizes)).toBeGreaterThanOrEqual(1)
+          prices.forEach((_, k) => expect(places.reduce((sum, p) => sum + p[k]!, 0)).toBe(each))
+        }
+  })
+
+  test('without a price, or with less than one of each, there is nothing to share', () => {
+    expect(prizeSplit(16, packs(20, [0]))).toBeNull()
+    expect(prizeSplit(16, packs(20, []))).toBeNull()
+    expect(prizeSplit(1, packs(20, [30]))).toBeNull()
+    expect(prizeSplit(1, packs(20, [30], 'up'))!.prizes).toEqual([1])
+    // A kind still without a price waits; the others count: 16 packs as 7/4/3/2.
+    expect(prizeSplit(16, packs(20, [20, 0]))!.packs!.places).toEqual([[7, 0], [4, 0], [3, 0], [2, 0]])
+  })
+
+  test('each place says how many of each kind', () => {
+    const prize = packs(20, [20, 12])
+    const labels = prizeLabels(prizeSplit(2, prize)!, prize)
+    expect(labels).toEqual({ pot: '2 boosters', places: ['1× A', '1× B'] })
+    const plain = { ...prize, packs: { kinds: [{ name: '', price: 20 }], round: 'down' as const } }
+    expect(prizeLabels(prizeSplit(3, plain)!, plain).places).toEqual(['1 booster', '1 booster', '1 booster'])
+    expect(prizeLabels(prizeSplit(7, money(20))!, money(20))).toEqual({ pot: 'R$ 140', places: ['R$ 70', 'R$ 42', 'R$ 28'] })
+  })
+
+  test('kept in range when saved, and only for boosters', () => {
+    const raw = { ...NO_PRIZE, unit: 'boosters', entry: 20, packs: { kinds: [{ name: ' Play ', price: 20.5 }, { name: 3, price: -1 }, 'x'], round: 'sideways' } }
+    expect(sanitizePrize(raw)!.packs).toEqual({ kinds: [{ name: 'Play', price: 20.5 }, { name: '', price: 0 }], round: 'down' })
+    expect(sanitizePrize({ ...raw, unit: 'money' })).not.toHaveProperty('packs')
+    expect(sanitizePrize({ ...raw, packs: undefined })).not.toHaveProperty('packs')
+  })
 })

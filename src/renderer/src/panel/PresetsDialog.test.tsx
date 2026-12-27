@@ -250,9 +250,10 @@ describe('the prize of a model', () => {
     expect(savedPrize()).toEqual({ unit: 'money', entry: 40, passOn: 7, storePercent: 0, fixedPot: 500 })
   })
 
-  test('a prize in boosters asks boosters per player and has no pass-on', () => {
+  test('a prize in boosters may be counted per player, and then has no pass-on', () => {
     editRift()
     fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Por jogador' }))
     expect(screen.queryByLabelText('Repasse por jogador (R$)')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Boosters por jogador'), { target: { value: '0.5' } })
     expect(savedPrize()).toMatchObject({ unit: 'boosters', entry: 0.5, passOn: 0 })

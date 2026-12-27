@@ -23,7 +23,7 @@ export function PrizeDialog({ championship: c, onClose }: { championship: Champi
   const copy = () => {
     if (!split || c.players === null) return
     void navigator.clipboard
-      ?.writeText(prizeText(prizeTitle(c), c.players, prize.unit, split))
+      ?.writeText(prizeText(prizeTitle(c), c.players, prize, split))
       .then(() => toast('Premiação copiada'))
       .catch(() => toast('Não foi possível copiar'))
   }

@@ -5,7 +5,7 @@ import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
 import type { AppState, Championship, DisplayRef, NewId, Preset, ScheduledEvent, Settings, TimerConfig, Tv, TvLayout } from './model'
 import { DEFAULT_COLOR, isHexColor } from './palette'
-import { NO_PRIZE, sanitizePrize } from './prize'
+import { inReais, NO_PRIZE, sanitizePrize } from './prize'
 import { validPlayers } from './swiss'
 import { TABLES_ON_TV_MS, tableRange, validFirstTable } from './tables'
 import {
@@ -182,7 +182,7 @@ export function rosterFee(state: AppState, c: Championship): number | null {
   const key = Object.keys(state.scheduleLinks).find((k) => state.scheduleLinks[k] === c.id)
   const event = key ? state.schedule.find((e) => key.startsWith(`${e.id}@`)) : undefined
   if (event && event.priceCents !== null) return event.priceCents / 100
-  return c.prize.unit === 'money' && c.prize.entry > 0 ? c.prize.entry : null
+  return inReais(c.prize) && c.prize.entry > 0 ? c.prize.entry : null
 }
 
 /** The list of a tournament that has none yet, still empty. */

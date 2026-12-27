@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { playersLabel } from '@shared/format'
 import type { Championship } from '@shared/model'
-import { prizeAmount, prizeSplit, type PrizeConfig } from '@shared/prize'
+import { inReais, prizeAmount, prizeSplit, type PrizeConfig } from '@shared/prize'
 import { swissRounds, validPlayers } from '@shared/swiss'
 import {
   busyTables,
@@ -22,7 +22,7 @@ import { Dialog } from '../components/Dialog'
 import { toast } from '../components/toast'
 import { useAppState } from '../hooks'
 import { popularGameName } from './labels'
-import { PrizeFields, PrizePlaces, type PrizeKind } from './PrizeFields'
+import { newPacks, PrizeFields, PrizePlaces, type PrizeKind } from './PrizeFields'
 import { money, RosterAdd, RosterList } from './RosterParts'
 import { TableMap } from './TableMap'
 import { SummaryCard } from './TournamentParts'
@@ -87,36 +87,40 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
   const tablesReady = players !== null && firstTable !== null && !pastStore
   // The fee (the calendar's or the model's until another is typed) and the game's prize settings
   // with it, plus what is adjusted here for this tournament only.
-  const plannedFee = roster ? roster.fee : state ? rosterFee(state, c) : c.prize.unit === 'money' && c.prize.entry > 0 ? c.prize.entry : null
+  const plannedFee = roster ? roster.fee : state ? rosterFee(state, c) : inReais(c.prize) && c.prize.entry > 0 ? c.prize.entry : null
   const [typedFee, setTypedFee] = useState<number | null | undefined>(undefined)
   const fee = typedFee === undefined ? plannedFee : typedFee
-  const planned: PrizeConfig = c.prize.unit === 'money' && c.prize.entry > 0 && (fee !== null || typedFee === null) ? { ...c.prize, entry: fee ?? 0 } : c.prize
+  const planned: PrizeConfig = inReais(c.prize) && c.prize.entry > 0 && (fee !== null || typedFee === null) ? { ...c.prize, entry: fee ?? 0 } : c.prize
   const [adjusted, setAdjusted] = useState<Partial<PrizeConfig>>({})
   const [pickedKind, setPickedKind] = useState<PrizeKind | null>(null)
-  const kind: PrizeKind = pickedKind ?? (planned.entry === 0 && planned.fixedPot === null ? 'none' : planned.unit)
-  // A prize in reais chosen here comes from the fee, typed before or after it.
-  const prize: PrizeConfig = { ...planned, ...adjusted, ...(pickedKind === 'money' ? { entry: fee ?? 0 } : {}) }
+  const kind: PrizeKind = pickedKind ?? (planned.entry === 0 && planned.fixedPot === null && !planned.packs ? 'none' : planned.unit)
+  // A prize paid from the entries, chosen here, comes from the fee, typed before or after it.
+  const draft: PrizeConfig = { ...planned, ...adjusted }
+  const fromFee = kind !== 'none' && inReais(draft) && (pickedKind !== null || planned.packs !== undefined || !inReais(planned))
+  const prize: PrizeConfig = fromFee ? { ...draft, entry: fee ?? 0 } : draft
   const typeFee = (raw: string) => setTypedFee(raw === '' ? null : Math.max(0, Number(raw) || 0))
   const pickKind = (next: PrizeKind) => {
-    // Back to the planned one, it is as it was planned.
-    const back = planned.unit === next
     setPickedKind(next)
-    if (next === 'none') setPrize({ ...prize, unit: 'money', entry: 0, fixedPot: null })
-    else if (next === 'boosters') setPrize({ ...prize, unit: 'boosters', entry: back ? planned.entry : 0, passOn: 0 })
-    else setPrize({ ...prize, unit: 'money', entry: fee ?? 0, passOn: back ? planned.passOn : 0 })
+    if (next === 'none') setPrize({ ...prize, unit: 'money', packs: undefined, entry: 0, fixedPot: null })
+    // Back to the planned one, it is as it was planned.
+    else if (next === 'boosters') setPrize(planned.unit === 'boosters' ? { ...prize, unit: 'boosters', packs: planned.packs, entry: planned.entry, passOn: planned.passOn } : { ...prize, unit: 'boosters', packs: newPacks() })
+    else setPrize({ ...prize, unit: 'money', packs: undefined, entry: fee ?? 0, passOn: inReais(planned) ? planned.passOn : 0 })
   }
   const setPrize = (next: PrizeConfig) => {
-    const keys = (Object.keys(next) as (keyof PrizeConfig)[]).filter((k) => next[k] !== planned[k])
+    const keys = ([...Object.keys(next), 'packs'] as (keyof PrizeConfig)[]).filter((k) => next[k] !== planned[k])
     setAdjusted(Object.fromEntries(keys.map((k) => [k, next[k]])))
   }
   const split = prizeSplit(players, prize)
+  /** What the account is in; the prizes may be boosters bought with it. */
+  const unit = inReais(prize) ? 'money' : 'boosters'
   /** Why there is no pot to show yet. */
-  const potHint =
-    kind === 'none'
-      ? 'Este torneio não tem premiação.'
-      : prize.entry > 0 || prize.fixedPot !== null
-        ? 'O pote e os prêmios aparecem conforme os nomes entram.'
-        : `Informe ${kind === 'boosters' ? 'os boosters por jogador' : 'a taxa'} na etapa 1 para calcular os prêmios.`
+  const potHint = (): string => {
+    if (kind === 'none') return 'Este torneio não tem premiação.'
+    if (prize.entry === 0 && prize.fixedPot === null) return `Informe ${unit === 'boosters' ? 'os boosters por jogador' : 'a taxa'} na etapa 1 para calcular os prêmios.`
+    if (prize.packs && !prize.packs.kinds.some((k) => k.price > 0)) return 'Informe o preço dos boosters na etapa 1 para calcular os prêmios.'
+    if (prize.packs && players !== null) return 'O arrecadado ainda não paga um booster de cada tipo.'
+    return 'O pote e os prêmios aparecem conforme os nomes entram.'
+  }
 
   /** Keeps what this step told. */
   const save = () => {
@@ -209,10 +213,10 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                   <p className="setup__pot-total" data-testid="prize-pot">
                     Pote <strong>{prizeAmount(split.pot, prize.unit)}</strong>
                   </p>
-                  <PrizePlaces prizes={split.prizes} unit={prize.unit} />
+                  <PrizePlaces split={split} prize={prize} />
                 </>
               ) : (
-                <p className="field-hint">{potHint}</p>
+                <p className="field-hint">{potHint()}</p>
               )}
               {hasList && (
                 <p className="roster__summary">
@@ -220,8 +224,9 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                 </p>
               )}
               {hasList && <p className="setup__income">Entrada {money((fee ?? 0) * paid)}</p>}
-              {split && split.store > 0 && <p className="setup__income">Loja {prizeAmount(split.store, prize.unit)}</p>}
-              {split && split.passedOn > 0 && <p className="setup__income">Repasse {prizeAmount(split.passedOn, prize.unit)}</p>}
+              {split && split.store > 0 && <p className="setup__income">Loja {prizeAmount(split.store, unit)}</p>}
+              {split?.packs && split.packs.cost > split.packs.budget && <p className="setup__income">Loja completa {money(split.packs.cost - split.packs.budget)}</p>}
+              {split && split.passedOn > 0 && <p className="setup__income">Repasse {prizeAmount(split.passedOn, unit)}</p>}
               {hasList && !c.shares.some((s) => s.kind === 'roster') && (
                 <button type="button" className="link-btn" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
                   Mostrar inscritos na TV

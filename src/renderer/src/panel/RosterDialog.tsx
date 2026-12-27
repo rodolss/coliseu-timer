@@ -1,6 +1,6 @@
 import { playersLabel } from '@shared/format'
 import type { AppState } from '@shared/model'
-import { prizeAmount, prizeSplit } from '@shared/prize'
+import { prizeLabels, prizeSplit } from '@shared/prize'
 import { registrationStage } from '@shared/roster'
 import { swissRounds } from '@shared/swiss'
 import { dispatch } from '../api'
@@ -16,6 +16,7 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
   // Closed before the start, names are locked; once it has started, late players get in.
   const locked = c ? registrationStage(c) === 'closed' : false
   const split = c ? prizeSplit(c.players, c.prize) : null
+  const labels = split && c ? prizeLabels(split, c.prize) : null
   const rounds = c && !c.ended && entries.length > 1 ? Math.max(c.round, swissRounds(entries.length)) : null
 
   return (
@@ -52,9 +53,9 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
       <p className="roster__summary" data-testid="roster-summary">
         {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · Entrada {money((roster?.fee ?? 0) * paid)}
       </p>
-      {split && c && (
+      {labels && (
         <p className="field-hint">
-          Premiação {prizeAmount(split.pot, c.prize.unit)}: {split.prizes.map((p, i) => `${i + 1}º ${prizeAmount(p, c.prize.unit)}`).join(' · ')}
+          Premiação {labels.pot}: {labels.places.map((p, i) => `${i + 1}º ${p}`).join(' | ')}
         </p>
       )}
       {rounds !== null && c && rounds !== c.totalRounds && (

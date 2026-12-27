@@ -3338,6 +3338,30 @@
   text-align: center;
 }
 
+/* Boosters by value ask more: the choices on the left, the account on the right, with no scrolling. */
+@media (min-width: 900px) {
+  .setup__fee:has(.prize-packs) {
+    width: 100%;
+  }
+
+  .setup__fee .prize-steps:has(.prize-packs) {
+    grid-template-columns: minmax(0, 20.5rem) minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto) 1fr;
+    column-gap: 1.6rem;
+  }
+
+  .setup__fee .prize-steps:has(.prize-packs) > .prize-choice {
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: 1;
+    gap: 0.4rem;
+  }
+
+  .setup__fee .prize-steps:has(.prize-packs) > .prize-account {
+    grid-row: 1 / -1;
+    grid-column: 2;
+  }
+}
+
 /* Twelve names at once (fewer on a very short screen); the others scroll here. */
 .setup__scroll {
   --row: 1.75rem;

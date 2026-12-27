@@ -1308,6 +1308,63 @@ button.table-map__table:hover .table-map__num {
   padding: 0.6rem 0.9rem;
 }
 
+.prize-packs {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.prize-packs__kind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem auto;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.prize-packs__price {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+
+.prize-packs__price .input {
+  min-width: 0;
+}
+
+.prize-packs .link-btn {
+  justify-self: start;
+}
+
+.prize-packs__result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  color: var(--muted);
+}
+
+.prize-packs__result strong {
+  color: var(--text);
+}
+
+/* Boosters by value: a line per place, the kinds and what they are worth. */
+.prize-table__list--packs {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.prize-table__list--packs strong {
+  flex: 1;
+  min-width: 0;
+}
+
+.prize-table__list--packs small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .prize-places h4 {
   margin: 0 0 0.5rem;
   color: var(--text);

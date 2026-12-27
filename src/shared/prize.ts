@@ -1,5 +1,20 @@
 import type { GameLogoId } from './game-logos'
 
+/** One kind of booster the store gives, with what it costs. */
+export interface PackKind {
+  name: string
+  /** In reais; 0 while not told. */
+  price: number
+}
+
+/** Boosters bought with what came in: the kinds, and what to do when it does not come out even. */
+export interface PackConfig {
+  kinds: PackKind[]
+  round: 'up' | 'down'
+}
+
+export const MAX_PACK_KINDS = 8
+
 /** How a tournament's prizes are worked out (kept on each game's model, adjustable per tournament). */
 export interface PrizeConfig {
   /** Prizes in reais or in booster packs (whole packs). */
@@ -12,7 +27,12 @@ export interface PrizeConfig {
   storePercent: number
   /** A pot announced in advance: replaces the one worked out. */
   fixedPot: number | null
+  /** Boosters counted by value: entry, pass-on and fixed pot are then in reais. Without it, boosters are per player. */
+  packs?: PackConfig
 }
+
+/** Whether what comes in is told in reais (money, or boosters bought with it). */
+export const inReais = (prize: PrizeConfig): boolean => prize.unit === 'money' || prize.packs !== undefined
 
 export const NO_PRIZE: PrizeConfig = { unit: 'money', entry: 0, passOn: 0, storePercent: 0, fixedPot: null }
 
@@ -58,6 +78,19 @@ export interface PrizeSplit {
   passedOn: number
   /** What the store keeps. */
   store: number
+  /** Boosters by value: what each place gets of each kind (in the order of the settings). */
+  packs?: PackSplit
+}
+
+export interface PackSplit {
+  /** How many of each kind are given out. */
+  each: number
+  /** Reais there were for them, and what they cost. */
+  budget: number
+  cost: number
+  places: number[][]
+  /** What each place's boosters are worth. */
+  worth: number[]
 }
 
 // Products like 12 × 20 × 0.8 come out a hair under the whole number.
@@ -72,6 +105,7 @@ const EPSILON = 1e-6
 export function prizeSplit(players: number | null, prize: PrizeConfig): PrizeSplit | null {
   if (players === null || players < 1) return null
   const exact = prize.fixedPot ?? players * Math.max(0, prize.entry - prize.passOn) * (1 - prize.storePercent / 100)
+  if (prize.packs) return packSplit(players, prize, exact)
   const pot = Math.floor(exact + EPSILON)
   if (pot < 1) return null
   const least = prize.unit === 'money' ? Math.max(1, prize.entry) : 1
@@ -85,6 +119,59 @@ export function prizeSplit(players: number | null, prize: PrizeConfig): PrizeSpl
   const collected = players * prize.entry
   const passedOn = players * prize.passOn
   return { pot, prizes, collected, passedOn, store: collected - passedOn - pot }
+}
+
+/**
+ * Boosters by value: the same number of each kind, as many as the reais pay (one of each kind at a
+ * time, rounded as chosen), shared so that each place's boosters are worth about its share.
+ */
+function packSplit(players: number, prize: PrizeConfig, budget: number): PrizeSplit | null {
+  const { kinds, round } = prize.packs!
+  const prices = kinds.map((k) => k.price)
+  const set = prices.reduce((a, b) => a + b, 0)
+  if (set <= 0 || budget <= 0) return null
+  const each = round === 'up' ? Math.ceil(budget / set - EPSILON) : Math.floor(budget / set + EPSILON)
+  if (each < 1) return null
+  const most = Math.min(paidPlaces(players), players)
+  let places: number[][] = []
+  for (const size of SIZES) {
+    if (size > most) continue
+    places = sharePacks(each, prices, PRIZE_SPLITS[size]!)
+    if (places.every((p) => count(p) > 0)) break
+  }
+  const cost = cents(each * set)
+  const collected = players * prize.entry
+  const passedOn = players * prize.passOn
+  return {
+    pot: places.reduce((sum, p) => sum + count(p), 0),
+    prizes: places.map(count),
+    collected,
+    passedOn,
+    store: cents(collected - passedOn - cost),
+    packs: { each, budget: cents(budget), cost, places, worth: places.map((p) => cents(worthOf(p, prices))) }
+  }
+}
+
+const count = (place: number[]): number => place.reduce((a, b) => a + b, 0)
+const worthOf = (place: number[], prices: number[]): number => place.reduce((sum, n, k) => sum + n * prices[k]!, 0)
+const cents = (n: number): number => Math.round(n * 100) / 100
+
+/** Whole sets by share first; then the boosters left, dearest first, each to the place furthest from its share. */
+function sharePacks(each: number, prices: number[], percents: readonly number[]): number[][] {
+  const set = prices.reduce((a, b) => a + b, 0)
+  const sets = percents.map((p) => Math.floor((each * p) / 100 + EPSILON))
+  const left = each - count(sets)
+  const places = sets.map((n) => prices.map((price) => (price > 0 ? n : 0)))
+  const missing = percents.map((p, i) => ((each * p) / 100 - sets[i]!) * set)
+  const dearest = prices.map((price, k) => ({ price, k })).filter((x) => x.price > 0).sort((a, b) => b.price - a.price)
+  for (const { price, k } of dearest) {
+    for (let n = 0; n < left; n++) {
+      const to = missing.reduce((best, m, i) => (m > missing[best]! + EPSILON ? i : best), 0)
+      places[to]![k]! += 1
+      missing[to]! -= price
+    }
+  }
+  return places.sort((a, b) => worthOf(b, prices) - worthOf(a, prices))
 }
 
 function shareOut(pot: number, percents: readonly number[]): number[] {
@@ -108,13 +195,26 @@ export function sanitizePrize(raw: unknown): PrizeConfig | null {
   if (typeof raw !== 'object' || raw === null) return null
   const r = raw as Record<string, unknown>
   const fixed = Math.floor(amount(r.fixedPot))
+  const unit = r.unit === 'boosters' ? 'boosters' : 'money'
+  const packs = unit === 'boosters' ? sanitizePacks(r.packs) : null
   return {
-    unit: r.unit === 'boosters' ? 'boosters' : 'money',
+    unit,
     entry: amount(r.entry),
     passOn: amount(r.passOn),
     storePercent: Math.min(100, amount(r.storePercent)),
-    fixedPot: fixed >= 1 ? fixed : null
+    fixedPot: fixed >= 1 ? fixed : null,
+    ...(packs ? { packs } : {})
   }
+}
+
+function sanitizePacks(raw: unknown): PackConfig | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const r = raw as Record<string, unknown>
+  const kinds = (Array.isArray(r.kinds) ? r.kinds : [])
+    .filter((k): k is Record<string, unknown> => typeof k === 'object' && k !== null)
+    .slice(0, MAX_PACK_KINDS)
+    .map((k) => ({ name: typeof k.name === 'string' ? k.name.trim().slice(0, 40) : '', price: cents(amount(k.price)) }))
+  return { kinds, round: r.round === 'up' ? 'up' : 'down' }
 }
 
 const thousands = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -128,11 +228,24 @@ export function prizeAmount(value: number, unit: PrizeConfig['unit']): string {
   return value < 0 && cents > 0 ? `−${money}` : money
 }
 
+/** The pot and what each place gets, in words: "R$ 70", "3 boosters", "2× Play · 1× Set". */
+export function prizeLabels(split: PrizeSplit, prize: PrizeConfig): { pot: string; places: string[] } {
+  const kinds = prize.packs?.kinds ?? []
+  const named = kinds.some((k) => k.name.trim() !== '')
+  const place = (n: number, i: number): string => {
+    const packs = split.packs?.places[i]
+    if (!packs || !named) return prizeAmount(n, prize.unit)
+    return packs.flatMap((q, k) => (q > 0 ? [`${q}× ${kinds[k]!.name.trim() || 'Booster'}`] : [])).join(' · ')
+  }
+  return { pot: prizeAmount(split.pot, prize.unit), places: split.prizes.map(place) }
+}
+
 /** The prizes as text to paste in a group chat. */
-export function prizeText(title: string, players: number, unit: PrizeConfig['unit'], split: PrizeSplit): string {
+export function prizeText(title: string, players: number, prize: PrizeConfig, split: PrizeSplit): string {
+  const { pot, places } = prizeLabels(split, prize)
   return [
     `Premiação · ${title}`,
-    `${players} ${players === 1 ? 'jogador' : 'jogadores'} · pote ${prizeAmount(split.pot, unit)}`,
-    ...split.prizes.map((p, i) => `${i + 1}º lugar: ${prizeAmount(p, unit)}`)
+    `${players} ${players === 1 ? 'jogador' : 'jogadores'} · pote ${pot}`,
+    ...places.map((p, i) => `${i + 1}º lugar: ${p}`)
   ].join('\n')
 }

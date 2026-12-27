@@ -1320,6 +1320,19 @@
   list-style: none;
 }
 
+/* Several kinds of booster in a line need the room. */
+.prize-board__body--packs .prize-board__list {
+  width: min(100%, 26em);
+}
+
+.prize-board__body--packs .prize-board__list li {
+  white-space: normal;
+}
+
+.prize-board__body--packs .prize-board__list strong {
+  text-align: right;
+}
+
 .prize-board__list li {
   display: flex;
   justify-content: space-between;

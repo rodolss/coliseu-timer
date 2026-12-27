@@ -733,6 +733,13 @@ describe('prizes on the TV', () => {
     expect(screen.getByTestId('tv-prize')).toHaveTextContent('24 boosters')
     expect(screen.getByTestId('tv-prize')).not.toHaveTextContent('crédito')
   })
+
+  test('boosters by value say how many of each kind, and no money', () => {
+    show(ended({ prize: { unit: 'boosters', entry: 20, passOn: 0, storePercent: 0, fixedPot: null, packs: { kinds: [{ name: 'Play', price: 20 }], round: 'down' } } }))
+    expect(screen.getByTestId('tv-prize')).toHaveTextContent('12 boosters')
+    expect(within(screen.getByTestId('tv-prize')).getAllByRole('listitem')[0]).toHaveTextContent('5× Play')
+    expect(screen.getByTestId('tv-prize')).not.toHaveTextContent('R$')
+  })
 })
 
 test('the list on the TV shows names, how many and who paid', () => {
