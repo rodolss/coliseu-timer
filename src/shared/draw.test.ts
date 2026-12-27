@@ -1,62 +1,91 @@
 import { describe, expect, test } from 'vitest'
-import { applyCommand } from './commands'
-import { ARENA_MS, DRAW_ON_TV_MS, drawOnTv, drawPool, isFighting, pickOne } from './draw'
+import { applyCommand, championshipInputFromPreset, type Command } from './commands'
+import { drawOnTv, drawPool, fightAt, FINALE_MS, INTRO_MS, isFighting, MAX_DRAW_MS, MIN_DRAW_MS, newDraw, outAt, pickOne } from './draw'
 import type { AppState } from './model'
 import { defaultState, parseState } from './persistence'
 
 const NOW = 1_000_000
+const MIN = 60_000
 let seq = 0
 const newId = () => `x${++seq}`
+const run = (s: AppState, cmd: Command, now = NOW) => applyCommand(s, cmd, now, newId)
 
 /** A tournament under way with three players. */
 function playing(startedAt: number | null = NOW): AppState {
   const base = defaultState(newId)
-  const { id: presetId, ...input } = base.presets[0]!
-  const s = applyCommand(base, { type: 'championship/create', input: { ...input, presetId, round: 1 } as never }, NOW, newId)
-  const id = s.championships[0]!.id
-  const listed = applyCommand(s, { type: 'roster/add', id, people: ['Ana', 'Bruno', 'Caio'].map((name) => ({ name, phone: '', alias: '' })) as never }, NOW, newId)
+  const s = run(base, { type: 'championship/create', input: championshipInputFromPreset(base.presets[0]!) })
+  const listed = run(s, { type: 'roster/add', id: s.championships[0]!.id, people: ['Ana', 'Bruno', 'Caio'].map((name) => ({ name })) })
   return { ...listed, championships: listed.championships.map((c) => ({ ...c, startedAt })) }
 }
 const only = (s: AppState) => s.championships[0]!
 const ids = (s: AppState) => s.rosters[0]!.entries.map((e) => e.playerId)
+const start = (s: AppState, n: number, lengthMs = MIN, now = NOW) => run(s, { type: 'draw/start', id: only(s).id, winner: ids(s)[n]!, lengthMs }, now)
 
 describe('a draw among the players', () => {
-  test('puts the winner on the TVs for a while, the arena first', () => {
+  test('tells the winner after the time chosen, and stays on the TVs a little longer', () => {
     const s = playing()
-    const next = applyCommand(s, { type: 'draw/start', id: only(s).id, winner: ids(s)[1]! }, NOW, newId)
+    const next = start(s, 1, 30 * MIN)
     const draw = drawOnTv(only(next), NOW)!
-    expect(draw).toEqual({ winner: ids(s)[1], at: NOW, until: NOW + DRAW_ON_TV_MS })
-    expect(isFighting(draw, NOW + ARENA_MS - 1)).toBe(true)
-    expect(isFighting(draw, NOW + ARENA_MS)).toBe(false)
-    expect(drawOnTv(only(next), NOW + DRAW_ON_TV_MS)).toBeNull()
+    expect(draw).toMatchObject({ winner: ids(s)[1], at: NOW, lengthMs: 30 * MIN })
+    expect([...draw.out].sort()).toEqual([ids(s)[0], ids(s)[2]].sort())
+    expect(isFighting(draw, NOW + 30 * MIN - 1)).toBe(true)
+    expect(isFighting(draw, NOW + 30 * MIN)).toBe(false)
+    expect(drawOnTv(only(next), NOW + 31 * MIN - 1)).not.toBeNull()
+    expect(drawOnTv(only(next), NOW + 31 * MIN)).toBeNull()
+    // The next one starts with the same time.
+    expect(next.settings.drawMs).toBe(30 * MIN)
+  })
+
+  test('the time has limits', () => {
+    expect(newDraw(['a', 'b'], 'a', 1, NOW).lengthMs).toBe(MIN_DRAW_MS)
+    expect(newDraw(['a', 'b'], 'a', 1e12, NOW).lengthMs).toBe(MAX_DRAW_MS)
   })
 
   test('whoever was drawn is not drawn again, until everyone goes back in', () => {
     const s = playing()
-    const id = only(s).id
     const [ana, bruno, caio] = ids(s) as [string, string, string]
-    const one = applyCommand(s, { type: 'draw/start', id, winner: bruno }, NOW, newId)
+    const one = start(s, 1)
     expect(drawPool(only(one), one.rosters[0])).toEqual([ana, caio])
-    expect(applyCommand(one, { type: 'draw/start', id, winner: bruno }, NOW + 1, newId).championships).toEqual(one.championships)
-    const reset = applyCommand(one, { type: 'draw/reset', id }, NOW, newId)
-    expect(drawPool(only(reset), reset.rosters[0])).toEqual([ana, bruno, caio])
+    // Nor is there another while this one goes on.
+    expect(start(one, 0).championships).toEqual(one.championships)
+    expect(start(one, 1, MIN, NOW + 2 * MIN).championships).toEqual(one.championships)
+    expect(only(start(one, 0, MIN, NOW + 2 * MIN)).drawn).toEqual([bruno, ana])
+    expect(drawPool(only(run(one, { type: 'draw/reset', id: only(s).id })), one.rosters[0])).toEqual([ana, bruno, caio])
   })
 
   test('only after the tournament starts, and only someone on its list', () => {
-    const early = playing(null)
-    expect(only(applyCommand(early, { type: 'draw/start', id: only(early).id, winner: ids(early)[0]! }, NOW, newId)).draw).toBeUndefined()
+    expect(only(start(playing(null), 0)).draw).toBeUndefined()
     const s = playing()
-    expect(only(applyCommand(s, { type: 'draw/start', id: only(s).id, winner: 'outro' }, NOW, newId)).draw).toBeUndefined()
+    expect(only(run(s, { type: 'draw/start', id: only(s).id, winner: 'outro', lengthMs: MIN })).draw).toBeUndefined()
   })
 
-  test('can leave the TVs before its time, and is kept when the program restarts', () => {
+  test('cancelled before the winner is told, it never happened; after that it just leaves the TVs', () => {
     const s = playing()
-    const id = only(s).id
-    const next = applyCommand(s, { type: 'draw/start', id, winner: ids(s)[0]! }, NOW, newId)
-    expect(drawOnTv(only(applyCommand(next, { type: 'draw/stop', id }, NOW + 5, newId)), NOW + 5)).toBeNull()
-    const loaded = only(parseState(JSON.parse(JSON.stringify(next)), NOW, newId))
-    expect(loaded.draw).toEqual(only(next).draw)
-    expect(loaded.drawn).toEqual([ids(s)[0]])
+    const next = start(s, 0)
+    const cancelled = only(run(next, { type: 'draw/stop', id: only(s).id }, NOW + 5))
+    expect(cancelled.draw).toBeUndefined()
+    expect(cancelled.drawn).toEqual([])
+    const after = only(run(next, { type: 'draw/stop', id: only(s).id }, NOW + MIN))
+    expect(drawOnTv(after, NOW + MIN)).toBeNull()
+    expect(after.drawn).toEqual([ids(s)[0]])
+  })
+
+  test('can be told sooner, when the break ends early', () => {
+    const next = start(playing(), 0, 30 * MIN)
+    const now = NOW + 10 * MIN
+    const draw = only(run(next, { type: 'draw/finish', id: only(next).id }, now)).draw!
+    expect(draw.lengthMs).toBe(10 * MIN + 6000)
+    expect(isFighting(draw, now)).toBe(true)
+    // With only seconds left there is nothing to hurry.
+    expect(only(run(next, { type: 'draw/finish', id: only(next).id }, NOW + 30 * MIN - 1000)).draw).toEqual(only(next).draw)
+  })
+
+  test('goes on after the program restarts', () => {
+    const next = start(playing(), 0, 10 * MIN)
+    const loaded = parseState(JSON.parse(JSON.stringify(next)), NOW, newId)
+    expect(only(loaded).draw).toEqual(only(next).draw)
+    expect(only(loaded).drawn).toEqual(only(next).drawn)
+    expect(loaded.settings.drawMs).toBe(10 * MIN)
   })
 
   test('gives everyone the same chance', () => {
@@ -65,5 +94,43 @@ describe('a draw among the players', () => {
     // 2^32 - 1 is past the last multiple of 3: it would favour "a", so another number is taken.
     const numbers = [2 ** 32 - 1, 2]
     expect(pickOne(['a', 'b', 'c'], () => numbers.shift()!)).toBe('c')
+  })
+})
+
+describe('the fight', () => {
+  const pool = Array.from({ length: 14 }, (_, i) => `p${i}`)
+
+  test('they leave one by one, evenly, the last just before the winner is told', () => {
+    const d = newDraw(pool, 'p3', 30 * MIN, NOW)
+    expect(outAt(d, 12)).toBeCloseTo(NOW + 30 * MIN - FINALE_MS)
+    expect(fightAt(d, NOW).gone).toBe(0)
+    d.out.forEach((_, i) => {
+      expect(fightAt(d, outAt(d, i) - 1).gone).toBe(i)
+      expect(fightAt(d, outAt(d, i) + 1).gone).toBe(i + 1)
+    })
+    // In a long break there is always a duel going on, about every six seconds another.
+    expect(fightAt(d, NOW + INTRO_MS + 60_000).beat).toBeGreaterThanOrEqual(9)
+  })
+
+  test('whoever leaves was in the middle right before, and nobody fights after leaving', () => {
+    for (const lengthMs of [30_000, 5 * MIN]) {
+      const d = newDraw(pool, 'p3', lengthMs, NOW)
+      d.out.forEach((id, i) => expect(fightAt(d, outAt(d, i) - 1).duel).toContain(id))
+      for (let t = NOW + INTRO_MS; t < NOW + lengthMs - FINALE_MS - 1; t += 700) {
+        const f = fightAt(d, t)
+        expect(new Set(f.duel).size).toBe(2)
+        for (const id of f.duel!) expect(d.out.slice(0, f.gone)).not.toContain(id)
+      }
+    }
+  })
+
+  test('with a crowd and little time, all fight at once', () => {
+    const d = newDraw(Array.from({ length: 108 }, (_, i) => `p${i}`), 'p3', 30_000, NOW)
+    expect(fightAt(d, NOW + 15_000).duel).toBeNull()
+    expect(fightAt(d, NOW + 15_000).gone).toBeGreaterThan(20)
+  })
+
+  test('one player alone wins without a fight', () => {
+    expect(fightAt(newDraw(['a'], 'a', 30_000, NOW), NOW + 20_000)).toEqual({ beat: -1, gone: 0, duel: null })
   })
 })

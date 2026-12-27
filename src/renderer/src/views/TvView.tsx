@@ -60,24 +60,21 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
   }
   const hold = shown.some(({ championship }) => needsAttention(championship, now))
 
-  // A draw comes before everything, even a timer that needs to be seen: it is short, and the times stay in the corner.
+  // A draw comes before everything, even a timer that needs to be seen: it is meant for a break, and the times stay in the corner.
   const drawing = shown
     .flatMap(({ championship: c }) => {
       const draw = drawOnTv(c, now)
-      return draw ? [{ c, draw }] : []
+      return draw ? [{ draw }] : []
     })
     .sort((a, b) => b.draw.at - a.draw.at)[0]
   if (drawing) {
-    const { c, draw } = drawing
+    const { draw } = drawing
     const nameOf = new Map(state?.players.map((p) => [p.id, p.name]))
-    // Whoever was drawn before is out; the winner went in with the others.
-    const before = new Set(c.drawn?.filter((id) => id !== draw.winner))
-    const names = (state?.rosters.find((r) => r.id === c.id)?.entries ?? []).filter((e) => !before.has(e.playerId)).flatMap((e) => nameOf.get(e.playerId) ?? [])
     return (
       <Crossfade id="draw" className="tv-mode">
         <main className="tv">
           <div className="draw-screen" data-testid="tv-draw">
-            <DrawArena key={draw.at} names={names} winner={nameOf.get(draw.winner) ?? ''} at={draw.at} now={now} />
+            <DrawArena key={draw.at} draw={draw} nameOf={nameOf} now={now} />
             <div className="draw-screen__timers">
               {shown
                 .filter(({ championship }) => !championship.ended)

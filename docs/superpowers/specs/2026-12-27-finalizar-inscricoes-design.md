@@ -36,6 +36,10 @@
 - Sem lista: "Continuar sem lista" pede o número de jogadores. "Finalizar sem mesas" segue sem elas.
 - Editar, remover, escolher TVs, compartilhar e o link do check-in, que saíram do cartão, ficam dentro do passo a passo.
 - Quando o tempo começa a correr (Iniciar, continuar ou retomar todos), a lista de inscritos sai da TV e o timer aparece. Outros conteúdos (janela ao vivo, print, premiação) ficam.
-- Sorteio: com o torneio iniciado e com lista, "Sortear" no cartão escolhe um inscrito, pago ou não, todos com a mesma chance. Quem já saiu não volta, até "Colocar todos de novo". Nas TVs do torneio, a arena do Coliseu fica na frente de tudo por 35 s (11 s de luta, depois o nome), com os tempos no canto.
+- Sorteio: com o torneio iniciado e com lista, "Sortear" no cartão escolhe um inscrito, pago ou não, todos com a mesma chance. Quem já saiu não volta, até "Colocar todos de novo".
+  - O tempo até sair o sorteado é escolhido (30 s a 30 min, ou outro até 60 min) e lembrado: serve para preencher um intervalo. O vencedor fica mais 20 s na TV, ou 60 s se o sorteio durou 2 min ou mais.
+  - Nas TVs do torneio, fica na frente de tudo, com a contagem e os tempos das rodadas nos cantos. Todos entram pelo portão, a câmera sobe para a vista de cima e os duelos se revezam; os eliminados saem um a um, em intervalos iguais, vão para a arquibancada com o nome e entram na lista do canto.
+  - Tudo sai do sorteio gravado e da hora: todas as TVs mostram o mesmo, e continua se o programa reabrir.
+  - "Terminar agora" encerra em poucos segundos; "Cancelar sorteio" desfaz, e ninguém conta como sorteado.
 - A lista de inscritos vai para a TV só por "Compartilhar Conteúdo"; o cartão e a etapa dos inscritos não têm mais um botão próprio.
 - Na TV, a lista de inscritos mostra também o logo e o tipo do torneio, e o QR code enquanto o check-in está aberto. Quem pagou tem a etiqueta "Pago" ao lado do nome; de quem não pagou, a TV não diz nada.

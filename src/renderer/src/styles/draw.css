@@ -1,7 +1,6 @@
 /*
- * The draw at the Coliseum. One clock: each piece starts at its --d, less what had already passed
- * when it was opened (--elapsed). In order: the building (0 s), everyone in (0,9 s), smoke and
- * weapons (4,7 s), the winner out (9,4 s) and the name (11 s, ARENA_MS in shared/draw.ts).
+ * The draw at the Coliseum. The pictures (front, flight, top) come from Blender (scripts/arena) and
+ * fill the stage; what moves on them is placed in the scene's own units: 1600 x 900, --u each.
  */
 .arena {
   position: relative;
@@ -10,116 +9,340 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: linear-gradient(#14060a, #3a0f12 55%, #3b2314 85%);
+  background: #2a130b;
+  color: #fff;
 }
 
-.arena__scene {
+/* It covers a TV lying down (cut a little at the edges); on one standing up it fades out above and below. */
+.arena__stage {
+  --w: max(100cqw, 177.78cqh);
+  --u: calc(var(--w) / 1600);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--w);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+}
+
+@container (max-aspect-ratio: 1.2) {
+  .arena__stage {
+    --w: 140cqw;
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+}
+
+.arena__picture,
+.arena__entrance {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.arena__entrance {
   overflow: visible;
 }
 
-.arena :is(.arena__sun, .arena__coliseum, .arena__shake, .arena__gate-light, .arena__walk, .arena__smoke, .arena__weapon, .arena__come-out) {
-  animation-delay: calc(var(--d, 0ms) - var(--elapsed));
-  animation-fill-mode: both;
+.arena__top {
+  opacity: 0;
 }
 
-.arena__sun {
-  animation: arena-fade 1.5s ease;
+.arena__top--on {
+  opacity: 1;
+  transition: opacity 300ms ease;
 }
 
-.arena__coliseum {
-  --d: 0ms;
-  animation: arena-rise 1.3s var(--ease);
-}
-
-.arena__shake {
-  --d: 4900ms;
-  animation: arena-shake 220ms linear 18;
-}
-
-.arena__gate-light {
-  --d: 8800ms;
-  animation: arena-fade 900ms ease;
-}
-
+/* ---------------------------------------------------------------- Walking in */
 .arena__walk {
-  animation: arena-walk 1.7s linear;
+  animation: arena-walk 1.9s linear both;
+  animation-delay: calc(var(--d) - var(--elapsed));
 }
 
 .arena__bob {
   animation: arena-bob 300ms ease-in-out infinite alternate;
-  animation-delay: var(--d);
 }
 
-.arena__name {
+.arena__walker-name {
   fill: #fff;
   stroke: #14060a;
   stroke-width: 6px;
   paint-order: stroke;
-  font: 700 27px var(--font-text);
+  font: 700 26px var(--font-text);
 }
 
-.arena__smoke {
-  animation: arena-smoke 4.4s ease-out;
+/* ---------------------------------------------------------------- The fight, from above */
+.fighter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u)));
+  transition: transform 1.5s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+.fighter__body {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(120 * var(--size) * var(--u));
+  margin-left: calc(-60 * var(--size) * var(--u));
+  transition:
+    width 1.2s ease,
+    margin 1.2s ease;
+  animation: fighter-bob 700ms ease-in-out infinite alternate;
+}
+
+.fighter__body::before {
+  position: absolute;
+  z-index: -1;
+  right: 22%;
+  bottom: -2%;
+  left: 22%;
+  height: 12%;
+  border-radius: 50%;
+  background: rgba(20, 6, 2, 0.4);
+  content: '';
+}
+
+.fighter__body svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.fighter__body--left svg {
+  transform: scaleX(-1);
+}
+
+.fighter .gladiator__sword {
+  transform-box: view-box;
+  transform-origin: 74px 74px;
+  animation: fighter-swing 900ms ease-in-out infinite alternate;
+  animation-delay: inherit;
+}
+
+.fighter--duel .gladiator__sword {
+  animation-duration: 260ms;
+}
+
+.fighter--duel .fighter__body {
+  animation: fighter-lunge 520ms ease-in-out infinite alternate;
+}
+
+.fighter--duel .fighter__body--left {
+  animation-name: fighter-lunge-left;
+}
+
+.fighter__name {
+  position: absolute;
+  bottom: calc((118 * var(--size) + 8) * var(--u));
+  left: 0;
+  z-index: 1;
+  transform: translateX(-50%);
+  padding: 0 calc(7 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: rgba(20, 6, 2, 0.72);
+  font-size: calc((9 + 17 * var(--size)) * var(--u));
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.fighter--duel .fighter__name {
+  background: var(--red);
+}
+
+/* Out: over the wall to the stands, where it stays and watches. */
+.fighter--out .gladiator__sword {
+  display: none;
+}
+
+.fighter--out .fighter__body {
+  animation: none;
+}
+
+.fighter--flying .fighter__hop {
+  animation: fighter-hop 1.5s cubic-bezier(0.3, 0.1, 0.5, 1);
+}
+
+.fighter--flying .fighter__body {
+  transform-origin: 50% 60%;
+  animation: fighter-spin 1.35s ease-in-out;
+}
+
+.fighter--flying .fighter__name {
+  background: var(--red);
+}
+
+.fighter--winner .gladiator__sword {
+  animation: none;
+}
+
+.arena__dust {
+  position: absolute;
+  inset: 32% 30% 22%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(240, 214, 176, 0.5), transparent);
+  animation: arena-dust 7s ease-in-out infinite alternate;
+}
+
+.arena__clash {
+  position: absolute;
+  z-index: 2000;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(90 * var(--u));
+  height: calc(90 * var(--u));
+  margin: calc(-45 * var(--u));
+  background: conic-gradient(from 10deg, #fff 0 4%, transparent 9% 21%, #ffe08a 25% 28%, transparent 33% 46%, #fff 50% 53%, transparent 58% 71%, #ffe08a 75% 78%, transparent 83% 96%, #fff);
+  mask-image: radial-gradient(closest-side, #000 20%, transparent);
+  animation: arena-clash 520ms ease-out 1.3s infinite both;
 }
 
 .arena__weapon {
-  animation: arena-fly 1.25s linear;
-}
-
-.arena__come-out {
-  --d: 9400ms;
-  animation: arena-come-out 1.6s var(--ease);
-}
-
-.arena__confetti {
-  animation: arena-confetti 4s linear infinite backwards;
-}
-
-.arena__caption {
   position: absolute;
-  inset: 0 0 auto;
+  z-index: 3000;
+  top: 0;
+  left: 0;
+  width: calc(190 * var(--u));
+  margin: calc(-63 * var(--u)) calc(-95 * var(--u));
+  overflow: visible;
+  animation: arena-fly 1.7s linear both;
+}
+
+/* ---------------------------------------------------------------- What is written over it */
+.arena__head,
+.arena__feed {
+  position: absolute;
+  left: 2cqmin;
+  border-radius: 1.4cqmin;
+  background: rgba(10, 4, 3, 0.78);
+  font-weight: 700;
+}
+
+.arena__head {
+  top: 2cqmin;
+  display: grid;
+  padding: 1.2cqmin 2.2cqmin;
+}
+
+.arena__head span,
+.arena__feed > span {
+  color: #e8d5c0;
+  font-size: 2.6cqmin;
+}
+
+.arena__head time {
+  font-family: var(--font-num);
+  font-size: 8.5cqmin;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena__feed {
+  bottom: 2cqmin;
+  display: grid;
+  gap: 0.6cqmin;
+  max-width: 34cqw;
+  padding: 1.4cqmin 2.2cqmin;
+}
+
+.arena__feed ul {
+  display: grid;
+  gap: 0.4cqmin;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arena__feed li {
+  overflow: hidden;
+  opacity: 0.75;
+  font-size: 3cqmin;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: feed-in 500ms var(--ease) backwards;
+}
+
+.arena__feed li::before {
+  margin-right: 0.45em;
+  color: var(--red-soft);
+  content: '✕';
+}
+
+.arena__feed li:first-child {
+  opacity: 1;
+  font-size: 3.8cqmin;
+}
+
+.arena__versus {
+  position: absolute;
+  right: 0;
+  bottom: 2cqmin;
+  left: 0;
+  width: fit-content;
+  max-width: 60cqw;
+  margin: 0 auto;
+  padding: 0.6cqmin 2.6cqmin;
+  border-radius: 1.4cqmin;
+  background: rgba(10, 4, 3, 0.78);
+  font-family: var(--font-display);
+  font-size: 4.4cqmin;
+  font-weight: 700;
+  animation: arena-fade 400ms ease;
+}
+
+.arena__versus b {
+  color: var(--red-soft);
+}
+
+@container (max-aspect-ratio: 1.2) {
+  .arena__feed {
+    max-width: 70cqw;
+  }
+
+  .arena__versus {
+    bottom: 27cqh;
+  }
+}
+
+.arena__told {
+  position: absolute;
+  inset: auto 0 0;
   display: grid;
   justify-items: center;
   gap: 1cqh;
-  padding: 3cqh 3cqw;
-  color: #fff;
+  padding: 9cqh 3cqw 4cqh;
+  background: linear-gradient(transparent, rgba(5, 5, 5, 0.9) 45%);
   font-family: var(--font-display);
   text-align: center;
+  animation: arena-told 600ms var(--ease) backwards;
 }
 
-.arena__caption span {
+.arena__told span {
+  color: var(--phase-warn);
   font-size: min(5cqh, 5cqw);
   font-weight: 700;
 }
 
-/* A TV on its side: the times take the top corner, the caption goes under them. */
-@container (max-aspect-ratio: 1) {
-  .arena__caption {
-    padding-top: 12cqh;
-  }
-}
-
-.arena--over .arena__caption {
-  inset: auto 0 0;
-  padding: 9cqh 3cqw 4cqh;
-  background: linear-gradient(transparent, rgba(5, 5, 5, 0.9) 45%);
-  animation: arena-told 600ms var(--ease) backwards;
-}
-
-.arena--over .arena__caption span {
-  color: var(--phase-warn);
-}
-
-.arena__caption strong {
+.arena__told strong {
   max-width: 94cqw;
   font-size: min(15cqh, calc(92cqw / (var(--chars) * 0.6)));
   font-weight: 800;
   line-height: 1.05;
   overflow-wrap: anywhere;
+}
+
+.arena__confetti i {
+  position: absolute;
+  top: -4cqh;
+  width: 1cqmin;
+  height: 1.8cqmin;
+  border-radius: 0.2cqmin;
+  animation: arena-confetti 5s linear infinite backwards;
 }
 
 /* On a TV: the draw takes the whole screen, with the timers small in a corner so nobody loses track. */
@@ -169,33 +392,17 @@
   }
 }
 
-@keyframes arena-rise {
-  from {
-    opacity: 0;
-    transform: translateY(160px);
-  }
-}
-
-@keyframes arena-shake {
-  25% {
-    transform: translate(5px, -3px);
-  }
-  75% {
-    transform: translate(-5px, 3px);
-  }
-}
-
 @keyframes arena-walk {
   0% {
     transform: translateX(var(--from));
   }
-  82% {
+  80% {
     opacity: 1;
     transform: translateX(0);
   }
   100% {
     opacity: 0;
-    transform: translateY(-40px) scale(0.6);
+    transform: translateY(-42px) scale(0.62);
   }
 }
 
@@ -205,58 +412,91 @@
   }
 }
 
-@keyframes arena-smoke {
+@keyframes fighter-bob {
+  to {
+    transform: translateY(-5%);
+  }
+}
+
+@keyframes fighter-swing {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(38deg);
+  }
+}
+
+@keyframes fighter-lunge {
+  to {
+    transform: translateX(16%) rotate(5deg);
+  }
+}
+
+@keyframes fighter-lunge-left {
+  to {
+    transform: translateX(-16%) rotate(-5deg);
+  }
+}
+
+@keyframes fighter-hop {
+  45% {
+    transform: translateY(calc(-190 * var(--u)));
+  }
+}
+
+@keyframes fighter-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes arena-dust {
+  from {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1.15) rotate(8deg);
+  }
+}
+
+@keyframes arena-clash {
   0% {
     opacity: 0;
     transform: scale(0.2);
   }
-  25%,
-  60% {
-    opacity: 0.9;
+  25% {
+    opacity: 1;
+    transform: scale(1);
   }
+  60%,
   100% {
     opacity: 0;
-    transform: translate(var(--drift), -190px) scale(1.7);
+    transform: scale(1.3) rotate(30deg);
   }
 }
 
 @keyframes arena-fly {
-  0% {
-    opacity: 1;
-    transform: translate(var(--from), 60px) rotate(0);
+  from {
+    transform: translate(calc(var(--from) * var(--u)), calc(var(--y) * var(--u)));
   }
-  50% {
-    transform: translate(0, var(--arc)) rotate(calc(var(--turn) / 2));
-  }
-  99% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--to), 60px) rotate(var(--turn));
+  to {
+    transform: translate(calc(var(--to) * var(--u)), calc(var(--y) * var(--u))) rotate(var(--turn));
   }
 }
 
-@keyframes arena-come-out {
-  0% {
+@keyframes feed-in {
+  from {
     opacity: 0;
-    transform: translateY(-30px) scale(0.7);
+    transform: translateX(-3cqw);
   }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-110px) scale(3.6);
-  }
-}
-
-.arena__come-out {
-  transform: translateY(-110px) scale(3.6);
 }
 
 @keyframes arena-confetti {
   to {
-    transform: translateY(1100px) rotate(720deg);
+    transform: translateY(112cqh) rotate(720deg);
   }
 }
 
@@ -267,10 +507,19 @@
   }
 }
 
+/* Modo leve: what never stops is dropped; the duels and whoever leaves are still seen. */
+html.lite .arena__dust,
+html.lite .arena__weapon {
+  display: none;
+}
+
+html.lite .fighter:not(.fighter--duel) :is(.fighter__body, .gladiator__sword) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .arena__walker,
-  .arena__smoke,
   .arena__weapon,
+  .arena__clash,
   .arena__confetti {
     display: none;
   }

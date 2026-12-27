@@ -1,6 +1,6 @@
 import type { Roster } from './model'
 import type { SoundRef } from './model'
-import { DRAW_ON_TV_MS, drawOnTv, drawPool } from './draw'
+import { drawOnTv, drawPool, finishDraw, isFighting, newDraw } from './draw'
 import { sanitizeRule, type FormatRule } from './format-rules'
 import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
@@ -71,8 +71,12 @@ export type Command =
   | { type: 'share/remove'; target: ShareTarget; key: string }
   /** Shows again, for a few minutes, which tables the tournament uses. */
   | { type: 'championship/showTables'; id: string }
-  /** Draws one of the players (picked by whoever asks), takes the draw off the TVs, or puts everyone back in. */
-  | { type: 'draw/start'; id: string; winner: string }
+  /**
+   * Draws one of the players (picked by whoever asks), told after `lengthMs`; tells it right away; takes
+   * it off the TVs (before the winner is told, it never happened); or puts everyone back in.
+   */
+  | { type: 'draw/start'; id: string; winner: string; lengthMs: number }
+  | { type: 'draw/finish'; id: string }
   | { type: 'draw/stop'; id: string }
   | { type: 'draw/reset'; id: string }
   | { type: 'championship/end'; id: string }
@@ -404,14 +408,29 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'championship/showTables':
       return mapChampionship(state, cmd.id, (c) => (tableRange(c.players, c.firstTable) ? { ...c, tablesUntil: now + TABLES_ON_TV_MS } : null))
-    case 'draw/start':
-      return mapChampionship(state, cmd.id, (c) =>
-        c.startedAt !== null && drawPool(c, state.rosters.find((r) => r.id === c.id)).includes(cmd.winner)
-          ? { ...c, draw: { winner: cmd.winner, at: now, until: now + DRAW_ON_TV_MS }, drawn: [...(c.drawn ?? []), cmd.winner] }
-          : null
-      )
+    case 'draw/start': {
+      const next = mapChampionship(state, cmd.id, (c) => {
+        const pool = drawPool(c, state.rosters.find((r) => r.id === c.id))
+        if (c.startedAt === null || !pool.includes(cmd.winner) || (c.draw && isFighting(c.draw, now))) return null
+        return { ...c, draw: newDraw(pool, cmd.winner, cmd.lengthMs, now), drawn: [...(c.drawn ?? []), cmd.winner] }
+      })
+      const lengthMs = next.championships.find((c) => c.id === cmd.id)?.draw?.lengthMs
+      // The next draw starts with the time chosen for this one.
+      return next === state || lengthMs === undefined ? state : { ...next, settings: { ...next.settings, drawMs: lengthMs } }
+    }
+    case 'draw/finish':
+      return mapChampionship(state, cmd.id, (c) => {
+        if (!c.draw || !isFighting(c.draw, now)) return null
+        const draw = finishDraw(c.draw, now)
+        return draw === c.draw ? null : { ...c, draw }
+      })
     case 'draw/stop':
-      return mapChampionship(state, cmd.id, (c) => (c.draw && drawOnTv(c, now) ? { ...c, draw: { ...c.draw, until: now } } : null))
+      return mapChampionship(state, cmd.id, (c) => {
+        if (!c.draw || !drawOnTv(c, now)) return null
+        if (!isFighting(c.draw, now)) return { ...c, draw: { ...c.draw, until: now } }
+        const { draw, ...rest } = c
+        return { ...rest, drawn: c.drawn?.filter((id) => id !== draw.winner) ?? [] }
+      })
     case 'draw/reset':
       return mapChampionship(state, cmd.id, (c) => (c.drawn?.length ? { ...c, drawn: [] } : null))
     case 'championship/nextRound':

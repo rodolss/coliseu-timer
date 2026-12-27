@@ -213,6 +213,8 @@ export interface Settings {
   lockMouse: boolean
   /** A small always-on-top timer on the desktop, above the Windows clock, while the panel is not in front. */
   showWidget: boolean
+  /** How long the last draw among the players took, for the next one (ms). */
+  drawMs: number
   /** Where the organizer dragged the widget to (null = its usual corner, above the clock). */
   widgetPlace: WidgetPlace | null
   /** The version whose patch notes the operator has seen ('' = none yet). */

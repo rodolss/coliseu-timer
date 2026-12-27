@@ -17,6 +17,7 @@ import type {
   TournamentRecord,
   TvLayout
 } from './model'
+import { DEFAULT_DRAW_MS, validDrawMs, type Draw } from './draw'
 import { DEFAULT_COLOR, isHexColor } from './palette'
 import { FORMAT_RULES, MAIN_FORMAT, sanitizeRule, type FormatRule } from './format-rules'
 import { logoRef, type GameLogoId } from './game-logos'
@@ -38,7 +39,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 2
 
-export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, liteMode: false }
+export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, drawMs: DEFAULT_DRAW_MS, liteMode: false }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -193,6 +194,12 @@ function parsePrints(raw: unknown, now: number, onScreen: boolean): Share[] {
     .slice(0, MAX_SHARES)
 }
 
+/** A break's draw goes on after the program restarts. */
+function parseDraw(raw: unknown): { draw?: Draw } {
+  if (!isObj(raw) || !isNonEmptyString(raw.winner) || !isNum(raw.at) || !isNum(raw.lengthMs) || !isNum(raw.until) || !Array.isArray(raw.out)) return {}
+  return { draw: { winner: raw.winner, at: raw.at, lengthMs: raw.lengthMs, out: raw.out.filter(isNonEmptyString), until: raw.until } }
+}
+
 function parseChampionship(raw: unknown, now: number): Championship | null {
   if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string') return null
   const config = parseTimerConfig(raw)
@@ -214,7 +221,7 @@ function parseChampionship(raw: unknown, now: number): Championship | null {
     firstTable: validFirstTable(raw.firstTable),
     tablesUntil: isNum(raw.tablesUntil) ? raw.tablesUntil : null,
     registrationClosedAt: isNum(raw.registrationClosedAt) ? raw.registrationClosedAt : null,
-    ...(isObj(raw.draw) && isNonEmptyString(raw.draw.winner) && isNum(raw.draw.at) && isNum(raw.draw.until) ? { draw: { winner: raw.draw.winner, at: raw.draw.at, until: raw.draw.until } } : {}),
+    ...parseDraw(raw.draw),
     ...(Array.isArray(raw.drawn) ? { drawn: raw.drawn.filter(isNonEmptyString) } : {}),
     ...(normalizeUrl(raw.checkinUrl) ? { checkinUrl: normalizeUrl(raw.checkinUrl) } : {}),
     // Versions up to 1.10 saved one print as `snapshot` and `snapshotUntil`.
@@ -307,6 +314,7 @@ function parseSettings(raw: unknown, lowMemory: boolean): Settings {
     widgetPlace: parseWidgetPlace(raw.widgetPlace),
     lastSeenVersion: strOr(raw.lastSeenVersion, ''),
     storeCapacity: validCapacity(raw.storeCapacity) ?? DEFAULT_CAPACITY,
+    drawMs: validDrawMs(raw.drawMs) ?? DEFAULT_DRAW_MS,
     // Missing until the user (or this computer's memory, the first time) decides it.
     liteMode: boolOr(raw.liteMode, lowMemory)
   }

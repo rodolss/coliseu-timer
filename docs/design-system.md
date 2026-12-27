@@ -150,7 +150,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Adicionar uma linha | `.prize-packs__plus` com "+" | Ao lado do "×" da última linha, só quando ela estiver preenchida |
 | O que está nas TVs | `.chip-btn` com `--on`, `--off` ou `--add` | Verde: está na TV; amarelo: em nenhuma; azul: colocar algo lá. O conteúdo no ar usa `.share`, com Trocar e Remover dentro |
 | Conteúdo que o programa já tem | `.share-ready` | Antes das janelas em "Compartilhar Conteúdo"; se não der para mostrar, o botão fica desligado e o texto diz o motivo |
-| Sorteio | `DrawArena` | A arena do Coliseu, na TV e na janela do sorteio; o nome só aparece no fim |
+| Sorteio | `DrawArena` | A batalha no Coliseu, na TV e na janela do sorteio; o nome só aparece no fim. O cenário vem do Blender (`scripts/arena/coliseu.py`), os lutadores são SVG |
 | Ação em forma de texto | `.link-btn` | Nunca para a ação principal |
 | Campo | `.input` dentro de `.field` | Rótulo sempre visível; dica curta em `.field-hint` |
 | Escolher entre 2 a 4 opções | `.segmented` com `role="radiogroup"` | Todas à vista; o texto de cada uma não quebra em duas linhas. O destaque vermelho desliza até a escolhida |

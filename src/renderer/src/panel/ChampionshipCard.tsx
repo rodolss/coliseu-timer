@@ -1,6 +1,7 @@
 import type { AppState, Roster } from '@shared/model'
 import { useEffect, useState, type DragEvent } from 'react'
-import { formatClock, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
+import { isFighting } from '@shared/draw'
+import { formatClock, formatTime, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
 import { prizeSplit } from '@shared/prize'
@@ -498,7 +499,7 @@ export function ChampionshipCard({
           {c.startedAt !== null && roster && roster.entries.length > 0 && (
             <button type="button" className="chip-btn chip-btn--add" title="Sorteia um dos inscritos e mostra na TV" onClick={() => setDrawing(true)}>
               <TrophyIcon />
-              Sortear
+              {c.draw && isFighting(c.draw, now) ? `Sorteio · ${formatTime(c.draw.at + c.draw.lengthMs - now)}` : 'Sortear'}
             </button>
           )}
         </div>

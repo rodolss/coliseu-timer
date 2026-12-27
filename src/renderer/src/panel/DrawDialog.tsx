@@ -1,10 +1,20 @@
-import { drawOnTv, drawPool, isFighting, pickOne } from '@shared/draw'
+import { useState } from 'react'
+import { drawOnTv, drawPool, isFighting, MAX_DRAW_MS, pickOne, validDrawMs } from '@shared/draw'
 import type { AppState, Championship } from '@shared/model'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { DrawArena } from '../components/DrawArena'
 
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0]!
+const MINUTE = 60_000
+const LENGTHS = [
+  { ms: 30_000, label: '30 s' },
+  { ms: MINUTE, label: '1 min' },
+  { ms: 5 * MINUTE, label: '5 min' },
+  { ms: 10 * MINUTE, label: '10 min' },
+  { ms: 15 * MINUTE, label: '15 min' },
+  { ms: 30 * MINUTE, label: '30 min' }
+]
 
 interface Props {
   championship: Championship
@@ -15,20 +25,26 @@ interface Props {
   onClose: () => void
 }
 
-/** Draws one of the tournament's players: the same arena here and on its TVs. */
+/** Draws one of the tournament's players, over some seconds or a whole break: the same fight here and on its TVs. */
 export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props) {
-  const roster = state.rosters.find((r) => r.id === c.id)
+  const [lengthMs, setLengthMs] = useState(state.settings.drawMs)
+  const [typed, setTyped] = useState(() => (LENGTHS.some((l) => l.ms === lengthMs) ? '' : String(lengthMs / MINUTE)))
   const nameOf = new Map(state.players.map((p) => [p.id, p.name]))
-  const names = (ids: string[]) => ids.flatMap((id) => nameOf.get(id) ?? [])
   const fighting = c.draw !== undefined && isFighting(c.draw, now)
-  const drawn = c.drawn ?? []
+  const pool = drawPool(
+    c,
+    state.rosters.find((r) => r.id === c.id)
+  )
   // The one in the arena is not told before its time.
-  const told = names(fighting ? drawn.filter((id) => id !== c.draw?.winner) : drawn)
-  const pool = drawPool(c, roster)
-  const inArena = names(fighting && c.draw ? [...pool, c.draw.winner] : pool)
+  const told = (c.drawn ?? []).filter((id) => !(fighting && id === c.draw?.winner)).flatMap((id) => nameOf.get(id) ?? [])
   const start = () => {
     const winner = pickOne(pool, random)
-    if (winner) dispatch({ type: 'draw/start', id: c.id, winner })
+    if (winner) dispatch({ type: 'draw/start', id: c.id, winner, lengthMs })
+  }
+  const type = (raw: string) => {
+    setTyped(raw)
+    const ms = raw.trim() ? validDrawMs(Number(raw.replace(',', '.')) * MINUTE) : null
+    if (ms !== null) setLengthMs(ms)
   }
   return (
     <Dialog
@@ -38,28 +54,71 @@ export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props
       wide
       actions={
         <>
-          {drawOnTv(c, now) && onTv && (
-            <button type="button" className="btn dialog__actions-left" onClick={() => dispatch({ type: 'draw/stop', id: c.id })}>
-              Tirar da TV
+          {fighting ? (
+            <button type="button" className="btn dialog__actions-left" title="Ninguém é sorteado e as TVs voltam ao que mostravam" onClick={() => dispatch({ type: 'draw/stop', id: c.id })}>
+              Cancelar sorteio
             </button>
+          ) : (
+            drawOnTv(c, now) &&
+            onTv && (
+              <button type="button" className="btn dialog__actions-left" onClick={() => dispatch({ type: 'draw/stop', id: c.id })}>
+                Tirar da TV
+              </button>
+            )
           )}
           <button type="button" className="btn" onClick={onClose}>
             Fechar
           </button>
-          <button type="button" className="btn btn--primary" disabled={fighting || pool.length === 0} onClick={start}>
-            {fighting ? 'Sorteando…' : c.draw ? 'Sortear outro' : 'Sortear'}
-          </button>
+          {fighting ? (
+            <button type="button" className="btn btn--primary" title="A batalha termina em poucos segundos" onClick={() => dispatch({ type: 'draw/finish', id: c.id })}>
+              Terminar agora
+            </button>
+          ) : (
+            <button type="button" className="btn btn--primary" disabled={pool.length === 0} onClick={start}>
+              {c.draw ? 'Sortear outro' : 'Sortear'}
+            </button>
+          )}
         </>
       }
     >
       <div className="draw-dialog">
-        <p className="dialog__hint">
-          {pool.length === 0 && !fighting ? 'Todos já foram sorteados.' : `${inArena.length} ${inArena.length === 1 ? 'participa' : 'participam'} do sorteio.`}{' '}
-          {onTv ? 'Na TV, ele fica na frente de tudo por uns 35 segundos.' : 'Este torneio está fora das TVs: o sorteio aparece só aqui.'}
-        </p>
+        {fighting ? (
+          <p className="dialog__hint">Pode fechar esta janela: o sorteio continua {onTv ? 'nas TVs' : 'e o resultado fica aqui'}.</p>
+        ) : (
+          <>
+            <div className="draw-dialog__length">
+              <strong>Tempo até sair o sorteado</strong>
+              <div className="segmented" role="radiogroup" aria-label="Tempo até sair o sorteado">
+                {LENGTHS.map((l) => (
+                  <button
+                    key={l.ms}
+                    type="button"
+                    role="radio"
+                    aria-checked={lengthMs === l.ms}
+                    onClick={() => {
+                      setLengthMs(l.ms)
+                      setTyped('')
+                    }}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+              <label>
+                ou
+                <input className="input" type="number" min={0.5} max={MAX_DRAW_MS / MINUTE} step="any" aria-label="Outro tempo, em minutos" value={typed} onChange={(e) => type(e.target.value)} />
+                min
+              </label>
+            </div>
+            <p className="dialog__hint">
+              {pool.length === 0 ? 'Todos já foram sorteados.' : `${pool.length} ${pool.length === 1 ? 'participa' : 'participam'} do sorteio.`}{' '}
+              {onTv ? 'Nas TVs, ele fica na frente de tudo, com a contagem do tempo.' : 'Este torneio está fora das TVs: o sorteio aparece só aqui.'}
+            </p>
+          </>
+        )}
         {c.draw && (
           <div className="draw-dialog__arena">
-            <DrawArena key={c.draw.at} names={fighting ? inArena : [...inArena, nameOf.get(c.draw.winner) ?? '']} winner={nameOf.get(c.draw.winner) ?? ''} at={c.draw.at} now={now} />
+            <DrawArena key={c.draw.at} draw={c.draw} nameOf={nameOf} now={now} />
           </div>
         )}
         {told.length > 0 && (
