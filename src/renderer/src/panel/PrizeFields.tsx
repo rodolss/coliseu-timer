@@ -23,12 +23,12 @@ const HELP = {
   ],
   kinds: [
     ['Nome', 'Como o booster aparece na premiação e na TV.'],
-    ['Preço', 'Quanto ele vale na conta. O pote é dividido pela soma dos preços.'],
-    ['Mais de um tipo', 'Com nome e preço preenchidos, o + abre outra linha; o × remove a linha. Sai a mesma quantidade de cada tipo. Exemplo: pote de R$ 320 com boosters de R$ 20 e R$ 12 dá 10 de cada.']
+    ['Preço', 'Quanto ele vale na conta. Quanto mais caro, menos saem.'],
+    ['Mais de um tipo', 'Com nome e preço preenchidos, o + abre outra linha; o × remove a linha. O dinheiro é dividido por igual entre os tipos, então o mais barato sai em maior quantidade. Exemplo: pote de R$ 320 com boosters de R$ 20 e R$ 12 dá 8 e 13. O 1º leva ao menos um do mais barato e completa com os mais caros.']
   ],
   round: [
     ['Para baixo', 'Dá só os boosters que o pote paga. O dinheiro que sobra fica com a loja.'],
-    ['Para cima', 'Completa um booster só: o que exigir menos dinheiro da loja. Com mais de um tipo, algum pode sair com um a mais.']
+    ['Para cima', 'Completa um booster só, do jeito que exigir menos dinheiro da loja.']
   ]
 } satisfies Record<string, HelpItem[]>
 
@@ -237,7 +237,6 @@ type PacksGiven = NonNullable<PrizeSplit['packs']>
 function PackFields({ packs, split, onChange }: { packs: PackConfig; split: PrizeSplit | null; onChange: (packs: PackConfig) => void }) {
   const { kinds } = packs
   const setKind = (i: number, patch: Partial<PackConfig['kinds'][number]>) => onChange({ ...packs, kinds: kinds.map((k, j) => (j === i ? { ...k, ...patch } : k)) })
-  const set = kinds.reduce((sum, k) => sum + k.price, 0)
   const got = split?.packs
   const left = got ? got.budget - got.cost : 0
   // The line just opened by the "+" is where the typing goes on.
@@ -292,7 +291,7 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
       {got && (
         <p className="prize-packs__result" data-testid="packs-result">
           <strong>
-            {prizeAmount(got.budget, 'money')} ÷ {prizeAmount(set, 'money')} = {packsGiven(got, kinds)}
+            {packsGiven(got, kinds)}
           </strong>
           <span>{left > 0.004 ? `Sobram ${prizeAmount(left, 'money')} para a loja.` : left < -0.004 ? `A loja completa ${prizeAmount(-left, 'money')}.` : 'Conta exata.'}</span>
         </p>
@@ -301,11 +300,12 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
   )
 }
 
-/** "16 boosters", "10 de cada", "10 de cada + 1 Set". */
-function packsGiven({ each, extra }: PacksGiven, kinds: PackConfig['kinds']): string {
-  const sets = kinds.filter((k) => k.price > 0).length > 1 ? `${each} de cada` : `${each} ${each === 1 ? 'booster' : 'boosters'}`
-  const more = extra.flatMap((n, k) => (n > 0 ? [`${n} ${kinds[k]!.name.trim() || 'Booster'}`] : []))
-  return [...(each > 0 ? [sets] : []), ...more].join(' + ')
+/** "R$ 320 ÷ R$ 20 = 16 boosters"; of several kinds, "R$ 320 = 8 Play + 13 Set". */
+function packsGiven({ budget, counts }: PacksGiven, kinds: PackConfig['kinds']): string {
+  const money = prizeAmount(budget, 'money')
+  const priced = kinds.flatMap((k, i) => (k.price > 0 ? [{ ...k, n: counts[i]! }] : []))
+  if (priced.length === 1) return `${money} ÷ ${prizeAmount(priced[0]!.price, 'money')} = ${priced[0]!.n} ${priced[0]!.n === 1 ? 'booster' : 'boosters'}`
+  return `${money} = ${priced.map((k) => `${k.n} ${k.name.trim() || 'Booster'}`).join(' + ')}`
 }
 
 /** A question with its answers side by side, and a "?" that tells them apart. */

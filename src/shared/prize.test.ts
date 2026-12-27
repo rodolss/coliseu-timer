@@ -152,44 +152,74 @@ describe('boosters bought with what came in', () => {
   })
   const total = (split: ReturnType<typeof prizeSplit>, kind: number) => split!.packs!.places.reduce((sum, p) => sum + p[kind]!, 0)
 
-  test('as many of each kind as the pot pays: R$ 320 over R$ 20 + R$ 12 is 10 of each', () => {
+  test('the money is split evenly between the kinds: the dearer the booster, the fewer of it', () => {
     const split = prizeSplit(16, packs(20, [20, 12]))!
-    expect(split).toMatchObject({ pot: 20, store: 0, packs: { each: 10, budget: 320, cost: 320 } })
-    expect([total(split, 0), total(split, 1)]).toEqual([10, 10])
+    // R$ 160 for each: 8 of R$ 20 and 13 of R$ 12; the R$ 4 left do not buy another.
+    expect(split).toMatchObject({ pot: 21, store: 4, packs: { counts: [8, 13], budget: 320, cost: 316 } })
+    expect([total(split, 0), total(split, 1)]).toEqual([8, 13])
     // Each place gets about its share of the money: 40%, 25%, 20%, 15%.
-    expect(split.packs!.worth.reduce((a, b) => a + b, 0)).toBe(320)
-    split.packs!.worth.forEach((w, i) => expect(Math.abs(w - 320 * [0.4, 0.25, 0.2, 0.15][i]!)).toBeLessThanOrEqual(20))
+    expect(split.packs!.worth.reduce((a, b) => a + b, 0)).toBe(316)
+    split.packs!.worth.forEach((w, i) => expect(Math.abs(w - 316 * [0.4, 0.25, 0.2, 0.15][i]!)).toBeLessThanOrEqual(20))
   })
 
   test('when it does not come out even, it goes down or up; the store keeps or completes the difference', () => {
-    expect(prizeSplit(7, packs(20, [30]))).toMatchObject({ pot: 4, store: 20, packs: { each: 4, budget: 140, cost: 120 } })
-    expect(prizeSplit(7, packs(20, [30], 'up'))).toMatchObject({ pot: 5, store: -10, packs: { each: 5, budget: 140, cost: 150 } })
+    expect(prizeSplit(7, packs(20, [30]))).toMatchObject({ pot: 4, store: 20, packs: { counts: [4], budget: 140, cost: 120 } })
+    expect(prizeSplit(7, packs(20, [30], 'up'))).toMatchObject({ pot: 5, store: -10, packs: { counts: [5], budget: 140, cost: 150 } })
     // Even already: nothing to round.
-    expect(prizeSplit(6, packs(20, [30], 'up'))!.packs!.each).toBe(4)
+    expect(prizeSplit(6, packs(20, [30], 'up'))!.packs!.counts).toEqual([4])
   })
 
   test('the pass-on and the store share come off before the boosters; a fixed pot is in reais', () => {
-    expect(prizeSplit(10, packs(35, [28], 'down', { passOn: 7, storePercent: 20 }))!.packs).toMatchObject({ budget: 224, each: 8 })
-    expect(prizeSplit(10, packs(20, [25], 'down', { fixedPot: 500 }))!.packs).toMatchObject({ budget: 500, each: 20 })
+    expect(prizeSplit(10, packs(35, [28], 'down', { passOn: 7, storePercent: 20 }))!.packs).toMatchObject({ budget: 224, counts: [8] })
+    expect(prizeSplit(10, packs(20, [25], 'down', { fixedPot: 500 }))!.packs).toMatchObject({ budget: 500, counts: [20] })
   })
 
-  test('rounding up with several kinds completes a single booster, the one the store adds the least for', () => {
-    // R$ 330 over R$ 32: ten of each and R$ 10 left. One more of R$ 12 takes R$ 2; of R$ 20, R$ 10.
+  test('rounding up with several kinds completes a single booster, as cheaply as it can for the store', () => {
+    // R$ 330: 8 and 13 leave R$ 14. One more of R$ 20 takes R$ 6 from the store; two of R$ 12, R$ 10.
     const up = prizeSplit(33, packs(10, [20, 12], 'up'))!
-    expect(up).toMatchObject({ pot: 21, store: -2, packs: { each: 10, extra: [0, 1], budget: 330, cost: 332 } })
-    expect([total(up, 0), total(up, 1)]).toEqual([10, 11])
-    expect(up.packs!.worth.reduce((a, b) => a + b, 0)).toBe(332)
-    // R$ 15 left: the one of R$ 12 does not cover it.
-    expect(prizeSplit(67, packs(5, [20, 12], 'up'))).toMatchObject({ store: -5, packs: { each: 10, extra: [1, 0], budget: 335 } })
-    // R$ 25 left: one is paid in full and the other completed: one more of each.
-    expect(prizeSplit(69, packs(5, [20, 12], 'up'))).toMatchObject({ store: -7, packs: { each: 11, extra: [0, 0], budget: 345 } })
+    expect(up).toMatchObject({ pot: 22, store: -6, packs: { counts: [9, 13], budget: 330, cost: 336 } })
+    expect([total(up, 0), total(up, 1)]).toEqual([9, 13])
+    // Down, what is left buys what it can: one more of R$ 12.
+    expect(prizeSplit(33, packs(10, [20, 12]))).toMatchObject({ store: 2, packs: { counts: [8, 14], cost: 328 } })
     // It comes out even: nothing to complete.
-    expect(prizeSplit(32, packs(10, [20, 12], 'up'))).toMatchObject({ store: 0, packs: { each: 10, extra: [0, 0] } })
-    // Down stays: the same number of each, and the rest is the store's.
-    expect(prizeSplit(33, packs(10, [20, 12]))).toMatchObject({ store: 10, packs: { each: 10, extra: [0, 0] } })
-    // The store never adds a whole booster.
-    for (const players of [3, 7, 11, 26, 41, 95])
-      for (const prices of [[20, 12], [35, 18, 90], [9.9, 25]]) expect(-prizeSplit(players, packs(20, prices, 'up'))!.store).toBeLessThan(Math.max(...prices))
+    expect(prizeSplit(24, packs(10, [20, 12], 'up'))).toMatchObject({ store: 0, packs: { counts: [6, 10] } })
+  })
+
+  test('the dearer kinds never come in greater number, and the reais are matched within the cheapest booster', () => {
+    for (const players of [3, 7, 11, 26, 41, 95, 130])
+      for (const prices of [[35, 30], [12, 20], [35, 18, 90], [9.9, 25], [100, 10], [30, 30]])
+        for (const round of ['up', 'down'] as const) {
+          const split = prizeSplit(players, packs(20, prices, round))
+          if (!split) continue
+          const { counts } = split.packs!
+          prices.forEach((p, k) => prices.forEach((q, j) => p > q && expect(counts[k]).toBeLessThanOrEqual(counts[j]!)))
+          expect(Math.abs(split.store)).toBeLessThan(Math.min(...prices))
+          expect(round === 'up' ? split.store : -split.store).toBeLessThanOrEqual(0)
+        }
+  })
+
+  test('the 1st gets at least one of the cheapest and is completed with the dearest, near its share of the money', () => {
+    // The dearest comes first in the settings, or last: the same prizes.
+    for (const prices of [[35, 30], [30, 35]]) {
+      const split = prizeSplit(95, { ...packs(20, prices, 'up', { passOn: 7, storePercent: 10 }), places: 'third' })!
+      const [first] = split.packs!.places
+      const cheapest = prices.indexOf(30)
+      expect(first![cheapest]).toBe(1)
+      expect(first![1 - cheapest]).toBeGreaterThan(1)
+    }
+    for (const players of [9, 14, 24, 48, 95, 130])
+      for (const prices of [[35, 30], [20, 12], [35, 18, 90], [9.9, 25], [100, 10]]) {
+        const split = prizeSplit(players, { ...packs(20, prices, 'down', { passOn: 7, storePercent: 10 }), places: 'third' })
+        // A 1st with a single booster gets the dearest.
+        // (48 players with R$ 100 and R$ 10 leave just one booster for each of the others.)
+        if (split && split.prizes.length > 1 && split.prizes[0]! > 1) expect(split.packs!.places[0]![prices.indexOf(Math.min(...prices))]).toBeGreaterThanOrEqual(1)
+      }
+  })
+
+  test('the 1st is ahead of the 2nd, with the smallest booster that does it', () => {
+    // 2 of R$ 35 and 4 of R$ 30 for a top 4: one of each would tie with the 2nd.
+    const split = prizeSplit(14, { ...packs(20, [35, 30], 'up', { passOn: 7, storePercent: 10 }), places: 'third' })!
+    expect(split.packs).toMatchObject({ counts: [2, 4], worth: [95, 35, 30, 30] })
   })
 
   test('no place gets more than a higher one, and every paid place gets at least one', () => {
@@ -198,10 +228,10 @@ describe('boosters bought with what came in', () => {
         for (const round of ['up', 'down'] as const) {
           const split = prizeSplit(players, packs(20, prices, round))
           if (!split) continue
-          const { worth, places, each, extra } = split.packs!
+          const { worth, places, counts } = split.packs!
           expect(worth).toEqual([...worth].sort((a, b) => b - a))
           expect(Math.min(...split.prizes)).toBeGreaterThanOrEqual(1)
-          prices.forEach((_, k) => expect(places.reduce((sum, p) => sum + p[k]!, 0)).toBe(each + extra[k]!))
+          prices.forEach((_, k) => expect(places.reduce((sum, p) => sum + p[k]!, 0)).toBe(counts[k]))
         }
   })
 

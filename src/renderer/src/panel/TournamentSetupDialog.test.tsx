@@ -277,15 +277,14 @@ describe('the fee and the prizes', () => {
     type('Nome do booster 2', 'Set')
     type('Preço do booster 2 (R$)', '10')
     type(FEE, '25')
-    // R$ 50 over R$ 28: one of each, and R$ 22 left; or two, and the store completes R$ 6.
-    expect(screen.getByTestId('packs-result')).toHaveTextContent('1 de cada')
-    expect(screen.getByTestId('packs-result')).toHaveTextContent('Sobram R$ 22 para a loja')
+    // R$ 50, half for each kind: the cheaper comes in greater number.
+    expect(screen.getByTestId('packs-result')).toHaveTextContent('R$ 50 = 1 Play + 3 Set')
+    expect(screen.getByTestId('packs-result')).toHaveTextContent('Sobram R$ 2 para a loja')
     fireEvent.click(screen.getByRole('radio', { name: 'Para cima' }))
-    expect(screen.getByTestId('packs-result')).toHaveTextContent('2 de cada')
+    expect(screen.getByTestId('packs-result')).toHaveTextContent('2 Play + 2 Set')
     expect(screen.getByTestId('packs-result')).toHaveTextContent('A loja completa R$ 6')
-    // R$ 60: two of each and R$ 4 left, enough for most of a Set, not of a Play.
     type(FEE, '30')
-    expect(screen.getByTestId('packs-result')).toHaveTextContent('2 de cada + 1 Set')
+    expect(screen.getByTestId('packs-result')).toHaveTextContent('R$ 60 = 2 Play + 3 Set')
     expect(screen.getByTestId('packs-result')).toHaveTextContent('A loja completa R$ 6')
     type(FEE, '25')
     click('Continuar')
