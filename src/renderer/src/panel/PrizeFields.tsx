@@ -24,7 +24,7 @@ const HELP = {
   kinds: [
     ['Nome', 'Como o booster aparece na premiação e na TV.'],
     ['Preço', 'Quanto ele vale na conta. O pote é dividido pela soma dos preços.'],
-    ['Mais de um tipo', 'Sai a mesma quantidade de cada tipo. Exemplo: pote de R$ 320 com boosters de R$ 20 e R$ 12 dá 10 de cada.']
+    ['Mais de um tipo', 'O + adiciona o booster e abre outra linha; o × remove. Sai a mesma quantidade de cada tipo. Exemplo: pote de R$ 320 com boosters de R$ 20 e R$ 12 dá 10 de cada.']
   ],
   round: [
     ['Para baixo', 'Dá só os boosters que o pote paga. O dinheiro que sobra fica com a loja.'],
@@ -238,28 +238,42 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
   const set = kinds.reduce((sum, k) => sum + k.price, 0)
   const got = split?.packs
   const left = got ? got.budget - got.cost : 0
+  // The line just opened by the "+" is where the typing goes on.
+  const [opened, setOpened] = useState(-1)
   return (
     <div className="prize-packs">
+      <span className="prize-packs__title">
+        Boosters e preços <HelpTip topic="Boosters e preços" items={HELP.kinds} />
+      </span>
       {kinds.map((k, i) => (
         <div key={i} className="prize-packs__kind">
-          <input className="input" aria-label={`Nome do booster ${i + 1}`} placeholder="Nome do booster" maxLength={40} value={k.name} onChange={(e) => setKind(i, { name: e.target.value })} />
+          <input className="input" aria-label={`Nome do booster ${i + 1}`} placeholder="Nome do booster" autoFocus={i === opened} maxLength={40} value={k.name} onChange={(e) => setKind(i, { name: e.target.value })} />
           <span className="prize-packs__price">
             R$
             <input className="input" type="number" min={0} step="any" aria-label={`Preço do booster ${i + 1} (R$)`} placeholder="0" value={shown(k.price)} onChange={(e) => setKind(i, { price: typed(e.target.value) })} />
           </span>
-          <button type="button" className="btn btn--icon" aria-label={`Remover booster ${i + 1}`} disabled={kinds.length === 1} onClick={() => onChange({ ...packs, kinds: kinds.filter((_, j) => j !== i) })}>
-            ×
-          </button>
+          {i === kinds.length - 1 && kinds.length < MAX_PACK_KINDS ? (
+            <button
+              type="button"
+              className="btn btn--icon prize-packs__plus"
+              aria-label={`Adicionar booster ${i + 1}`}
+              title={k.price > 0 ? 'Adicionar e abrir outra linha' : 'Informe o preço para adicionar'}
+              disabled={k.price <= 0}
+              onClick={() => {
+                setOpened(kinds.length)
+                onChange({ ...packs, kinds: [...kinds, { name: '', price: 0 }] })
+              }}
+            >
+              +
+            </button>
+          ) : (
+            // The "+" turns into this one: the second click of a double click must not remove.
+            <button type="button" className="btn btn--icon" aria-label={`Remover booster ${i + 1}`} title="Remover" onClick={(e) => e.detail < 2 && onChange({ ...packs, kinds: kinds.filter((_, j) => j !== i) })}>
+              ×
+            </button>
+          )}
         </div>
       ))}
-      <div className="prize-packs__add">
-        {kinds.length < MAX_PACK_KINDS && (
-          <button type="button" className="link-btn" onClick={() => onChange({ ...packs, kinds: [...kinds, { name: '', price: 0 }] })}>
-            Adicionar outro booster
-          </button>
-        )}
-        <HelpTip topic="Boosters e preços" items={HELP.kinds} />
-      </div>
       <Choice label="Se der quebrado, arredondar" help={HELP.round} value={packs.round} options={[['down', 'Para baixo'], ['up', 'Para cima']]} onPick={(round) => onChange({ ...packs, round })} />
       {got && (
         <p className="prize-packs__result" data-testid="packs-result">

@@ -27,6 +27,7 @@
 - Na etapa 1, o dinheiro vem antes do prêmio: taxa, repasse e parte da loja são informados uma vez, e o que sobra é o pote de qualquer tipo de prêmio.
 - O link do check-in fica no topo da etapa dos inscritos, sempre aberto, e diz se já há QR code.
 - Cada linha a partir de "O prêmio é em" tem um "?" que abre um balão explicando as opções; um de cada vez, Esc ou clique fora fecha só o balão.
+- Boosters: a última linha tem "+"; ao clicar ele vira "×" e abre outra linha. Uma linha sem preço não entra na conta.
 - Quantos ganham: 1 a cada 3, sempre num top 3, 4, 8, 16, 32, 64… (o que cai no meio vai para baixo). Cada premiado recebe ao menos a inscrição (ou 1 booster); o resto do pote é dividido por colocação (1, 1/2, 1/3…), e se não sobrar um terço do pote para isso, premia menos gente. Uma tabela de referência mostra a faixa de jogadores de cada top. A tabela antiga só vale para torneios que já estavam em andamento.
 - Boosters pelo valor: cada tipo tem nome e preço. O arrecadado (sem repasse e parte da loja) dividido pela soma dos preços dá quantos entram de cada tipo, a mesma quantidade de todos, arredondado para baixo ou para cima. Eles são repartidos para cada colocação valer perto do seu percentual do pote. A sobra fica com a loja; o que falta, a loja completa. "Por jogador" continua existindo.
 - Na etapa 2, pote e prêmios à esquerda e os nomes à direita, 12 à vista e o resto rolando.
