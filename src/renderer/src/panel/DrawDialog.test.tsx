@@ -28,6 +28,13 @@ test('a tournament under way can draw one of its players', () => {
   expect(['p0', 'p1', 'p2']).toContain((cmd as { winner: string }).winner)
 })
 
+test('the card leaves the list on the TV to the share window', () => {
+  render(card(setup()))
+  expect(screen.queryByRole('button', { name: 'Mostrar inscritos na TV' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Conteúdo' }))
+  expect(screen.getByRole('button', { name: 'Mostrar inscritos na TV' })).toBeEnabled()
+})
+
 test('there is no draw before it starts, nor without a list', () => {
   const { rerender } = render(card(setup({ startedAt: null })))
   expect(screen.queryByRole('button', { name: 'Sortear' })).not.toBeInTheDocument()

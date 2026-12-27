@@ -504,13 +504,6 @@ export function ChampionshipCard({
         </div>
       )}
       {drawing && state && <DrawDialog championship={c} state={state} now={now} onTv={tvNames.length > 0} onClose={() => setDrawing(false)} />}
-      {!c.ended && roster?.entries.length ? (
-        !c.shares.some((s) => s.kind === 'roster') && (
-          <button type="button" className="link-btn champ__roster-tv" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
-            Mostrar inscritos na TV
-          </button>
-        )
-      ) : null}
       {listing && state && <RosterDialog id={c.id} state={state} now={now} onClose={() => setListing(false)} />}
 
       <footer className="champ__foot">
