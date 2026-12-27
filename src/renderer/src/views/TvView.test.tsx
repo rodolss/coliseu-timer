@@ -760,3 +760,17 @@ test('the list on the TV says which game it is for and keeps the QR code while c
   expect(within(screen.getByTestId('tv-roster')).getByText('Commander')).toBeInTheDocument()
   expect(screen.queryByText('Check-in aberto')).not.toBeInTheDocument()
 })
+
+test.each([
+  [2, [1, 1]],
+  [5, [2, 1, 1, 1]],
+  [18, [5, 5, 4, 4]]
+])('the list on the TV puts %i players in four columns, read downwards', (count, sizes) => {
+  const players = Array.from({ length: count }, (_, i) => ({ id: `p${i}`, name: `Jogador ${String.fromCharCode(65 + i)}`, phone: '', aliases: [] }))
+  const champ = makeChampionship({ shares: [{ kind: 'roster' }] })
+  const rosters = [{ id: champ.id, name: 'MAGIC', game: 'Magic', createdAt: NOW, fee: 20, entries: players.map((p) => ({ playerId: p.id, paidAt: null })) }]
+  render(<TvScreen tv={makeTv({ slots: [champ.id] })} championships={[champ]} now={NOW} state={makeState({ championships: [champ], players, rosters })} />)
+  const columns = within(screen.getByTestId('tv-roster')).getAllByRole('list').map((ul) => within(ul).getAllByRole('listitem').map((li) => li.textContent))
+  expect(columns.map((c) => c.length)).toEqual(sizes)
+  expect(columns.flat()).toEqual(players.map((p) => p.name))
+})

@@ -1333,7 +1333,7 @@
   white-space: nowrap;
 }
 
-/* The registration list: names in up to three columns, sized by its own box. */
+/* The registration list: names in four columns, sized by its own box. */
 .roster-board {
   container-type: size;
   display: grid;
@@ -1341,12 +1341,12 @@
   overflow: hidden;
 }
 
-/* Which tournament (and its QR code) on the left, the names on the right; one above the other when tall. */
+/* Which tournament (and its QR code) on the left, the names on the right; one above the other when tall or on a split TV. */
 .roster-board__body {
-  --names-w: 60cqw;
+  --names-w: 66cqw;
   --names-h: 82cqh;
   display: grid;
-  grid-template-columns: 30cqw minmax(0, 1fr);
+  grid-template-columns: 27cqw minmax(0, 1fr);
   gap: 3cqw;
   align-items: center;
   box-sizing: border-box;
@@ -1418,25 +1418,28 @@
   text-align: center;
 }
 
+.roster-board__columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5cqw;
+  /* Small enough for every row to fit the height, and for the longest name to fit its column. */
+  font-size: min(5.4cqh, calc(var(--names-h) / var(--rows) / 1.25), calc((var(--names-w) - 4.5cqw) / 4 / var(--chars) / 0.53));
+}
+
 .roster-board__names ul {
-  columns: var(--cols);
-  width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
-  text-align: center;
-  /* Small enough for every row to fit the height, and for a name to fit its column. */
-  font-size: min(5.4cqh, calc(var(--names-h) / var(--rows) / 1.25), calc(var(--names-w) / var(--cols) / 13));
 }
 
 .roster-board__names li {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  break-inside: avoid;
 }
 
-@container (max-aspect-ratio: 1 / 1) {
+@container (max-aspect-ratio: 5 / 4) {
   .roster-board__body {
     --names-w: 92cqw;
     --names-h: 50cqh;
