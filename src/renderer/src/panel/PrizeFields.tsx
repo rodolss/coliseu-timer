@@ -9,8 +9,8 @@ interface Props {
   players: number | null
   /** On a model the players are only an example. */
   example?: boolean
-  /** For a tournament being set up: what it costs to enter, asked first, whatever the prize is. */
-  fee?: { value: number | null; onChange: (fee: number | null) => void }
+  /** For a tournament being set up: its fee, told before. Only the settings show; the pot and the places are beside them. */
+  fee?: number | null
 }
 
 /** A number typed in a prize field: empty is 0, never negative. */
@@ -28,19 +28,16 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
   const amount = (n: number): string => prizeAmount(n, value.unit)
   // Chosen, a fixed pot may still be empty: until it is typed, the one worked out stands.
   const [fixed, setFixed] = useState(value.fixedPot !== null)
+  const settingUp = fee !== undefined
   // A tournament may charge and give no prize: then the fee stays out of the prize settings.
-  const [none, setNone] = useState(fee !== undefined && value.entry === 0 && value.fixedPot === null)
+  const [none, setNone] = useState(settingUp && value.entry === 0 && value.fixedPot === null)
   const pickPrize = (kind: PrizeConfig['unit'] | 'none') => {
     setNone(kind === 'none')
     if (kind === 'none') {
       setFixed(false)
       set({ unit: 'money', entry: 0, fixedPot: null })
-    } else if (kind === 'boosters') set({ unit: 'boosters', passOn: 0, ...(fee ? { entry: 0 } : {}) })
-    else set({ unit: 'money', ...(fee ? { entry: fee.value ?? 0 } : {}) })
-  }
-  const typeFee = (raw: string) => {
-    fee?.onChange(raw === '' ? null : typed(raw))
-    if (money && !none) set({ entry: typed(raw) })
+    } else if (kind === 'boosters') set({ unit: 'boosters', passOn: 0, ...(settingUp ? { entry: 0 } : {}) })
+    else set({ unit: 'money', ...(settingUp ? { entry: fee ?? 0 } : {}) })
   }
   const pickFixed = (on: boolean) => {
     setFixed(on)
@@ -49,15 +46,10 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
 
   return (
     <div className="prize-steps">
-      {fee && (
-        <div className="prize-account">
-          <Line label="Taxa de inscrição (R$)" hint="O que cada jogador paga para entrar" value={fee.value ?? ''} onType={typeFee} result={null} />
-        </div>
-      )}
       <Choice<PrizeConfig['unit'] | 'none'>
         label="O prêmio é em"
         value={none ? 'none' : value.unit}
-        options={[['money', 'Reais'], ['boosters', 'Boosters'], ...(fee ? [['none', 'Sem prêmio'] as ['none', string]] : [])]}
+        options={[['money', 'Reais'], ['boosters', 'Boosters'], ...(settingUp ? [['none', 'Sem prêmio'] as ['none', string]] : [])]}
         onPick={pickPrize}
       />
       {!none && <Choice label="O pote é definido" value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
@@ -65,8 +57,8 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
       {!none && (
         <div className="prize-account">
           {example && players !== null && <p className="prize-account__example">Exemplo com {playersLabel(players)}</p>}
-          {fee && money ? (
-            // The fee is typed above; here, what it brings in.
+          {settingUp && money ? (
+            // The fee is typed before; here, what it brings in.
             <div className="prize-line">
               <span className="prize-line__text">
                 <strong>Inscrições</strong>
@@ -115,35 +107,43 @@ export function PrizeFields({ value, onChange, players, example = false, fee }: 
               result={split && value.storePercent > 0 ? `− ${amount(split.store)}` : null}
             />
           )}
-          {split ? (
-            <>
-              <p className="prize-account__pot" data-testid="prize-pot">
-                Pote <strong>{amount(split.pot)}</strong>
-              </p>
-              {fixed && value.entry > 0 && (
-                <p className="field-hint prize-account__left">{split.store < 0 ? `A loja completa ${amount(-split.store)}.` : `Ficam ${amount(split.store)} para a loja.`}</p>
-              )}
-            </>
-          ) : (
-            <p className="field-hint prize-account__left">{players === null ? 'Os valores aparecem quando houver o número de jogadores.' : money ? `Informe a ${fee ? 'taxa de inscrição' : 'inscrição'} para calcular a premiação.` : 'Informe os boosters por jogador para calcular a premiação.'}</p>
+          {!settingUp && split && (
+            <p className="prize-account__pot" data-testid="prize-pot">
+              Pote <strong>{amount(split.pot)}</strong>
+            </p>
+          )}
+          {split && fixed && value.entry > 0 && money && (
+            <p className="field-hint prize-account__left">{split.store < 0 ? `A loja completa ${amount(-split.store)}.` : `Ficam ${amount(split.store)} para a loja.`}</p>
+          )}
+          {!split && !settingUp && (
+            <p className="field-hint prize-account__left">
+              {players === null ? 'Os valores aparecem quando houver o número de jogadores.' : money ? 'Informe a inscrição para calcular a premiação.' : 'Informe os boosters por jogador para calcular a premiação.'}
+            </p>
           )}
         </div>
       )}
 
-      {!none && split && (
+      {!settingUp && split && (
         <div className="prize-places">
           <h4>Cada colocação ganha</h4>
-          <ol className="prize-table__list" aria-label="Premiação">
-            {split.prizes.map((prize, i) => (
-              <li key={i} className="prize-table__row">
-                <span className="prize-table__place">{i + 1}º</span>
-                <strong>{amount(prize)}</strong>
-              </li>
-            ))}
-          </ol>
+          <PrizePlaces prizes={split.prizes} unit={value.unit} />
         </div>
       )}
     </div>
+  )
+}
+
+/** What each place gets. */
+export function PrizePlaces({ prizes, unit }: { prizes: number[]; unit: PrizeConfig['unit'] }) {
+  return (
+    <ol className="prize-table__list" aria-label="Premiação">
+      {prizes.map((prize, i) => (
+        <li key={i} className="prize-table__row">
+          <span className="prize-table__place">{i + 1}º</span>
+          <strong>{prizeAmount(prize, unit)}</strong>
+        </li>
+      ))}
+    </ol>
   )
 }
 

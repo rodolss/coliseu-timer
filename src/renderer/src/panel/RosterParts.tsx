@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { playersLabel } from '@shared/format'
 import type { AppState } from '@shared/model'
 import { prizeAmount } from '@shared/prize'
-import { debtsOf, parseNames, parseTom, type Person } from '@shared/roster'
+import { debtsOf, fitRoster, parseNames, parseTom, rosterRoom, type Person } from '@shared/roster'
 import { dispatch } from '../api'
 import { CloseIcon } from '../components/icons'
 import { toast } from '../components/toast'
@@ -17,55 +17,71 @@ export function RosterAdd({ id, state }: { id: string; state: AppState | null })
   const [name, setName] = useState('')
   const [pasting, setPasting] = useState(false)
   const [pasted, setPasted] = useState('')
-  const add = (people: Person[]) => dispatch({ type: 'roster/add', id, people })
+  /** Who did not fit in the store the last time a whole list came in. */
+  const [leftOut, setLeftOut] = useState<Person[]>([])
+  const capacity = state?.settings.storeCapacity ?? 0
+  const full = state !== null && rosterRoom(state, id) === 0
+  const fit = (people: Person[]) => (state ? fitRoster(state, id, people) : { fits: people, leftOut: [] })
+  const add = (people: Person[]): number => {
+    const { fits, leftOut: out } = fit(people)
+    setLeftOut(out)
+    if (fits.length > 0) dispatch({ type: 'roster/add', id, people: fits })
+    return fits.length
+  }
   const addTyped = (e: FormEvent) => {
     e.preventDefault()
     if (name.trim()) add([{ name: name.trim() }])
     setName('')
   }
-  const found = parseNames(pasted)
+  const found = fit(parseNames(pasted).map((n) => ({ name: n })))
+  const outside = pasting && pasted ? found.leftOut : leftOut
   const readTom = async (file: File | undefined) => {
     if (!file) return
     const people = parseTom(await file.text())
     if (people.length === 0) return toast('Nenhum jogador nesse arquivo do TOM')
-    add(people)
-    toast(`${playersLabel(people.length)} do TOM na lista`)
+    toast(`${playersLabel(add(people))} do TOM na lista`)
   }
   return (
     <>
       <form className="roster__add" onSubmit={addTyped}>
-        <input className="input form-row__grow" aria-label="Nome do jogador" list="roster-players" placeholder="Nome do jogador" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <input className="input form-row__grow" aria-label="Nome do jogador" list="roster-players" placeholder="Nome do jogador" value={name} onChange={(e) => setName(e.target.value)} disabled={full} autoFocus />
         <datalist id="roster-players">
           {state?.players.map((p) => (
             <option key={p.id} value={p.name} />
           ))}
         </datalist>
-        <button type="submit" className="btn btn--primary">
+        <button type="submit" className="btn btn--primary" disabled={full}>
           Adicionar
         </button>
-        <button type="button" className="btn" aria-expanded={pasting} onClick={() => setPasting((v) => !v)}>
+        <button type="button" className="btn" aria-expanded={pasting} disabled={full} onClick={() => setPasting((v) => !v)}>
           Colar lista
         </button>
-        <label className="btn roster__tom">
+        <label className={`btn roster__tom${full ? ' roster__tom--off' : ''}`}>
           Ler TOM
-          <input type="file" accept=".tdf,.xml" aria-label="Arquivo do TOM" onChange={(e) => void readTom(e.target.files?.[0]).then(() => (e.target.value = ''))} />
+          <input type="file" accept=".tdf,.xml" aria-label="Arquivo do TOM" disabled={full} onChange={(e) => void readTom(e.target.files?.[0]).then(() => (e.target.value = ''))} />
         </label>
       </form>
-      {pasting && (
+      {(full || outside.length > 0) && (
+        <p className="form-error" role="alert">
+          {full && `Lista cheia: a loja comporta ${playersLabel(capacity)} (Configurações › Sua loja). `}
+          {outside.length > 0 && `Não cabem na loja (${playersLabel(capacity)}): ${outside.map((p) => p.name).join(', ')}`}
+        </p>
+      )}
+      {pasting && !full && (
         <div className="roster__paste">
           <textarea className="input" aria-label="Lista copiada do site" rows={6} placeholder="Selecione a lista no site do jogo, copie e cole aqui (um nome por linha)" value={pasted} onChange={(e) => setPasted(e.target.value)} />
-          {found.length > 0 && <p className="field-hint">Vão entrar: {found.join(', ')}</p>}
+          {found.fits.length > 0 && <p className="field-hint">Vão entrar: {found.fits.map((p) => p.name).join(', ')}</p>}
           <button
             type="button"
             className="btn btn--primary"
-            disabled={found.length === 0}
+            disabled={found.fits.length === 0}
             onClick={() => {
-              add(found.map((n) => ({ name: n })))
+              add([...found.fits, ...found.leftOut])
               setPasted('')
               setPasting(false)
             }}
           >
-            Adicionar {found.length} {found.length === 1 ? 'nome' : 'nomes'}
+            Adicionar {found.fits.length} {found.fits.length === 1 ? 'nome' : 'nomes'}
           </button>
         </div>
       )}

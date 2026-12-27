@@ -71,6 +71,30 @@ describe('the list of a tournament', () => {
   })
 })
 
+describe('the store is full', () => {
+  const show = (storeCapacity: number) => render(<RosterDialog id="c1" state={{ ...state, settings: { ...state.settings, storeCapacity } }} now={NOW} onClose={vi.fn()} />)
+
+  test('nobody else gets in, and it says why', () => {
+    show(2)
+    expect(screen.getByRole('alert')).toHaveTextContent('Lista cheia: a loja comporta 2 jogadores')
+    expect(screen.getByLabelText('Nome do jogador')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Colar lista' })).toBeDisabled()
+    expect(screen.getByLabelText('Arquivo do TOM')).toBeDisabled()
+  })
+
+  test('a pasted list that does not fit names who stays out before adding', () => {
+    show(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Colar lista' }))
+    fireEvent.change(screen.getByLabelText('Lista copiada do site'), { target: { value: 'Duda\nEdu\nFabi' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Não cabem na loja (3 jogadores): Edu, Fabi')
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar 1 nome' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/add', id: 'c1', people: [{ name: 'Duda' }] })
+    // Still there after adding: nobody is dropped in silence.
+    expect(screen.getByRole('alert')).toHaveTextContent('Edu, Fabi')
+  })
+})
+
 describe('closing the registrations', () => {
   const show = (over: object) => {
     const onClose = vi.fn()

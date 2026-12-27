@@ -33,6 +33,35 @@ export function parseTom(xml: string): Person[] {
   })
 }
 
+/** How many more people a tournament's list takes: the store's seats, less who is on it. */
+export function rosterRoom(state: AppState, id: string): number {
+  return Math.max(0, state.settings.storeCapacity - (state.rosters.find((r) => r.id === id)?.entries.length ?? 0))
+}
+
+/** Who still fits on a tournament's list, in order; whoever is already on it takes no new seat. */
+export function fitRoster(state: AppState, id: string, people: Person[]): { fits: Person[]; leftOut: Person[] } {
+  const keysOf = (p: { name: string; aliases: string[] }): string[] => [p.name, ...p.aliases].map(nameKey)
+  const listed = new Set(state.rosters.find((r) => r.id === id)?.entries.map((e) => e.playerId))
+  const taken = new Set(state.players.filter((p) => listed.has(p.id)).flatMap(keysOf))
+  let room = rosterRoom(state, id)
+  const fits: Person[] = []
+  const leftOut: Person[] = []
+  for (const person of people) {
+    const keys = [person.name, person.alias ?? ''].map(nameKey).filter(Boolean)
+    if (!keys.some((k) => taken.has(k))) {
+      if (room === 0) {
+        leftOut.push(person)
+        continue
+      }
+      room -= 1
+      const known = state.players.find((p) => keysOf(p).some((k) => keys.includes(k)))
+      for (const k of [...keys, ...(known ? keysOf(known) : [])]) taken.add(k)
+    }
+    fits.push(person)
+  }
+  return { fits, leftOut }
+}
+
 /** Before its first start a tournament goes through its registrations: open, then closed. Null once started or ended. */
 export function registrationStage(c: Championship): 'open' | 'closed' | null {
   if (c.startedAt !== null || c.ended || c.timer.status !== 'ready') return null

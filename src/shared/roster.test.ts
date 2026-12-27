@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, type Command } from './commands'
 import type { AppState, NewId } from './model'
 import { defaultState, parseState } from './persistence'
-import { debtsOf, monthReport, parseNames, parseTom, pendencies, playerStats } from './roster'
+import { debtsOf, fitRoster, monthReport, parseNames, parseTom, pendencies, playerStats } from './roster'
 
 const DAY = 86_400_000
 const NOW = new Date(2026, 11, 10, 14).getTime()
@@ -150,5 +150,36 @@ describe('the entry fee, told before anyone is on the list', () => {
   test('means nothing for a tournament that does not exist', () => {
     const { s } = setup()
     expect(run(s, { type: 'roster/fee', id: 'nope', fee: 35 }).rosters).toEqual([])
+  })
+})
+
+describe('no more people than the store seats', () => {
+  const small = () => {
+    const { s, id } = setup()
+    return { s: { ...s, settings: { ...s.settings, storeCapacity: 3 } }, id }
+  }
+
+  test('a list stops at the capacity, and who is left out is not registered either', () => {
+    const { s, id } = small()
+    const next = add(s, id, ['Ana', 'Bia', 'Caio', 'Duda', 'Edu'])
+    expect(next.rosters[0]!.entries).toHaveLength(3)
+    expect(next.championships[0]!.players).toBe(3)
+    expect(next.players.map((p) => p.name)).toEqual(['Ana', 'Bia', 'Caio'])
+    expect(add(next, id, ['Duda'])).toBe(next)
+  })
+
+  test('says who does not fit; repeated names take no seat', () => {
+    const { s, id } = small()
+    const next = add(s, id, ['Ana', 'Bia'])
+    const { fits, leftOut } = fitRoster(next, id, ['ana', 'Caio', 'CAIO', 'Duda'].map((name) => ({ name })))
+    expect(fits.map((p) => p.name)).toEqual(['ana', 'Caio', 'CAIO'])
+    expect(leftOut.map((p) => p.name)).toEqual(['Duda'])
+  })
+
+  test('someone leaving opens a seat', () => {
+    const { s, id } = small()
+    const full = add(s, id, ['Ana', 'Bia', 'Caio'])
+    const freed = run(full, { type: 'roster/remove', id, playerId: playerId(full, 'Bia') })
+    expect(add(freed, id, ['Duda']).rosters[0]!.entries).toHaveLength(3)
   })
 })

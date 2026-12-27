@@ -20,7 +20,7 @@ import {
 } from './timer'
 import { localTime } from './local-time'
 import { GAME_LOGOS } from './game-logos'
-import { nameKey, registrationStage, type Person } from './roster'
+import { fitRoster, nameKey, registrationStage, type Person } from './roster'
 import { putShare, shareKey, type Share, type ShareMode } from './share'
 import { tickState } from './tick'
 
@@ -205,7 +205,8 @@ function addToRoster(state: AppState, id: string, people: Person[], now: number,
   const roster: Roster = existing ?? emptyRoster(state, c!, now)
   const players = [...state.players]
   const entries = [...roster.entries]
-  for (const person of people) {
+  // Never more people than the store seats.
+  for (const person of fitRoster(state, id, people.filter((p) => p.name.trim())).fits) {
     const name = person.name.replace(/\s+/g, ' ').trim()
     if (!name) continue
     const keys = [name, person.alias ?? ''].filter(Boolean).map(nameKey)

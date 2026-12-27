@@ -43,9 +43,9 @@ const listed = () => makeChampionship({ id: 'c1', name: 'Standard', players: 2, 
 const current = () => screen.getByRole('list', { name: 'Etapas' }).querySelector('[aria-current="step"]')
 
 describe('step by step', () => {
-  test('the fee and the prizes, then names and payments, then tables; the last one closes the registrations', async () => {
+  test('the fee, then names and payments, then tables; the last one closes the registrations', async () => {
     const { c, dispatch, onClose } = await open()
-    expect(current()).toHaveTextContent('Premiação e taxa')
+    expect(current()).toHaveTextContent('Taxa de inscrição')
     click('Continuar')
     expect(current()).toHaveTextContent('Inscritos e pagamentos')
     click('Continuar sem lista')
@@ -63,8 +63,12 @@ describe('step by step', () => {
   test('with names already on the list, it opens on them', async () => {
     const { dispatch } = await open(listed(), people)
     expect(current()).toHaveTextContent('Inscritos e pagamentos')
-    expect(screen.getByText('2 inscritos · 1 pago · Entrada R$ 20')).toBeInTheDocument()
-    expect(screen.getByText(/^Pote R\$ 40/)).toBeInTheDocument()
+    expect(screen.getByText('2 inscritos · 1 pago')).toBeInTheDocument()
+    expect(screen.getByText('Entrada R$ 20')).toBeInTheDocument()
+    // The pot and the prizes stay beside the names.
+    const pot = within(screen.getByRole('complementary', { name: 'Pote e premiação' }))
+    expect(pot.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 40')
+    expect(pot.getByRole('list', { name: 'Premiação' })).toHaveTextContent('1ºR$ 40')
     fireEvent.click(within(screen.getByRole('listitem', { name: 'Bruno Lima' })).getByRole('switch', { name: 'Pago' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'c1', playerId: 'b', paid: true })
     click('Continuar')
@@ -147,15 +151,12 @@ describe('rounds and tables', () => {
 })
 
 describe('the fee and the prizes', () => {
-  const prizeRows = () => within(screen.getByRole('list', { name: 'Premiação' })).getAllByRole('listitem').map((li) => li.textContent)
-
-  test('nobody is in yet: the fee makes an example pot, and is kept for the payments', async () => {
+  test('the first step asks only the fee, and keeps it for the payments and the prizes', async () => {
     const { c, dispatch } = await open()
     expect(screen.getByLabelText(FEE)).toHaveValue(20)
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('prize-pot')).not.toBeInTheDocument()
     type(FEE, '25')
-    expect(screen.getByText('Exemplo com 8 jogadores')).toBeInTheDocument()
-    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 200')
-    expect(prizeRows()).toEqual(['1ºR$ 100', '2ºR$ 60', '3ºR$ 40'])
     click('Continuar')
     expect(dispatch.mock.calls).toEqual([
       [{ type: 'championship/update', id: c.id, patch: { prize: { ...c.prize, entry: 25 } } }],
@@ -163,30 +164,43 @@ describe('the fee and the prizes', () => {
     ])
   })
 
-  test('closing the window keeps what was typed', async () => {
+  test('Enter goes on; closing the window keeps what was typed', async () => {
     const { c, dispatch, onClose } = await open()
     type(FEE, '25')
+    fireEvent.submit(screen.getByLabelText(FEE).closest('form')!)
+    expect(screen.getByLabelText('Nome do jogador')).toBeInTheDocument()
+    click('Voltar')
+    dispatch.mockClear()
+    type(FEE, '30')
     click('Fechar janela')
-    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/fee', id: c.id, fee: 25 })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/fee', id: c.id, fee: 30 })
     expect(onClose).toHaveBeenCalled()
+  })
+
+  test('the prizes are adjusted beside the names, and the pot follows at once', async () => {
+    const { c, dispatch } = await open(listed(), people)
+    type('Parte da loja (%)', '50')
+    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 20')
+    click('Continuar')
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize: { ...c.prize, storePercent: 50 } } })
   })
 
   test('a tournament without prizes still has a fee', async () => {
     const { c, dispatch } = await open(makeChampionship({ name: 'Lorcana', prize: NO_PRIZE, registrationClosedAt: null }))
-    expect(screen.getByRole('radio', { name: 'Sem prêmio' })).toBeChecked()
     type(FEE, '25')
-    expect(screen.queryByTestId('prize-pot')).not.toBeInTheDocument()
     click('Continuar')
+    expect(screen.getByRole('radio', { name: 'Sem prêmio' })).toBeChecked()
+    expect(screen.getByText('Este torneio não tem premiação.')).toBeInTheDocument()
     expect(dispatch.mock.calls).toEqual([[{ type: 'roster/fee', id: c.id, fee: 25 }]])
   })
 
   test('prizes in boosters keep the fee in reais apart', async () => {
-    const { c, dispatch } = await open()
+    const { c, dispatch } = await open(listed(), people)
     fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
     type('Boosters por jogador', '2')
+    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote 4 boosters')
+    click('Voltar')
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize: { ...c.prize, unit: 'boosters', entry: 2 } } })
     expect(screen.getByLabelText(FEE)).toHaveValue(20)
-    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote 16 boosters')
-    click('Continuar')
-    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: c.id, patch: { prize: { ...c.prize, unit: 'boosters', entry: 2 } } })
   })
 })
