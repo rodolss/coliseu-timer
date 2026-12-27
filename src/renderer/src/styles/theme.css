@@ -27,7 +27,36 @@
   --dur-fast: 140ms;
   --dur: 240ms;
   --surface: #111;
-  --surface-2: #181818;
+  /* The organizer's surfaces, lines and states. On the page itself, not on the panel: dialogs, menus
+     and messages are drawn outside the panel and need them too. */
+  --bg-app: #0a0a0b;
+  --surface-1: #121214;
+  --surface-2: #18181b;
+  --surface-3: #202024;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --muted: #a1a1aa;
+  --faint: #71717a;
+  --ok: #22c55e;
+  --amber: #f59e0b;
+  --orange: #fb923c;
+  --blue: #60a5fa;
+  /* The scales new screens are made with (docs/design-system.md). */
+  --text-xs: 0.72rem;
+  --text-sm: 0.8rem;
+  --text-md: 0.9rem;
+  --text-lg: 1.05rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.9rem;
+  --space-1: 0.2rem;
+  --space-2: 0.35rem;
+  --space-3: 0.5rem;
+  --space-4: 0.7rem;
+  --space-5: 1rem;
+  --space-6: 1.4rem;
+  --z-dialog: 10;
+  --z-menu: 1000;
+  --z-toast: 1100;
   --hairline: rgba(255, 255, 255, 0.08);
   /* Panel headings (the TVs keep --font-title): a clean DIN-like face that ships with Windows. */
   --font-display: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif;

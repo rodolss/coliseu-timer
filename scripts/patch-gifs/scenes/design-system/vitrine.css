@@ -1,0 +1,93 @@
+/* The page around the samples; the samples themselves only use the program's own styles. */
+html:has(.ds),
+body:has(.ds),
+#root:has(.ds) {
+  height: auto;
+  overflow: visible;
+}
+
+.ds {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.ds h1 {
+  margin: 0;
+  font: 800 var(--text-2xl) var(--font-display);
+}
+
+.ds__part {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+
+.ds__part > h2 {
+  margin: 0;
+  font: 700 var(--text-lg) var(--font-display);
+}
+
+.ds__colors,
+.ds__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+}
+
+.ds__row--base {
+  align-items: baseline;
+}
+
+.ds__colors strong {
+  width: 9rem;
+}
+
+.ds__colors span {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.ds__colors i {
+  width: 5.2rem;
+  height: 2.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.ds__space {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.ds__space i {
+  height: 1.4rem;
+  background: var(--red);
+}
+
+.ds__radius {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-strong);
+  font-size: var(--text-xs);
+}
+
+.ds__icons {
+  color: var(--muted);
+}
+
+.ds__two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}

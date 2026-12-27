@@ -18,7 +18,8 @@
     "release": "npm version minor -m \"release: v%s\" && git push --follow-tags",
     "leia-me": "electron scripts/leia-me-pdf.mjs",
     "patch-gifs": "vite build --config scripts/patch-gifs/vite.config.mjs && electron scripts/patch-gifs/record.mjs",
-    "novidades": "vite build --config scripts/patch-gifs/vite.config.mjs && electron scripts/patch-gifs/preview.mjs"
+    "novidades": "vite build --config scripts/patch-gifs/vite.config.mjs && electron scripts/patch-gifs/preview.mjs",
+    "design-system": "vite build --config scripts/patch-gifs/vite.config.mjs && electron scripts/patch-gifs/design-system.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

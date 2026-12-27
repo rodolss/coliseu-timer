@@ -21,7 +21,9 @@ export default defineConfig({
           name: 'renderer',
           environment: 'jsdom',
           include: ['src/renderer/**/*.test.{ts,tsx}'],
-          setupFiles: ['src/renderer/src/test-setup.ts']
+          setupFiles: ['src/renderer/src/test-setup.ts'],
+          // The design system's test reads the style sheets as text; without this they come empty.
+          css: { include: [/[?&]raw/] }
         }
       }
     ]
