@@ -104,9 +104,17 @@ function View() {
           <button type="button" className="btn btn--icon prize-packs__plus" aria-label="Adicionar linha">
             +
           </button>
-          <button type="button" className="chip-btn">
+          <button type="button" className="chip-btn chip-btn--on">
             <TvIcon />
             TV Entrada
+          </button>
+          <button type="button" className="chip-btn chip-btn--off">
+            <TvIcon />
+            Fora das TVs
+          </button>
+          <button type="button" className="chip-btn chip-btn--add">
+            <TvIcon />
+            Adicionar outro
           </button>
           <button type="button" className="link-btn">
             Mostrar inscritos na TV

@@ -1662,9 +1662,33 @@ button.chip-btn:hover {
   cursor: default;
 }
 
-.champ__tvs--none {
-  color: var(--faint);
-  font-style: italic;
+/* What it does, by colour: green is on a TV now, yellow is on none, blue puts something there. */
+.chip-btn--on,
+.chip-btn--off,
+.chip-btn--add,
+.share {
+  --chip: var(--ok);
+  border-color: color-mix(in srgb, var(--chip) 60%, transparent);
+  background: color-mix(in srgb, var(--chip) 16%, var(--surface-2));
+  color: #fff;
+}
+
+.chip-btn--off {
+  --chip: var(--phase-warn);
+}
+
+.chip-btn--add {
+  --chip: var(--blue);
+}
+
+.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add) svg,
+.share > svg {
+  color: var(--chip);
+}
+
+button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
+  border-color: var(--chip);
+  background: color-mix(in srgb, var(--chip) 28%, var(--surface-2));
 }
 
 .share {
@@ -1673,21 +1697,26 @@ button.chip-btn:hover {
   align-items: center;
   gap: 0.5rem;
   min-height: 2rem;
-  padding: 0.2rem 0.5rem 0.2rem 0.3rem;
-  border: 1px solid var(--border);
+  padding: 0.2rem 0.3rem 0.2rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--chip) 60%, transparent);
   border-radius: 999px;
-  background: var(--surface-2);
   font-size: 0.8rem;
 }
 
-.share--live {
-  padding-left: 0.65rem;
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #bbf7d0;
+.share .link-btn {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-decoration: none;
 }
 
-.share--live svg {
-  color: var(--ok);
+.share .link-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.share .link-btn--danger:hover {
+  background: var(--red);
 }
 
 .share__thumb {
@@ -1701,9 +1730,9 @@ button.chip-btn:hover {
   color: var(--muted);
 }
 
-.share--live .share__label {
-  color: #bbf7d0;
-  font-weight: 600;
+.share .share__label {
+  color: #fff;
+  font-weight: 700;
 }
 
 .link-btn {

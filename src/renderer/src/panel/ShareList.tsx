@@ -20,7 +20,7 @@ interface Props {
 export function ShareList({ shares, now, where, hint, onShare, onAdd, onSwap, onRemove }: Props) {
   if (shares.length === 0) {
     return (
-      <button type="button" className="chip-btn" onClick={onShare} title={hint}>
+      <button type="button" className="chip-btn chip-btn--add" onClick={onShare} title={hint}>
         <ShareIcon />
         Compartilhar Conteúdo
       </button>
@@ -46,7 +46,7 @@ export function ShareList({ shares, now, where, hint, onShare, onAdd, onSwap, on
         )
       })}
       {shares.length < MAX_SHARES && (
-        <button type="button" className="chip-btn" onClick={onAdd} title="Mostrar um segundo conteúdo, ao lado deste">
+        <button type="button" className="chip-btn chip-btn--add" onClick={onAdd} title="Mostrar um segundo conteúdo, ao lado deste">
           <ShareIcon />
           Adicionar outro
         </button>

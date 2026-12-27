@@ -3478,6 +3478,23 @@
   border-top: 1px solid #222;
 }
 
+.setup__tools-label {
+  margin-right: 0.2rem;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.setup__tools :is(.chip-btn, .share) {
+  min-height: 2.5rem;
+  font-size: 0.9rem;
+}
+
+.setup__tools .share .link-btn {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.84rem;
+}
+
 .setup__tools .champ__more {
   margin-left: auto;
 }

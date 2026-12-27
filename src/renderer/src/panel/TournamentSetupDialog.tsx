@@ -281,7 +281,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               {split?.packs && split.packs.cost > split.packs.budget && <p className="setup__income">Loja completa {money(split.packs.cost - split.packs.budget)}</p>}
               {split && split.passedOn > 0 && <p className="setup__income">Repasse {prizeAmount(split.passedOn, unit)}</p>}
               {hasList && !c.shares.some((s) => s.kind === 'roster') && (
-                <button type="button" className="link-btn" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
+                <button type="button" className="chip-btn chip-btn--add" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
                   Mostrar inscritos na TV
                 </button>
               )}
@@ -354,7 +354,10 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
 
       </div>
 
-      {tools && <div className="setup__tools">{tools}</div>}
+      {tools && <div className="setup__tools" role="group" aria-label="Nas TVs">
+          <span className="setup__tools-label">Nas TVs</span>
+          {tools}
+        </div>}
     </Dialog>
   )
 }

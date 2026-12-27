@@ -218,13 +218,13 @@ export function ChampionshipCard({
           label={
             <>
               <TvIcon />
-              <span className={tvNames.length ? undefined : 'champ__tvs--none'}>{tvNames.length ? tvNames.join(' · ') : 'Fora das TVs'}</span>
+              <span>{tvNames.length ? tvNames.join(' · ') : 'Fora das TVs'}</span>
             </>
           }
           ariaLabel={`TVs de ${c.name}`}
           title="Escolher em quais TVs ele aparece"
           align="start"
-          className="chip-btn"
+          className={`chip-btn ${tvNames.length ? 'chip-btn--on' : 'chip-btn--off'}`}
         >
           {() => (
             <>
@@ -245,7 +245,7 @@ export function ChampionshipCard({
           )}
         </Menu>
       ) : (
-        <span className={`chip-btn chip-btn--static${tvNames.length ? '' : ' champ__tvs--none'}`}>
+        <span className={`chip-btn chip-btn--static ${tvNames.length ? 'chip-btn--on' : 'chip-btn--off'}`}>
           <TvIcon />
           {tvNames.length ? tvNames.join(' · ') : 'Fora das TVs'}
         </span>
