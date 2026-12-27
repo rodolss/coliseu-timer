@@ -7,7 +7,8 @@ import { dispatch } from '../api'
 import { toast } from '../components/toast'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Frame } from '../components/Frame'
-import { PlusIcon } from '../components/icons'
+import { HelpTip, type HelpItem } from '../components/HelpTip'
+import { ChevronIcon, PlusIcon } from '../components/icons'
 import { imageSrc } from '../media'
 import { FormatPicker } from './FormatPicker'
 import { FormBlock, GameTiles, SummaryCard } from './TournamentParts'
@@ -16,6 +17,12 @@ const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Jul
 const WEEKDAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 const CHECKIN_CHOICES = [15, 30, 45, 60]
+const REPEAT_HELP: readonly HelpItem[] = [
+  ['Uma vez', 'Acontece só na data escolhida.'],
+  ['Toda semana', 'Repete no mesmo dia da semana, toda semana.'],
+  ['Quinzenal', 'Semana sim, semana não: repete a cada 14 dias, a partir da data escolhida.'],
+  ['Mensal', 'Repete no mesmo dia da semana e na mesma posição do mês: se a data for o 1º sábado, será sempre o 1º sábado de cada mês (o 5º vira o último do mês).']
+]
 
 const dayOf = (date: string) => {
   const [y, m, d] = date.split('-').map(Number)
@@ -116,7 +123,7 @@ export function CalendarDialog({ state, now, onClose, page = false }: { state: A
         </button>
       }
       actions={
-        <button type="button" className="btn btn--primary" onClick={onClose}>
+        <button type="button" className="btn" onClick={onClose}>
           Fechar
         </button>
       }
@@ -124,13 +131,13 @@ export function CalendarDialog({ state, now, onClose, page = false }: { state: A
       <div className="cal">
         <header className="cal__head">
           <button type="button" className="btn btn--ghost btn--icon" aria-label="Mês anterior" onClick={() => shift(-1)}>
-            ‹
+            <ChevronIcon turn="left" />
           </button>
           <h3 className="cal__month" data-testid="calendar-month">
             {MONTHS[month.month]} {month.year}
           </h3>
           <button type="button" className="btn btn--ghost btn--icon" aria-label="Próximo mês" onClick={() => shift(1)}>
-            ›
+            <ChevronIcon turn="right" />
           </button>
           <button type="button" className="btn btn--sm" disabled={thisMonth} onClick={() => setMonth({ year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() })}>
             Hoje
@@ -272,17 +279,7 @@ function EventForm({ state, editing, onDone }: { state: AppState; editing: Exclu
             <div className="field">
               <span className="field__label-row">
                 Repetição
-                <span className="info-tip">
-                  <button type="button" className="info-tip__btn" aria-label="Sobre as opções de repetição">
-                    i
-                  </button>
-                  <span className="info-tip__box" role="tooltip">
-                    <strong>Uma vez</strong> acontece só na data escolhida.
-                    <strong>Toda semana</strong> repete no mesmo dia da semana, toda semana.
-                    <strong>Quinzenal</strong> semana sim, semana não: repete a cada 14 dias, a partir da data escolhida.
-                    <strong>Mensal</strong> repete no mesmo dia da semana e na mesma posição do mês: se a data for o 1º sábado, será sempre o 1º sábado de cada mês (o 5º vira o último do mês).
-                  </span>
-                </span>
+                <HelpTip topic="Repetição" items={REPEAT_HELP} />
               </span>
               <div className="cal-form__repeat">
                 <div className="segmented" role="radiogroup" aria-label="Repetição">

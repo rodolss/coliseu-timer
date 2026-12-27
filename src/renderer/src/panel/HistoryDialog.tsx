@@ -20,7 +20,7 @@ export function HistoryDialog({ history, onClose }: { history: TournamentRecord[
       onClose={onClose}
       wide
       actions={
-        <button type="button" className="btn btn--primary" onClick={onClose}>
+        <button type="button" className="btn" onClick={onClose}>
           Fechar
         </button>
       }

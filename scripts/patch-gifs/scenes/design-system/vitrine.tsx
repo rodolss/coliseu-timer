@@ -17,7 +17,7 @@ import './vitrine.css'
 const COLORS: [string, string[]][] = [
   ['Base', ['--bg', '--bg-app', '--surface-1', '--surface-2', '--surface-3', '--border', '--border-strong']],
   ['Texto', ['--text', '--muted', '--steel', '--faint']],
-  ['Marca e estados', ['--red', '--red-soft', '--ok', '--amber', '--orange', '--blue']],
+  ['Marca e estados', ['--red', '--red-soft', '--ok', '--amber', '--orange', '--blue', '--featured']],
   ['Cronômetro', ['--phase-ok', '--phase-warn', '--phase-over', '--ot']]
 ]
 const TEXTS = ['--text-xs', '--text-sm', '--text-md', '--text-lg', '--text-xl', '--text-2xl']
@@ -71,7 +71,7 @@ function View() {
               {s.slice(2)}
             </span>
           ))}
-          {['--radius-sm', '--radius-md', '--radius-lg'].map((r) => (
+          {['--radius-xs', '--radius-sm', '--radius-md', '--radius-lg'].map((r) => (
             <span key={r} className="ds__radius" style={{ borderRadius: `var(${r})` }}>
               {r.slice(2)}
             </span>

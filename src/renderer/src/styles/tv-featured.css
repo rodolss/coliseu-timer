@@ -297,7 +297,7 @@
   margin: 2cqh 0 3cqh;
   padding: 1.6cqh 3cqw;
   border-radius: 999px;
-  background: linear-gradient(180deg, #22c55e, #15803d);
+  background: linear-gradient(180deg, var(--ok), #15803d);
   box-shadow: 0 0 4cqh rgba(34, 197, 94, 0.45);
   color: #fff;
   font-size: 4.4cqh;

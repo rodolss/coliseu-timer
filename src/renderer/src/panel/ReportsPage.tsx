@@ -6,7 +6,7 @@ import { localDate } from '@shared/schedule'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { Page } from '../components/Page'
-import { PencilIcon } from '../components/icons'
+import { ChevronIcon, PencilIcon } from '../components/icons'
 import { shortDate } from './RosterParts'
 
 const money = (n: number): string => prizeAmount(n, 'money')
@@ -48,12 +48,12 @@ function Games({ state, now }: { state: AppState; now: number }) {
   return (
     <div className="scard">
       <div className="reports__month">
-        <button type="button" className="btn btn--sm" aria-label="Mês anterior" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
-          ◄
+        <button type="button" className="btn btn--ghost btn--icon" aria-label="Mês anterior" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
+          <ChevronIcon turn="left" />
         </button>
         <strong>{monthName(month)}</strong>
-        <button type="button" className="btn btn--sm" aria-label="Próximo mês" disabled={month >= localDate(now).slice(0, 7)} onClick={() => setMonth((m) => shiftMonth(m, 1))}>
-          ►
+        <button type="button" className="btn btn--ghost btn--icon" aria-label="Próximo mês" disabled={month >= localDate(now).slice(0, 7)} onClick={() => setMonth((m) => shiftMonth(m, 1))}>
+          <ChevronIcon turn="right" />
         </button>
       </div>
       {games.length === 0 ? (

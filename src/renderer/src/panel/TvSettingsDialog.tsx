@@ -30,7 +30,7 @@ export function TvSettingsDialog({ tvId, state, onClose }: { tvId: string; state
       onClose={onClose}
       wide
       actions={
-        <button type="button" className="btn btn--primary" onClick={onClose}>
+        <button type="button" className="btn" onClick={onClose}>
           Fechar
         </button>
       }

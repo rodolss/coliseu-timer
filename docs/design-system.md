@@ -27,17 +27,11 @@ algo que outras telas possam usar, acrescente aqui.
 |---|---|---|
 | `--bg` | `#050505` | Fundo da página e das TVs |
 | `--bg-app` | `#0a0a0b` | Fundo do painel |
-| `--surface` | `#111` | Fundo de áreas simples |
 | `--surface-1` | `#121214` | Cartões |
 | `--surface-2` | `#18181b` | Botões em pílula e áreas dentro do cartão |
 | `--surface-3` | `#202024` | O mesmo, com o mouse em cima |
-| `--raised` | `#141414` | Áreas elevadas (telas antigas) |
-| `--raised-2` | `#1b1b1b` | Áreas elevadas, segundo nível (telas antigas) |
 | `--border` | `rgba(255, 255, 255, 0.08)` | Borda padrão |
 | `--border-strong` | `rgba(255, 255, 255, 0.14)` | Borda em destaque ou com o mouse em cima |
-| `--hairline` | `rgba(255, 255, 255, 0.08)` | Linha fina dos botões |
-| `--line` | `#303030` | Linha sólida (telas antigas) |
-| `--line-strong` | `#444` | Linha sólida forte (telas antigas) |
 
 ### Texto
 
@@ -58,6 +52,7 @@ algo que outras telas possam usar, acrescente aqui.
 | `--amber` | `#f59e0b` | Pausado, atenção |
 | `--orange` | `#fb923c` | Tempo extra no painel |
 | `--blue` | `#60a5fa` | Check-in, informação, colocar algo na TV |
+| `--featured` | `#22d3ee` | Torneio em destaque: na TV, no calendário e no botão que marca |
 
 ### Cronômetro
 
@@ -115,6 +110,7 @@ Pesos: 600 para texto de controles, 700 para rótulos e valores, 800 para títul
 
 | Token | Valor | Para que serve |
 |---|---|---|
+| `--radius-xs` | `0.3rem` | Etiquetas, miniaturas e marcas pequenas |
 | `--radius-sm` | `0.5rem` | Botões e campos |
 | `--radius-md` | `0.7rem` | Cartões, faixas e balões |
 | `--radius-lg` | `1rem` | Janelas |
@@ -145,6 +141,8 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 |---|---|---|
 | Ação principal | `.btn` com `.btn--primary` | Uma por tela, embaixo à direita |
 | Outra ação | `.btn` | `.btn--sm` em lugares apertados; `.btn--ghost` para a menos importante |
+| Fechar uma janela que só mostra | `.btn` | "Fechar" não é ação principal: sem vermelho |
+| Pausar tudo | `.pause-all` | Amarelo, como tudo que é pausa; verde quando serve para retomar |
 | Apagar algo sério | `ConfirmDialog` com `danger` | Sempre confirma; o botão usa `.btn--danger` |
 | Remover uma linha | `.btn--icon` com "×" | Sem confirmar; em todas as linhas quando houver mais de uma |
 | Adicionar uma linha | `.prize-packs__plus` com "+" | Ao lado do "×" da última linha, só quando ela estiver preenchida |
@@ -194,7 +192,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 4. Dá para desfazer ou apagar o que acabou de ser criado?
 5. Foi vista em imagem com dados reais: vazia, com pouco e cheia?
 
-## Telas antigas
+## O que o teste não deixa passar
 
-Elas ainda têm muitas medidas soltas, quase iguais às da escala. Não precisa trocar tudo de uma vez:
-ao mexer em uma delas, passe aquele trecho para os tokens.
+No painel, tamanho de letra, canto e cor da escala só entram pelo token. Medida solta em `rem` só para
+números muito grandes (acima de 2,1rem). Nas TVs as medidas são `cqw`, `cqh` e `cqmin`, mas as cores são as mesmas.

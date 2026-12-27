@@ -19,18 +19,18 @@
 .rail {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--space-6);
   min-height: 0;
-  padding: 1.25rem 0.85rem 1rem;
+  padding: var(--space-6) var(--space-5) var(--space-5);
   border-right: 1px solid var(--border);
-  background: #0e0e10;
+  background: var(--bg-app);
 }
 
 .rail__brand {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0 0.45rem;
+  gap: var(--space-4);
+  padding: 0 var(--space-3);
 }
 
 .rail__logo {
@@ -48,7 +48,7 @@
 .rail__name {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -56,7 +56,7 @@
 
 .rail__product {
   color: var(--red-soft);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -71,14 +71,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-4);
   min-height: 2.6rem;
-  padding: 0 0.75rem;
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 600;
   text-align: left;
   transition:
@@ -102,7 +102,7 @@
 }
 
 .rail__item--current {
-  background: rgba(225, 6, 19, 0.14);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
   color: #fff;
 }
 
@@ -123,11 +123,11 @@
 
 .rail__badge {
   min-width: 1.4rem;
-  padding: 0.05rem 0.4rem;
+  padding: 0.05rem var(--space-2);
   border-radius: 999px;
   background: var(--surface-3);
-  color: #e4e4e7;
-  font-size: 0.72rem;
+  color: var(--text);
+  font-size: var(--text-xs);
   font-weight: 700;
   text-align: center;
 }
@@ -141,28 +141,28 @@
   display: grid;
   gap: 0.1rem;
   margin-top: auto;
-  padding: 1rem 0.6rem 0;
+  padding: var(--space-5) var(--space-4) 0;
   border-top: 1px solid var(--border);
 }
 
 .rail__clock {
   font-family: var(--font-num);
-  font-size: 2rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .rail__date {
-  margin-top: 0.25rem;
+  margin-top: var(--space-1);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
 }
 
 .rail__version {
-  margin-top: 0.5rem;
+  margin-top: var(--space-3);
   color: var(--faint);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
 }
 
 /* The version opens its notes again: a quiet link with a small "Novidades" tag. */
@@ -170,7 +170,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   padding: 0;
   border: 0;
   background: none;
@@ -181,12 +181,12 @@
 }
 
 .rail__notes {
-  padding: 0.1rem 0.45rem;
-  border: 1px solid rgba(225, 6, 19, 0.35);
+  padding: 0.1rem var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
   border-radius: 999px;
-  background: rgba(225, 6, 19, 0.12);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
   color: var(--red-soft);
-  font-size: 0.6rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -200,8 +200,8 @@
 }
 
 .rail__version--notes:hover .rail__notes {
-  border-color: rgba(225, 6, 19, 0.7);
-  background: rgba(225, 6, 19, 0.24);
+  border-color: color-mix(in srgb, var(--red) 70%, transparent);
+  background: color-mix(in srgb, var(--red) 24%, transparent);
 }
 
 /* ================================================================ Pages */
@@ -214,7 +214,7 @@
 }
 
 .stage > .banner {
-  margin: 0.9rem 1.75rem 0;
+  margin: var(--space-5) 1.75rem 0;
 }
 
 .page {
@@ -222,7 +222,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  animation: page-in 260ms var(--ease);
+  animation: page-in var(--dur) var(--ease);
 }
 
 @keyframes page-in {
@@ -237,8 +237,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  padding: 1.25rem 1.75rem 1.1rem;
+  gap: var(--space-6);
+  padding: var(--space-6) 1.75rem var(--space-5);
   border-bottom: 1px solid var(--border);
 }
 
@@ -249,34 +249,30 @@
 .page-head__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.65rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .page-head__summary {
   max-width: 52rem;
-  margin: 0.2rem 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--text-md);
 }
 
 .page-head__actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-4);
 }
 
 .page__body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 1.4rem 1.75rem 2.5rem;
-}
-
-.pause-all {
-  min-height: 2.5rem;
+  padding: var(--space-6) 1.75rem 2.5rem;
 }
 
 /* ================================================================ Ao vivo */
@@ -295,23 +291,23 @@
 .live__main {
   display: grid;
   align-content: start;
-  gap: 1.4rem;
+  gap: var(--space-6);
   min-height: 0;
   overflow-y: auto;
-  padding: 1.4rem 1.75rem 2.5rem;
+  padding: var(--space-6) 1.75rem 2.5rem;
 }
 
 .live__side {
   min-height: 0;
   overflow-y: auto;
-  padding: 1.4rem 1.25rem 2.5rem;
+  padding: var(--space-6) var(--space-6) 2.5rem;
   border-left: 1px solid var(--border);
-  background: #0d0d0f;
+  background: var(--bg-app);
 }
 
 .live__side .tv-board {
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.9rem;
+  gap: var(--space-5);
 }
 
 @media (max-width: 1180px) {
@@ -324,47 +320,47 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0 0 0.9rem;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
 }
 
 .section-head__title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 
 .section-head__count {
   min-width: 1.5rem;
-  padding: 0.05rem 0.45rem;
+  padding: 0.05rem var(--space-3);
   border-radius: 999px;
   background: var(--surface-3);
   color: var(--muted);
   font-family: var(--font-text);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   text-align: center;
 }
 
 .section-head__hint {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 /* ---------------------------------------------------------------- Hoje */
 
 .today {
   display: grid;
-  gap: 0.7rem;
+  gap: var(--space-4);
 }
 
 .today__head {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   color: var(--muted);
 }
 
@@ -372,7 +368,7 @@
   margin: 0;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--text-lg);
 }
 
 .today__head .link-btn {
@@ -381,9 +377,9 @@
 
 .today__list {
   display: flex;
-  gap: 0.7rem;
+  gap: var(--space-4);
   margin: 0;
-  padding: 0 0 0.3rem;
+  padding: 0 0 var(--space-2);
   overflow-x: auto;
   list-style: none;
 }
@@ -392,18 +388,18 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 0.7rem;
+  gap: var(--space-4);
   min-width: 15rem;
-  padding: 0.65rem 0.9rem;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
   border-left: 3px solid var(--c);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--surface-1);
 }
 
 .today__time {
   font-family: var(--font-num);
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 
@@ -420,14 +416,14 @@
 
 .today__text strong {
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .today__text small {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
 }
 
 .today__item--info .today__text small {
@@ -443,35 +439,35 @@
 .empty-state {
   display: grid;
   justify-items: center;
-  gap: 0.6rem;
-  padding: 3.5rem 1.5rem;
+  gap: var(--space-4);
+  padding: 3.5rem var(--space-6);
   border: 1px dashed var(--border-strong);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   text-align: center;
 }
 
 .empty-state__art {
-  color: rgba(255, 77, 88, 0.55);
+  color: color-mix(in srgb, var(--red-soft) 55%, transparent);
 }
 
 .empty-state h3 {
-  margin: 0.4rem 0 0;
+  margin: var(--space-2) 0 0;
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
 }
 
 .empty-state p {
   max-width: 34rem;
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   line-height: 1.5;
 }
 
 .empty-state__actions {
   display: flex;
-  gap: 0.6rem;
-  margin-top: 0.8rem;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
 /* ================================================================ Championship card */
@@ -485,25 +481,25 @@
 .champ-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(23rem, 1fr));
-  gap: 1rem;
+  gap: var(--space-5);
   align-items: start;
 }
 
 .champ {
   position: relative;
   display: grid;
-  gap: 0.9rem;
+  gap: var(--space-5);
   min-width: 0;
-  padding: 1rem 1.05rem 0.95rem;
+  padding: var(--space-5) var(--space-5) var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 7%, var(--surface-1)), var(--surface-1) 7rem);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   cursor: grab;
   animation: card-in 380ms var(--ease) both;
   transition:
-    border-color 220ms ease,
-    box-shadow 260ms ease;
+    border-color var(--dur) ease,
+    box-shadow var(--dur) ease;
 }
 
 .champ::before {
@@ -525,16 +521,16 @@
 }
 
 .champ[data-state='running'] {
-  border-color: rgba(34, 197, 94, 0.28);
+  border-color: color-mix(in srgb, var(--ok) 28%, transparent);
 }
 
 .champ[data-state='overtime'] {
-  border-color: rgba(225, 6, 19, 0.5);
+  border-color: color-mix(in srgb, var(--red) 50%, transparent);
 }
 
 .champ[data-state='finished'] {
-  border-color: rgba(225, 6, 19, 0.7);
-  box-shadow: 0 0 0 1px rgba(225, 6, 19, 0.35), 0 14px 38px rgba(0, 0, 0, 0.4);
+  border-color: color-mix(in srgb, var(--red) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--red) 35%, transparent), 0 14px 38px rgba(0, 0, 0, 0.4);
 }
 
 .champ[data-state='ended'] {
@@ -544,7 +540,7 @@
 .champ__head {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -554,10 +550,10 @@
   place-items: center;
   width: 2.8rem;
   height: 2.8rem;
-  padding: 0.3rem;
+  padding: var(--space-2);
   border: 1px solid var(--border);
-  border-radius: 0.65rem;
-  background: #0b0b0c;
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
 }
 
 .champ__logo img {
@@ -569,7 +565,7 @@
 .champ__title {
   display: grid;
   flex: 1;
-  gap: 0.2rem;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -581,7 +577,7 @@
   background: none;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   text-align: left;
   text-overflow: ellipsis;
@@ -597,16 +593,16 @@
 
 .champ__name-input {
   height: 2rem;
-  font-size: 1rem;
+  font-size: var(--text-lg);
 }
 
 .champ__sub {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   min-width: 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
 }
 
 .champ__game {
@@ -618,7 +614,7 @@
 .champ__players,
 .champ__tables {
   flex-shrink: 0;
-  color: #e4e4e7;
+  color: var(--text);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -626,14 +622,14 @@
 /* ---------- Starting a tournament: players and rounds, tables, prizes, beside a summary ---------- */
 
 .start-tournament-dialog .dialog__body {
-  padding-top: 0.4rem;
+  padding-top: var(--space-2);
 }
 
 .start-tournament__row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.9rem 1.2rem;
+  gap: var(--space-5) var(--space-6);
 }
 
 .start-tournament__players {
@@ -651,7 +647,7 @@
 /* The two numbers asked first, typed big. */
 .start-tournament .input--big {
   height: 3rem;
-  font-size: 1.45rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -667,37 +663,37 @@
   flex: 1 1 12rem;
   gap: 0.1rem;
   margin: 0;
-  padding-bottom: 0.2rem;
+  padding-bottom: var(--space-1);
 }
 
 .start-tables__status strong {
   color: var(--c, #fff);
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: var(--text-xl);
   line-height: 1.1;
 }
 
 .start-tables__status span {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 /* Another tournament already uses some of these tables: a warning, not a stop. */
 .start-tournament__clash {
   margin: 0;
-  padding: 0.45rem 0.7rem;
+  padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--ot);
-  border-radius: 0.4rem;
-  background: rgba(255, 152, 0, 0.1);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--ot) 10%, transparent);
   color: var(--ot-soft);
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
 /* The store's tables at a glance. */
 .table-map {
   display: grid;
-  gap: 0.45rem;
+  gap: var(--space-3);
 }
 
 /* The floor: the long tables left to right; each one's tables from the bottom up, a seat on each side. */
@@ -706,9 +702,9 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.85rem 0.5rem;
-  border: 1px solid var(--hairline);
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-3);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.02);
 }
@@ -718,9 +714,9 @@
   --gap: 0.12rem;
   display: flex;
   flex-direction: column-reverse;
-  gap: 0.2rem;
-  padding: 0.3rem 0;
-  border-radius: 0.3rem;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-xs);
   /* The long table's top, between its two rows of seats. */
   background: linear-gradient(
     90deg,
@@ -738,7 +734,7 @@
   gap: var(--gap);
   padding: 0;
   border: 0;
-  border-radius: 0.3rem;
+  border-radius: var(--radius-xs);
   background: none;
   color: inherit;
   font: inherit;
@@ -755,7 +751,7 @@ button.table-map__table {
 
 .table-map__seat {
   height: 0.95rem;
-  border-radius: 0.2rem;
+  border-radius: var(--radius-xs);
   background: rgba(255, 255, 255, 0.13);
 }
 
@@ -764,13 +760,13 @@ button.table-map__table {
   place-items: center;
   height: 1.35rem;
   margin: 0 0.1rem;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   background: rgba(255, 255, 255, 0.05);
   color: rgba(255, 255, 255, 0.45);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  transition: background var(--dur, 160ms) ease, color var(--dur, 160ms) ease;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 button.table-map__table:hover .table-map__num {
@@ -815,7 +811,7 @@ button.table-map__table:hover .table-map__num {
 .table-map__table[data-state='outside'] .table-map__num {
   outline: 1px dashed var(--red-soft);
   outline-offset: -1px;
-  background: rgba(225, 6, 19, 0.1);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
   color: var(--red-soft);
 }
 
@@ -825,7 +821,7 @@ button.table-map__table:hover .table-map__num {
 
 .table-map__table[data-state='over'] .table-map__seat,
 .table-map__table[data-state='outside'] .table-map__seat {
-  background: rgba(225, 6, 19, 0.25);
+  background: color-mix(in srgb, var(--red) 25%, transparent);
 }
 
 /* ---------- "Ver mesas": a chip in the championships header, with how full the store is ---------- */
@@ -833,19 +829,19 @@ button.table-map__table:hover .table-map__num {
 .tables-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   height: 2rem;
-  margin-left: 0.35rem;
-  padding: 0 0.8rem 0 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  margin-left: var(--space-2);
+  padding: 0 var(--space-4) 0 var(--space-4);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
-  color: #f4f4f5;
-  font-size: 0.8rem;
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: border-color var(--dur, 160ms) ease, background var(--dur, 160ms) ease, transform var(--dur, 160ms) ease;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 
 .tables-chip svg {
@@ -854,7 +850,7 @@ button.table-map__table:hover .table-map__num {
 
 .tables-chip:hover {
   border-color: color-mix(in srgb, var(--red) 65%, transparent);
-  background: linear-gradient(180deg, rgba(225, 6, 19, 0.16), rgba(225, 6, 19, 0.05));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--red) 16%, transparent), color-mix(in srgb, var(--red) 5%, transparent));
   transform: translateY(-1px);
 }
 
@@ -880,7 +876,7 @@ button.table-map__table:hover .table-map__num {
 
 .tables-chip__count {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -889,23 +885,23 @@ button.table-map__table:hover .table-map__num {
 .tables-stats {
   display: grid;
   grid-template-columns: 1.35fr 1fr 1.25fr;
-  gap: 0.8rem;
-  margin-bottom: 1.1rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .tables-stat {
   display: grid;
   align-content: start;
-  gap: 0.3rem;
-  padding: 0.85rem 1rem 0.9rem;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md, 0.6rem);
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
 }
 
 .tables-stat__label {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -913,35 +909,35 @@ button.table-map__table:hover .table-map__num {
 
 .tables-stat__value {
   margin: 0;
-  color: #d4d4d8;
-  font-size: 0.9rem;
+  color: var(--text);
+  font-size: var(--text-md);
 }
 
 .tables-stat__value strong {
   color: #fff;
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: var(--text-xl);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .tables-stat__note {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
 }
 
 /* Where the next tournament fits: the good news, in green. */
 .tables-stat--gap {
-  border-color: rgba(60, 207, 110, 0.28);
+  border-color: color-mix(in srgb, var(--ok) 28%, transparent);
   background: linear-gradient(160deg, rgba(25, 163, 74, 0.14), rgba(255, 255, 255, 0.015));
 }
 
 .tables-stat--gap .tables-stat__label {
-  color: #3ccf6e;
+  color: var(--ok);
 }
 
 .tables-stat--gap .tables-stat__value strong {
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
 }
 
 /* How full the store is: a share for each tournament, in its color. */
@@ -949,7 +945,7 @@ button.table-map__table:hover .table-map__num {
   display: flex;
   gap: 2px;
   height: 0.45rem;
-  margin-top: 0.35rem;
+  margin-top: var(--space-2);
   overflow: hidden;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
@@ -960,7 +956,7 @@ button.table-map__table:hover .table-map__num {
   flex-shrink: 0;
   background: var(--c);
   box-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent);
-  transition: opacity var(--dur, 160ms) ease;
+  transition: opacity var(--dur-fast) ease;
 }
 
 .tables-bar__part[data-dim] {
@@ -970,18 +966,18 @@ button.table-map__table:hover .table-map__num {
 .tables-dialog__layout {
   display: grid;
   grid-template-columns: auto minmax(15rem, 1fr);
-  gap: 1.3rem;
+  gap: var(--space-6);
   align-items: start;
 }
 
 .tables-dialog__floor {
   display: grid;
-  gap: 0.55rem;
+  gap: var(--space-3);
 }
 
 /* The store's floor, with a faint dotted grid like a plan. */
 .tables-dialog .table-map__floor {
-  padding: 1rem 0.7rem;
+  padding: var(--space-5) var(--space-4);
   background-color: rgba(255, 255, 255, 0.015);
   background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 12px 12px;
@@ -990,7 +986,7 @@ button.table-map__table:hover .table-map__num {
 .tables-dialog__hint {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .tables-dialog__hint span {
@@ -1000,21 +996,21 @@ button.table-map__table:hover .table-map__num {
 
 .tables-dialog__side {
   display: grid;
-  gap: 0.6rem;
+  gap: var(--space-4);
 }
 
 .tables-dialog__empty {
   margin: 0;
-  padding: 1rem;
-  border: 1px dashed var(--hairline);
-  border-radius: var(--radius-md, 0.6rem);
+  padding: var(--space-5);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .tables-dialog__list {
   display: grid;
-  gap: 0.55rem;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1025,14 +1021,14 @@ button.table-map__table:hover .table-map__num {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.65rem 0.85rem 0.65rem 0.65rem;
-  border: 1px solid var(--hairline);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-4);
+  border: 1px solid var(--border);
   border-left: 3px solid var(--c);
-  border-radius: var(--radius-md, 0.6rem);
+  border-radius: var(--radius-md);
   background: linear-gradient(100deg, color-mix(in srgb, var(--c) 15%, #151515), #121212 65%);
   outline: none;
-  transition: border-color var(--dur, 160ms) ease, box-shadow var(--dur, 160ms) ease, transform var(--dur, 160ms) ease;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 
 .tables-card[tabindex] {
@@ -1055,7 +1051,7 @@ button.table-map__table:hover .table-map__num {
   place-items: center;
   width: 3.4rem;
   height: 3.4rem;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 28%, #1d1d1d), #0e0e0e 75%);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
 }
@@ -1070,33 +1066,33 @@ button.table-map__table:hover .table-map__num {
 .tables-card__initial {
   color: color-mix(in srgb, var(--c) 60%, #fff);
   font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
   font-weight: 800;
 }
 
 .tables-card__info {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .tables-card__title {
   display: flex;
   align-items: baseline;
-  gap: 0.45rem;
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .tables-card__title strong {
   overflow: hidden;
-  font-size: 0.98rem;
+  font-size: var(--text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tables-card__title small {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -1104,15 +1100,15 @@ button.table-map__table:hover .table-map__num {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
 }
 
 .tables-card .round-pill {
-  padding: 0.1rem 0.42rem;
-  border-radius: 0.35rem;
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--c) 24%, transparent);
   color: #fff;
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -1120,9 +1116,9 @@ button.table-map__table:hover .table-map__num {
 .tables-card__status {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--space-2);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 
 .tables-card__status::before {
@@ -1130,7 +1126,7 @@ button.table-map__table:hover .table-map__num {
   width: 0.42rem;
   height: 0.42rem;
   border-radius: 50%;
-  background: #71717a;
+  background: var(--faint);
 }
 
 .tables-card__status[data-running] {
@@ -1152,19 +1148,19 @@ button.table-map__table:hover .table-map__num {
 .tables-card__tables strong {
   color: color-mix(in srgb, var(--c) 45%, #fff);
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   white-space: nowrap;
 }
 
 .tables-card__tables small {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
 /* Pointing at a tournament: its tables light up on the floor, the rest dim. */
 .table-map__table {
-  transition: opacity var(--dur, 160ms) ease;
+  transition: opacity var(--dur-fast) ease;
 }
 
 .table-map__table[data-dim] {
@@ -1187,10 +1183,10 @@ button.table-map__table:hover .table-map__num {
 .table-map__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1rem;
+  gap: var(--space-2) var(--space-5);
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .table-map__legend span::before {
@@ -1198,8 +1194,8 @@ button.table-map__table:hover .table-map__num {
   display: inline-block;
   width: 0.7rem;
   height: 0.7rem;
-  margin-right: 0.35rem;
-  border-radius: 0.2rem;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-xs);
   vertical-align: -0.08rem;
   background: rgba(255, 255, 255, 0.08);
 }
@@ -1213,14 +1209,14 @@ button.table-map__table:hover .table-map__num {
 }
 
 .prize-dialog__players {
-  margin: 0 0 0.6rem;
+  margin: 0 0 var(--space-4);
   font-weight: 600;
 }
 
 /* The prizes as an account: two choices, the lines, the pot, the places. */
 .prize-steps {
   display: grid;
-  gap: 0.9rem;
+  gap: var(--space-5);
 }
 
 .prize-packs__title {
@@ -1229,20 +1225,20 @@ button.table-map__table:hover .table-map__num {
 
 .prize-packs__actions {
   display: flex;
-  gap: 0.35rem;
+  gap: var(--space-2);
   /* Room for both, so that the fields do not move when the second one shows. */
   width: 4.4rem;
 }
 
 .prize-packs__kind .btn--icon {
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   line-height: 1;
 }
 
 .prize-packs__plus {
-  border-color: #22c55e;
-  background: rgba(34, 197, 94, 0.18);
-  color: #4ade80;
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--phase-ok-soft);
 }
 
 /* The "?" of a line, and its explanation over the window. */
@@ -1278,24 +1274,24 @@ button.table-map__table:hover .table-map__num {
   box-sizing: border-box;
   width: 22.5rem;
   max-width: calc(100vw - 24px);
-  padding: 0.9rem 1rem;
+  padding: var(--space-5) var(--space-5);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 0.7rem;
-  background: #232326;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
   box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.6);
   color: var(--text);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   line-height: 1.4;
 }
 
 .help-tip__box dl {
   display: grid;
-  gap: 0.6rem;
-  margin: 0.6rem 0 0;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
 }
 
 .help-tip__box dt {
-  color: #facc15;
+  color: var(--phase-warn);
   font-weight: 700;
 }
 
@@ -1305,20 +1301,20 @@ button.table-map__table:hover .table-map__num {
 
 .prize-steps__prize {
   display: grid;
-  gap: 0.9rem;
+  gap: var(--space-5);
 }
 
 .prize-choice {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18.5rem;
+  grid-template-columns: minmax(0, 1fr) 17.5rem;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
   font-weight: 700;
 }
 
 .places-guide {
   display: grid;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .places-guide .field-hint {
@@ -1328,12 +1324,12 @@ button.table-map__table:hover .table-map__num {
 .places-guide table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .places-guide :is(th, td) {
-  padding: 0.28rem 0.5rem;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
   text-align: left;
   white-space: nowrap;
@@ -1341,34 +1337,34 @@ button.table-map__table:hover .table-map__num {
 
 .places-guide thead th {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .places-guide tr[aria-current] {
-  background: color-mix(in srgb, #eab308 22%, transparent);
+  background: color-mix(in srgb, var(--phase-warn) 22%, transparent);
 }
 
 .prize-account {
   display: grid;
   border: 1px solid var(--border);
-  border-radius: 0.8rem;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .prize-account__example {
   margin: 0;
-  padding: 0.5rem 0.9rem;
+  padding: var(--space-3) var(--space-5);
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .prize-line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 7rem 6.5rem;
   align-items: center;
-  gap: 0.9rem;
-  padding: 0.6rem 0.9rem;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1414,12 +1410,12 @@ button.table-map__table:hover .table-map__num {
 
 .prize-line__text small {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
 .prize-line__result {
-  color: #d4d4d8;
+  color: var(--text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -1431,40 +1427,40 @@ button.table-map__table:hover .table-map__num {
   align-items: baseline;
   justify-content: space-between;
   margin: 0;
-  padding: 0.75rem 0.9rem;
-  background: color-mix(in srgb, #eab308 14%, transparent);
+  padding: var(--space-4) var(--space-5);
+  background: color-mix(in srgb, var(--phase-warn) 14%, transparent);
   color: #fff;
-  font-size: 1rem;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 
 .prize-account__pot strong {
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
 }
 
 .prize-account__left {
   margin: 0;
-  padding: 0.6rem 0.9rem;
+  padding: var(--space-4) var(--space-5);
 }
 
 .prize-packs {
   display: grid;
-  gap: 0.55rem;
-  padding: 0.75rem 0.9rem;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border);
 }
 
 .prize-packs__kind {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 7rem auto;
-  gap: 0.6rem;
+  gap: var(--space-4);
   align-items: center;
 }
 
 .prize-packs__price {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   color: var(--muted);
 }
 
@@ -1476,7 +1472,7 @@ button.table-map__table:hover .table-map__num {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.2rem 1rem;
+  gap: var(--space-1) var(--space-5);
   margin: 0;
   color: var(--muted);
 }
@@ -1501,15 +1497,15 @@ button.table-map__table:hover .table-map__num {
 }
 
 .prize-places h4 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-3);
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .prize-table__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: 0.4rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1518,14 +1514,14 @@ button.table-map__table:hover .table-map__num {
 .prize-table__row {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 0.5rem;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.05);
 }
 
 .prize-table__row:first-child {
-  background: color-mix(in srgb, #eab308 22%, transparent);
+  background: color-mix(in srgb, var(--phase-warn) 22%, transparent);
 }
 
 .prize-table__place {
@@ -1536,11 +1532,11 @@ button.table-map__table:hover .table-map__num {
 
 .champ .round-pill {
   flex-shrink: 0;
-  padding: 0.12rem 0.45rem;
-  border-radius: 0.35rem;
+  padding: 0.12rem var(--space-3);
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--c) 22%, transparent);
   color: #fff;
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -1557,7 +1553,7 @@ button.table-map__table:hover .table-map__num {
 .champ__body {
   display: grid;
   grid-template-columns: 8.6rem minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-5);
   align-items: center;
 }
 
@@ -1568,18 +1564,18 @@ button.table-map__table:hover .table-map__num {
 .champ .timer-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.45rem;
+  gap: var(--space-3);
 }
 
 .champ .timer-controls__main {
   min-height: 2.9rem;
-  font-size: 0.98rem;
+  font-size: var(--text-lg);
 }
 
 .timer-controls__add {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
+  gap: var(--space-3);
 }
 
 .champ .timer-controls__next {
@@ -1592,22 +1588,22 @@ button.table-map__table:hover .table-map__num {
 
 .champ__ended {
   display: grid;
-  gap: 0.25rem;
-  padding: 1rem;
-  border-radius: 0.75rem;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
 }
 
 .champ__ended strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .champ__duration {
-  color: #e4e4e7;
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -1619,23 +1615,23 @@ button.table-map__table:hover .table-map__num {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.8rem;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
 
 .chip-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: var(--space-3);
   max-width: 100%;
   min-height: 2rem;
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
-  color: #e4e4e7;
-  font-size: 0.8rem;
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -1695,16 +1691,16 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   min-height: 2rem;
-  padding: 0.2rem 0.3rem 0.2rem 0.7rem;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--chip) 60%, transparent);
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .share .link-btn {
-  padding: 0.25rem 0.65rem;
+  padding: var(--space-1) var(--space-4);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
@@ -1722,7 +1718,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .share__thumb {
   width: 2.4rem;
   height: 1.5rem;
-  border-radius: 0.3rem;
+  border-radius: var(--radius-xs);
   object-fit: cover;
 }
 
@@ -1739,8 +1735,8 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   padding: 0;
   border: 0;
   background: none;
-  color: #e4e4e7;
-  font-size: 0.8rem;
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: rgba(255, 255, 255, 0.25);
@@ -1759,7 +1755,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .champ__forecast {
   margin: -0.35rem 0 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
 }
 
 .champ__checkin {
@@ -1769,9 +1765,9 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .champ__checkin summary {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   list-style: none;
   cursor: pointer;
@@ -1786,13 +1782,13 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .champ__checkin[open] summary {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-3);
   color: var(--text);
 }
 
 .champ__checkin .input {
   height: 2.3rem;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 /* ---------------------------------------------------------------- Status pill */
@@ -1801,13 +1797,13 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.22rem 0.6rem;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1821,9 +1817,9 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .status-pill--live {
-  border-color: rgba(34, 197, 94, 0.35);
-  background: rgba(34, 197, 94, 0.1);
-  color: #4ade80;
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--phase-ok-soft);
 }
 
 .status-pill--live::before {
@@ -1837,9 +1833,9 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .status-pill--paused {
-  border-color: rgba(245, 158, 11, 0.35);
-  background: rgba(245, 158, 11, 0.1);
-  color: #fbbf24;
+  border-color: color-mix(in srgb, var(--amber) 35%, transparent);
+  background: color-mix(in srgb, var(--amber) 10%, transparent);
+  color: var(--amber);
 }
 
 .status-pill--warn {
@@ -1849,14 +1845,14 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .status-pill--danger {
-  border-color: rgba(255, 77, 88, 0.5);
-  background: rgba(225, 6, 19, 0.16);
-  color: #ff8a92;
+  border-color: color-mix(in srgb, var(--red-soft) 50%, transparent);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+  color: var(--red-soft);
 }
 
 .status-pill--info {
-  border-color: rgba(96, 165, 250, 0.4);
-  background: rgba(96, 165, 250, 0.12);
+  border-color: color-mix(in srgb, var(--blue) 40%, transparent);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
   color: var(--blue);
 }
 
@@ -1871,12 +1867,12 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   display: grid;
   min-width: 15rem;
   max-width: 22rem;
-  padding: 0.35rem;
+  padding: var(--space-2);
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
-  background: #1a1a1d;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
-  animation: menu-in 140ms var(--ease);
+  animation: menu-in var(--dur-fast) var(--ease);
 }
 
 @keyframes menu-in {
@@ -1889,14 +1885,14 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .menu__item {
   display: flex;
   align-items: flex-start;
-  gap: 0.65rem;
+  gap: var(--space-4);
   width: 100%;
-  padding: 0.55rem 0.65rem;
+  padding: var(--space-3) var(--space-4);
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #e4e4e7;
-  font-size: 0.86rem;
+  color: var(--text);
+  font-size: var(--text-md);
   font-weight: 600;
   text-align: left;
 }
@@ -1933,25 +1929,25 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .menu__text small {
   color: var(--faint);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
 .menu__item--danger,
 .menu__item--danger .menu__icon {
-  color: #ff8a92;
+  color: var(--red-soft);
 }
 
 .menu__divider {
   height: 1px;
-  margin: 0.3rem 0.2rem;
+  margin: var(--space-2) var(--space-1);
   background: var(--border);
 }
 
 .menu__label {
-  padding: 0.45rem 0.65rem 0.3rem;
+  padding: var(--space-3) var(--space-4) var(--space-2);
   color: var(--faint);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1966,7 +1962,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   z-index: var(--z-toast);
   display: grid;
   justify-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -1974,20 +1970,20 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .toast {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.65rem 1.1rem;
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.14));
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-strong, var(--border-strong));
   border-radius: 999px;
-  background: #1f1f23;
+  background: var(--surface-3);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-  color: #f4f4f5;
-  font-size: 0.86rem;
+  color: var(--text);
+  font-size: var(--text-md);
   font-weight: 600;
-  animation: toast-in 240ms var(--ease);
+  animation: toast-in var(--dur) var(--ease);
 }
 
 .toast svg {
-  color: #22c55e;
+  color: var(--ok);
 }
 
 @keyframes toast-in {
@@ -2000,16 +1996,16 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 /* ================================================================ TV card (side column) */
 
 .live__side .tv-card {
-  gap: 0.7rem;
-  padding: 0.85rem;
+  gap: var(--space-4);
+  padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 0.9rem;
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
   box-shadow: none;
 }
 
 .tv-card__head {
-  gap: 0.55rem;
+  gap: var(--space-3);
 }
 
 .tv-card__led {
@@ -2017,13 +2013,13 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   height: 0.55rem;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--ok, #22c55e);
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+  background: var(--ok, var(--ok));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 60%, transparent);
 }
 
 .tv-card__led--warn {
-  background: var(--amber, #f59e0b);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+  background: var(--amber, var(--amber));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--amber) 60%, transparent);
 }
 
 /* The number Identificar shows on this TV's screen: the same number, here, to tell which is which. */
@@ -2033,16 +2029,16 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   flex-shrink: 0;
   min-width: 1.7rem;
   height: 1.7rem;
-  padding: 0 0.35rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.45rem;
-  background: var(--raised-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
   color: var(--text);
   font-family: var(--font-num);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  transition: background-color 300ms var(--ease), border-color 300ms var(--ease), color 300ms var(--ease), transform 300ms var(--ease);
+  transition: background-color var(--dur-slide) var(--ease), border-color var(--dur-slide) var(--ease), color var(--dur-slide) var(--ease), transform var(--dur-slide) var(--ease);
 }
 
 /* While the screens show their numbers. */
@@ -2051,16 +2047,16 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   background: var(--red);
   color: #fff;
   transform: scale(1.18);
-  box-shadow: 0 0 14px rgba(225, 6, 19, 0.55);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--red) 55%, transparent);
 }
 
 .tv-card__title h3 {
-  font-size: 1rem;
+  font-size: var(--text-lg);
 }
 
 .tv-card__status {
   overflow: hidden;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2071,7 +2067,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .live__side .tv-add {
-  padding: 0.45rem;
+  padding: var(--space-3);
   border-color: var(--border-strong);
   background: transparent;
 }
@@ -2087,24 +2083,24 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .tv-card__message {
   display: grid;
-  gap: 0.45rem;
+  gap: var(--space-3);
 }
 
 .tv-card__message-field {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.6rem 0 0.7rem;
-  border: 1px solid #353535;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) 0 var(--space-4);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #181818;
-  color: var(--faint, #71717a);
+  background: var(--surface-2);
+  color: var(--faint, var(--faint));
   transition: border-color var(--dur-fast) ease;
 }
 
 .tv-card__message-field:focus-within {
   border-color: var(--red-soft);
-  box-shadow: 0 0 0 3px rgba(255, 77, 88, 0.2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red-soft) 20%, transparent);
 }
 
 .tv-card__message-field .input {
@@ -2113,22 +2109,22 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   border: 0;
   background: transparent;
   box-shadow: none;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
 }
 
 .quick-messages {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: var(--space-2);
 }
 
 .quick-chip {
-  padding: 0.22rem 0.6rem;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--border, var(--border));
   border-radius: 999px;
   background: transparent;
-  color: var(--muted, #a1a1aa);
-  font-size: 0.72rem;
+  color: var(--muted, var(--muted));
+  font-size: var(--text-xs);
   font-weight: 600;
   transition:
     background var(--dur-fast) ease,
@@ -2137,27 +2133,27 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .quick-chip:hover {
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.14));
+  border-color: var(--border-strong, var(--border-strong));
   color: #fff;
 }
 
 .quick-chip.is-active {
   border-color: var(--red);
-  background: rgba(225, 6, 19, 0.16);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
   color: #fff;
 }
 
 .live__side .release-bar {
-  padding: 0.3rem 0.3rem 0.3rem 0.65rem;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border-color: var(--border);
   background: transparent;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 
 .live__side .tv-board__unplugged {
-  margin-top: 0.9rem;
+  margin-top: var(--space-5);
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 
@@ -2166,7 +2162,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .model-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
-  gap: 0.9rem;
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2175,14 +2171,14 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .model-card {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.9rem;
+  gap: var(--space-5);
+  padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 0.9rem;
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
   transition:
-    border-color 220ms ease,
-    transform 220ms var(--ease);
+    border-color var(--dur) ease,
+    transform var(--dur) var(--ease);
 }
 
 .model-card:hover {
@@ -2196,8 +2192,8 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   place-items: center;
   width: 5.2rem;
   height: 4rem;
-  padding: 0.5rem;
-  border-radius: 0.7rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
   background: radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--c) 45%, transparent), #0b0b0c 70%);
 }
 
@@ -2210,7 +2206,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .model-card__initial {
   color: var(--c);
   font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 
@@ -2224,19 +2220,19 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .model-card__name {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .model-card__meta {
-  color: #e4e4e7;
-  font-size: 0.84rem;
+  color: var(--text);
+  font-size: var(--text-sm);
 }
 
 .model-card__extra {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
 }
 
 .model-card__actions {
@@ -2255,35 +2251,35 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.9rem;
-  margin-bottom: 1.2rem;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 
 .stat {
   display: grid;
-  gap: 0.35rem;
-  padding: 1rem 1.1rem;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 0.9rem;
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
 }
 
 .stat__label {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .stat__value {
   font-family: var(--font-num);
-  font-size: 2rem;
+  font-size: var(--text-2xl);
   line-height: 1.1;
 }
 
 .stat__value--text {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2291,7 +2287,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .history-layout {
   display: grid;
   grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-5);
   align-items: start;
 }
 
@@ -2303,11 +2299,11 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .panel-box {
   display: grid;
-  gap: 0.9rem;
+  gap: var(--space-5);
   min-width: 0;
-  padding: 1.1rem;
+  padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 0.9rem;
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
 }
 
@@ -2316,18 +2312,18 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-4);
 }
 
 .panel-box__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--text-lg);
 }
 
 .bars {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2336,8 +2332,8 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .bars__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.3rem 0.75rem;
-  font-size: 0.84rem;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
 }
 
 .bars__label {
@@ -2348,7 +2344,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .bars__value {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   text-align: right;
 }
 
@@ -2374,7 +2370,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 /* ================================================================ Calendário & Configurações as pages */
 
 .page--calendar .page__body {
-  padding-top: 1rem;
+  padding-top: var(--space-5);
 }
 
 .page--calendar .cal__grid {
@@ -2394,7 +2390,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 /* ================================================================ Dialog extras */
 
 .dialog .form > .form-block + .form-block {
-  margin-top: 0.2rem;
+  margin-top: var(--space-1);
 }
 
 /* The status pill already says it, in colour: the clock on the card keeps only the time. */
@@ -2411,7 +2407,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .champ .timer-controls__add .btn {
   min-width: 0;
-  padding-inline: 0.2rem;
+  padding-inline: var(--space-1);
 }
 
 /* Headings keep their extra words next to them, never pushed to the far edge of a wide screen. */
@@ -2422,7 +2418,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .live__main .section-head__hint::before,
 .today__head .link-btn::before {
-  margin-right: 0.6rem;
+  margin-right: var(--space-4);
   color: var(--faint);
   content: '·';
 }
@@ -2447,48 +2443,48 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .page--settings .settings-section {
-  gap: 0.8rem;
+  gap: var(--space-4);
 }
 
 .cal__hint {
-  margin-left: 0.75rem;
-  color: var(--faint, #71717a);
+  margin-left: var(--space-4);
+  color: var(--faint, var(--faint));
 }
 
 /* ---------------------------------------------------------------- Sub-windows in the same language */
 
 .tv-settings__group {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--border);
   background: rgba(255, 255, 255, 0.025);
 }
 
 .tv-settings__title {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
 }
 
 .switch-row {
-  border-color: rgba(255, 255, 255, 0.08);
-  background: #151517;
+  border-color: var(--border);
+  background: var(--surface-1);
 }
 
 .settings-advanced[open] summary {
-  margin-bottom: 0.7rem;
+  margin-bottom: var(--space-4);
 }
 
 .dialog .fieldset {
-  border-color: rgba(255, 255, 255, 0.08);
-  border-radius: 0.7rem;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
 }
 
 .dialog .fieldset legend {
-  padding: 0 0.35rem;
-  color: #e4e4e7;
-  font-size: 0.82rem;
+  padding: 0 var(--space-2);
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -2498,8 +2494,8 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 /* A confirmation is short: it reads in one glance. */
 .dialog:not(.dialog--wide):not(.dialog--xl) .dialog__body {
-  color: #d4d4d8;
-  font-size: 0.92rem;
+  color: var(--text);
+  font-size: var(--text-md);
 }
 
 .btn--danger {
@@ -2509,8 +2505,8 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 /* Share a window: "Ao vivo" stays the suggested choice without five loud red buttons. */
 .window-pick__actions .btn--primary {
-  border: 1px solid rgba(255, 77, 88, 0.45);
-  background: rgba(225, 6, 19, 0.16);
+  border: 1px solid color-mix(in srgb, var(--red-soft) 45%, transparent);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
   box-shadow: none;
   color: #ffd3d6;
 }
@@ -2522,9 +2518,9 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .window-pick {
-  border-color: rgba(255, 255, 255, 0.08);
-  border-radius: 0.8rem;
-  background: #141416;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
 }
 
 /* ================================================================ TV list with several TVs */
@@ -2541,7 +2537,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .menu--add .add-menu__item {
   width: 100%;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
 }
 
 .tv-card__toggle svg {
@@ -2556,7 +2552,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .tv-card__summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--space-2);
   width: 100%;
   margin-top: -0.15rem;
   padding: 0;
@@ -2569,14 +2565,14 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .tv-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   max-width: 100%;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: #18181b;
-  color: #e4e4e7;
-  font-size: 0.78rem;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -2610,7 +2606,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .tv-chip[data-phase='over'] .tv-chip__time {
-  color: #ff8a92;
+  color: var(--red-soft);
 }
 
 /* Paused, in any phase: the colour of where it stopped, dimmed. */
@@ -2619,21 +2615,21 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .tv-chip[data-state='finished'] {
-  border-color: rgba(255, 77, 88, 0.5);
+  border-color: color-mix(in srgb, var(--red-soft) 50%, transparent);
 }
 
 .tv-chip[data-state='finished'] .tv-chip__time {
-  color: #ff8a92;
+  color: var(--red-soft);
 }
 
 .tv-chip--rest {
-  color: #71717a;
+  color: var(--faint);
   font-style: italic;
   font-weight: 500;
 }
 
 .tv-chip--message {
-  color: #a1a1aa;
+  color: var(--muted);
 }
 
 .tv-chip--message svg {
@@ -2643,17 +2639,17 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 }
 
 .tv-card__summary:hover .tv-chip {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--border-strong);
 }
 
 /* A closed card is a row: tighter, so four or five TVs fit without scrolling. */
 .live__side .tv-card:has(.tv-card__summary) {
-  gap: 0.55rem;
-  padding: 0.7rem 0.75rem 0.75rem;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4);
 }
 
 .live__side .tv-card:has(.tv-card__summary):hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--border-strong);
 }
 
 /* Opening or closing a TV: the card itself follows the height that animates, like a drawer, so
@@ -2681,9 +2677,9 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-  padding: 0.7rem 0.9rem;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border-strong);
-  border-radius: 0.8rem;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -2694,12 +2690,12 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .share-ready__text small {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .share-ready .chip-btn {
   min-height: 2.5rem;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .chip-btn:disabled {
@@ -2711,20 +2707,20 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 .share-targets {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1.2rem;
+  gap: var(--space-2) var(--space-6);
 }
 
 .share-targets label {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .tv-card__share {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .share--live .share__label {

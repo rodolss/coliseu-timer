@@ -47,7 +47,7 @@ export function TablesDialog({ state, now, onClose }: { state: AppState; now: nu
       onClose={onClose}
       className="dialog--form tables-dialog"
       actions={
-        <button type="button" className="btn btn--primary" onClick={onClose}>
+        <button type="button" className="btn" onClick={onClose}>
           Fechar
         </button>
       }

@@ -1,10 +1,6 @@
 :root {
   color-scheme: dark;
   --bg: #050505;
-  --raised: #141414;
-  --raised-2: #1b1b1b;
-  --line: #303030;
-  --line-strong: #444;
   --red: #e10613;
   --red-soft: #ff4d58;
   --text: #f7f4ef;
@@ -19,6 +15,7 @@
   --phase-over: var(--red);
   --phase-over-soft: var(--red-soft);
   /* Design tokens: one scale for radius, depth and motion, so every control moves and looks the same. */
+  --radius-xs: 0.3rem;
   --radius-sm: 0.5rem;
   --radius-md: 0.7rem;
   --radius-lg: 1rem;
@@ -27,7 +24,6 @@
   --dur-fast: 140ms;
   --dur: 240ms;
   --dur-slide: 320ms;
-  --surface: #111;
   /* The organizer's surfaces, lines and states. On the page itself, not on the panel: dialogs, menus
      and messages are drawn outside the panel and need them too. */
   --bg-app: #0a0a0b;
@@ -42,6 +38,7 @@
   --amber: #f59e0b;
   --orange: #fb923c;
   --blue: #60a5fa;
+  --featured: #22d3ee;
   /* The scales new screens are made with (docs/design-system.md). */
   --text-xs: 0.72rem;
   --text-sm: 0.8rem;
@@ -58,7 +55,6 @@
   --z-dialog: 10;
   --z-menu: 1000;
   --z-toast: 1100;
-  --hairline: rgba(255, 255, 255, 0.08);
   /* Panel headings (the TVs keep --font-title): a clean DIN-like face that ships with Windows. */
   --font-display: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif;
   --font-num: Bahnschrift, 'Arial Narrow', sans-serif;
@@ -146,14 +142,14 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   min-height: 2.4rem;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--hairline);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: #232323;
-  color: #e6e6e6;
-  font-size: 0.82rem;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -165,7 +161,7 @@ button {
 }
 
 .btn:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--border-strong);
   background: #2e2e2e;
 }
 
@@ -209,14 +205,14 @@ button {
 }
 
 .btn--ghost:hover:not(:disabled) {
-  background: #1d1d1d;
+  background: var(--surface-2);
   color: var(--text);
 }
 
 .btn--sm {
   min-height: 1.9rem;
-  padding: 0.3rem 0.55rem;
-  font-size: 0.72rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
 }
 
 .btn--icon {
@@ -228,10 +224,10 @@ button {
 
 .field {
   display: grid;
-  gap: 0.35rem;
-  font-size: 0.78rem;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: #bdbdbd;
+  color: var(--muted);
 }
 
 .input,
@@ -239,12 +235,12 @@ button {
   width: 100%;
   min-width: 0;
   height: 2.6rem;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #353535;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #181818;
+  background: var(--surface-2);
   color: #fff;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   transition:
     border-color var(--dur-fast) ease,
     box-shadow var(--dur-fast) ease,
@@ -253,21 +249,21 @@ button {
 
 .input:hover:not(:focus),
 .select:hover:not(:focus) {
-  border-color: #4a4a4a;
+  border-color: var(--border-strong);
 }
 
 .input:focus,
 .select:focus {
   border-color: var(--red-soft);
-  background: #1c1c1c;
-  box-shadow: 0 0 0 3px rgba(255, 77, 88, 0.2);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red-soft) 20%, transparent);
   outline: none;
 }
 
 .kicker {
   margin: 0;
   color: var(--red-soft);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -382,7 +378,7 @@ button {
 /* The glow and the digits say the phase now: green, yellow (last 5 minutes), red (from zero on).
    Not started yet: neutral. The ring itself shows every stretch from the start. */
 .timer-face[data-phase='idle'] {
-  --ring-color: #a1a1aa;
+  --ring-color: var(--muted);
 }
 
 .timer-face[data-phase='ok'] {
@@ -438,13 +434,13 @@ button {
 @keyframes finish-pulse {
   from {
     box-shadow:
-      0 0 0 2px rgba(225, 6, 19, 0.3),
-      0 0 24px rgba(225, 6, 19, 0.2);
+      0 0 0 2px color-mix(in srgb, var(--red) 30%, transparent),
+      0 0 24px color-mix(in srgb, var(--red) 20%, transparent);
   }
   to {
     box-shadow:
-      0 0 0 4px rgba(225, 6, 19, 0.85),
-      0 0 60px rgba(225, 6, 19, 0.55);
+      0 0 0 4px color-mix(in srgb, var(--red) 85%, transparent),
+      0 0 60px color-mix(in srgb, var(--red) 55%, transparent);
   }
 }
 
@@ -454,11 +450,11 @@ button {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 1rem;
+  gap: var(--space-5);
   height: 100%;
   border: 6px solid var(--red);
-  border-radius: 1.2rem;
-  background: #0b0b0b;
+  border-radius: var(--radius-lg);
+  background: var(--bg-app);
 }
 
 .identify__number {
@@ -471,7 +467,7 @@ button {
 
 .identify__label {
   font-family: var(--font-title);
-  font-size: 1.6rem;
+  font-size: var(--text-xl);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -508,11 +504,11 @@ button {
 
 /* A quiet red action written as a plain word, like a link (e.g. "Remover" the shared content). */
 .link-danger {
-  padding: 0.2rem 0.3rem;
+  padding: var(--space-1) var(--space-2);
   border: 0;
   background: none;
   color: #c9646b;
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -524,12 +520,12 @@ button {
 /* Buttons respond to the pointer: a small lift on hover, a press on click. */
 .btn {
   transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease,
-    box-shadow 220ms ease,
-    transform 180ms cubic-bezier(0.22, 0.9, 0.24, 1),
-    filter 180ms ease;
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur) ease,
+    transform var(--dur-fast) var(--ease),
+    filter var(--dur-fast) ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -551,7 +547,7 @@ button {
 }
 
 .link-danger {
-  transition: color 160ms ease;
+  transition: color var(--dur-fast) ease;
 }
 
 /* A slot that grows in from nothing and shrinks away (GrowingSlots): the real size changes every

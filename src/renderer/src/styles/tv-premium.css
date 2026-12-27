@@ -226,7 +226,7 @@
 
 .board__row[data-status='checkin'] .board__status {
   border-color: rgba(134, 239, 172, 0.5);
-  background: linear-gradient(180deg, #22c55e, #15803d);
+  background: linear-gradient(180deg, var(--ok), #15803d);
   box-shadow: 0 0 2.6cqmin rgba(34, 197, 94, 0.35);
   color: #fff;
   animation: none;
