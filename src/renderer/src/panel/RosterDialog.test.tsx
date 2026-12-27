@@ -26,6 +26,13 @@ describe('the list of a tournament', () => {
     expect(screen.getByTestId('roster-summary')).toHaveTextContent('2 inscritos · 1 pago · Entrada R$ 20')
   })
 
+  test('names are always in alphabetical order, whoever came first and whatever the accents', () => {
+    const people = ['Érica', 'bruno', 'Zeca', 'Ana', 'Eva'].map((name, i) => ({ id: `n${i}`, name, phone: '', aliases: [] }))
+    const list = { ...roster, entries: people.map((p) => ({ playerId: p.id, paidAt: null })) }
+    render(<RosterDialog id="c1" state={{ ...state, players: people, rosters: [list] }} now={NOW} onClose={vi.fn()} />)
+    expect(screen.getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Ana', 'bruno', 'Érica', 'Eva', 'Zeca'])
+  })
+
   test('one switch marks and unmarks the payment', () => {
     open()
     expect(row('Bruno Lima').getByRole('switch', { name: 'Pago' })).not.toBeChecked()

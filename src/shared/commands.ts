@@ -177,20 +177,32 @@ function syncPlayers(state: AppState, id: string): AppState {
   return { ...state, championships: state.championships.map((c) => (c.id === id ? { ...c, players: count || null } : c)) }
 }
 
-/** The registration price: the calendar's, or else the model's entry when it is money. */
-function rosterFee(state: AppState, c: Championship): number | null {
+/** The registration price to start from: the calendar's, or else the model's entry when it is money. */
+export function rosterFee(state: AppState, c: Championship): number | null {
   const key = Object.keys(state.scheduleLinks).find((k) => state.scheduleLinks[k] === c.id)
   const event = key ? state.schedule.find((e) => key.startsWith(`${e.id}@`)) : undefined
   if (event && event.priceCents !== null) return event.priceCents / 100
   return c.prize.unit === 'money' && c.prize.entry > 0 ? c.prize.entry : null
 }
 
+/** The list of a tournament that has none yet, still empty. */
+function emptyRoster(state: AppState, c: Championship, now: number): Roster {
+  return { id: c.id, name: c.name, game: GAME_LOGOS.find((g) => g.id === gameOf(c))?.label ?? c.name, createdAt: now, fee: rosterFee(state, c), entries: [] }
+}
+
+/** The fee may be told before anyone is on the list. */
+function setRosterFee(state: AppState, id: string, raw: number | null, now: number): AppState {
+  const fee = raw === null || !Number.isFinite(raw) ? null : Math.max(0, raw)
+  const c = state.championships.find((x) => x.id === id)
+  if (c && !state.rosters.some((r) => r.id === id)) return { ...state, rosters: [...state.rosters, { ...emptyRoster(state, c, now), fee }] }
+  return mapRoster(state, id, (r) => ({ ...r, fee }))
+}
+
 function addToRoster(state: AppState, id: string, people: Person[], now: number, newId: NewId): AppState {
   const c = state.championships.find((x) => x.id === id)
   const existing = state.rosters.find((r) => r.id === id)
   if (!c && !existing) return state
-  const logo = c ? GAME_LOGOS.find((g) => g.id === gameOf(c)) : undefined
-  const roster: Roster = existing ?? { id, name: c!.name, game: logo?.label ?? c!.name, createdAt: now, fee: rosterFee(state, c!), entries: [] }
+  const roster: Roster = existing ?? emptyRoster(state, c!, now)
   const players = [...state.players]
   const entries = [...roster.entries]
   for (const person of people) {
@@ -305,7 +317,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         timer: acknowledgeTimer(pauseTimer(x.timer, now))
       }))
       if (c.startedAt === null) return ended
-      const record = { id: newId(), ...(state.rosters.some((r) => r.id === c.id) ? { rosterId: c.id } : {}), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt, players: c.players }
+      const record = { id: newId(), ...(state.rosters.some((r) => r.id === c.id && r.entries.length > 0) ? { rosterId: c.id } : {}), name: c.name, game: gameOf(c), rounds: c.round, startedAt: c.startedAt, endedAt: now, durationMs: now - c.startedAt, players: c.players }
       return { ...ended, history: [...ended.history, record] }
     }
     case 'schedule/add': {
@@ -351,7 +363,7 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     case 'roster/pay':
       return mapRoster(state, cmd.id, (r) => ({ ...r, entries: r.entries.map((e) => (e.playerId === cmd.playerId ? { ...e, paidAt: cmd.paid ? now : null } : e)) }))
     case 'roster/fee':
-      return mapRoster(state, cmd.id, (r) => ({ ...r, fee: cmd.fee === null || !Number.isFinite(cmd.fee) ? null : Math.max(0, cmd.fee) }))
+      return setRosterFee(state, cmd.id, cmd.fee, now)
     case 'roster/close':
       return mapChampionship(state, cmd.id, (c) => (registrationStage(c) === 'open' ? { ...c, registrationClosedAt: now } : null))
     case 'roster/reopen':

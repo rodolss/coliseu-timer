@@ -496,6 +496,7 @@ describe('the registrations of a tournament', () => {
     show({ registrationClosedAt: null })
     fireEvent.click(screen.getByRole('button', { name: 'Abrir inscrições de MAGIC' }))
     expect(screen.getByRole('button', { name: 'Compartilhar Conteúdo' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByLabelText('Link do check-in')).toBeInTheDocument()
     menuAction('MAGIC', /^Remover MAGIC/)
     fireEvent.click(screen.getByRole('button', { name: 'Remover campeonato' }))

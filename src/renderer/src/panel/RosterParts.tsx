@@ -96,15 +96,15 @@ export function RosterFee({ id, state }: { id: string; state: AppState | null })
   )
 }
 
-/** Who is on the list, who paid (a switch) and what they owe from before; names come off when asked. */
+/** Who is on the list, in alphabetical order, who paid (a switch) and what they owe from before; names come off when asked. */
 export function RosterList({ id, state, now, remove = false }: { id: string; state: AppState | null; now: number; remove?: boolean }) {
   const entries = state?.rosters.find((r) => r.id === id)?.entries ?? []
   if (!state || entries.length === 0) return <p className="empty-hint__text">Ninguém inscrito ainda.</p>
-  const byId = new Map(state.players.map((p) => [p.id, p]))
+  const byId = new Map(state.players.map((p) => [p.id, p.name]))
+  const people = entries.map((entry) => ({ entry, label: byId.get(entry.playerId) ?? 'Jogador' })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
   return (
     <ul className="roster__list" aria-label="Inscritos">
-      {entries.map((entry) => {
-        const label = byId.get(entry.playerId)?.name ?? 'Jogador'
+      {people.map(({ entry, label }) => {
         return (
           <li key={entry.playerId} className="roster__row" aria-label={label}>
             <span className="roster__name">

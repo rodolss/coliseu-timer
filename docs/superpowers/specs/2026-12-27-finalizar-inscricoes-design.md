@@ -21,8 +21,9 @@
 
 ## Revisão (2026-12-27, pedida pelo operador): cartão limpo e passo a passo
 - Com as inscrições abertas, o cartão mostra só o logo do jogo e o tipo de torneio. Clicar nele abre o passo a passo.
-- Etapas: 1 Inscritos e pagamentos (um switch por pessoa), 2 Rodadas e mesas, 3 Premiação. A última tem "Finalizar inscrições"; só então o cartão mostra o tempo e "Iniciar".
+- Etapas: 1 Premiação e taxa de inscrição, 2 Inscritos e pagamentos (um switch por pessoa, nomes em ordem alfabética), 3 Rodadas e mesas. A última tem "Finalizar inscrições"; só então o cartão mostra o tempo e "Iniciar".
 - O passo a passo absorve a janela que abria ao iniciar (jogadores, mesas, premiação): "Iniciar" começa direto e mostra as mesas nas TVs.
-- Sem lista: "Continuar sem lista" pede o número de jogadores. "Pular mesas" segue sem mesas.
+- Premiação como uma conta de cima para baixo: tipo de prêmio, pote pelas inscrições ou fixo, inscrição, repasse, loja, pote e cada colocação. A taxa é perguntada primeiro e vale para os pagamentos; sem inscritos, o pote é um exemplo com 8 jogadores.
+- Sem lista: "Continuar sem lista" pede o número de jogadores. "Finalizar sem mesas" segue sem elas.
 - Editar, remover, escolher TVs, compartilhar e o link do check-in, que saíram do cartão, ficam dentro do passo a passo.
 - Na TV, a lista de inscritos mostra também o logo e o tipo do torneio, e o QR code enquanto o check-in está aberto.

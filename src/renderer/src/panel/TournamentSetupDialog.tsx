@@ -16,14 +16,14 @@ import {
   validFirstTable,
   type TableRange
 } from '@shared/tables'
+import { rosterFee } from '@shared/commands'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { toast } from '../components/toast'
 import { useAppState } from '../hooks'
 import { popularGameName } from './labels'
 import { PrizeFields } from './PrizeFields'
-import { PrizeTable } from './PrizeTable'
-import { money, RosterAdd, RosterFee, RosterList } from './RosterParts'
+import { money, RosterAdd, RosterList } from './RosterParts'
 import { TableMap } from './TableMap'
 import { SummaryCard } from './TournamentParts'
 
@@ -39,24 +39,29 @@ interface Props {
   checkin?: ReactNode
 }
 
-const STEPS = ['Inscritos e pagamentos', 'Rodadas e mesas', 'Premiação'] as const
-const TABLES = 1
-const PRIZES = 2
+const STEPS = ['Premiação e taxa', 'Inscritos e pagamentos', 'Rodadas e mesas'] as const
+const PRIZES = 0
+const NAMES = 1
+const TABLES = 2
+/** Before anyone is on the list, the pot is shown for this many. */
+const EXAMPLE_PLAYERS = 8
 
 /** A number typed in a field, or null when it is empty. */
 const typed = (text: string): number => (text.trim() === '' ? Number.NaN : Number(text))
 
 /**
- * Everything before a tournament starts, one step at a time: who plays and who paid, how many
- * rounds and which tables, and what they play for. The last step closes the registrations, and the card
+ * Everything before a tournament starts, one step at a time: what it costs and what they play for,
+ * who plays and who paid, how many rounds and which tables. The last step closes the registrations, and the card
  * then gets its clock. Rounds and tables follow the players until the organizer types their own.
  */
 export function TournamentSetupDialog({ championship: c, now, onClose, when = null, tools, checkin }: Props) {
   const state = useAppState()
-  const [step, setStep] = useState(0)
+  // With players already told, it goes on from the names.
+  const [step, setStep] = useState(c.players === null ? PRIZES : NAMES)
   /** The furthest step seen: up to it, the steps on top can be clicked. */
-  const [reached, setReached] = useState(0)
+  const [reached, setReached] = useState(step)
   const go = (to: number) => {
+    if (step === PRIZES) savePrize()
     setStep(to)
     setReached((r) => Math.max(r, to))
   }
@@ -82,21 +87,30 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
   const tooMany = players !== null && tablesFor(players) > total
   const pastStore = range !== null && range.last > total
   const tablesReady = players !== null && firstTable !== null && !pastStore
-  const [skipped, setSkipped] = useState(false)
-  // The game's prize settings, adjustable for this tournament only.
-  const [prize, setPrize] = useState<PrizeConfig>(c.prize)
+  // The fee (the calendar's or the model's until another is typed) and the game's prize settings
+  // with it, plus what is adjusted here for this tournament only.
+  const plannedFee = roster ? roster.fee : state ? rosterFee(state, c) : c.prize.unit === 'money' && c.prize.entry > 0 ? c.prize.entry : null
+  const [typedFee, setTypedFee] = useState<number | null | undefined>(undefined)
+  const fee = typedFee === undefined ? plannedFee : typedFee
+  const planned: PrizeConfig = c.prize.unit === 'money' && c.prize.entry > 0 && fee !== null ? { ...c.prize, entry: fee } : c.prize
+  const [adjusted, setAdjusted] = useState<Partial<PrizeConfig>>({})
+  const prize: PrizeConfig = { ...planned, ...adjusted }
+  const setPrize = (next: PrizeConfig) => {
+    const keys = (Object.keys(next) as (keyof PrizeConfig)[]).filter((k) => next[k] !== planned[k])
+    setAdjusted(Object.fromEntries(keys.map((k) => [k, next[k]])))
+  }
   const split = prizeSplit(players, prize)
 
-  const next = () => {
-    if (step === TABLES) setSkipped(false)
-    go(step + 1)
+  const savePrize = () => {
+    if (JSON.stringify(prize) !== JSON.stringify(c.prize)) dispatch({ type: 'championship/update', id: c.id, patch: { prize } })
+    if (fee !== plannedFee) dispatch({ type: 'roster/fee', id: c.id, fee })
+  }
+  const close = () => {
+    if (step === PRIZES) savePrize()
+    onClose()
   }
   const finish = () => {
-    const patch = {
-      ...(skipped || !tablesReady ? {} : { players, totalRounds: rounds, firstTable }),
-      ...(JSON.stringify(prize) === JSON.stringify(c.prize) ? {} : { prize })
-    }
-    if (Object.keys(patch).length > 0) dispatch({ type: 'championship/update', id: c.id, patch })
+    if (tablesReady) dispatch({ type: 'championship/update', id: c.id, patch: { players, totalRounds: rounds, firstTable } })
     dispatch({ type: 'roster/close', id: c.id })
     toast(`${c.name}: inscrições finalizadas`)
     onClose()
@@ -106,35 +120,27 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
     <Dialog
       title={c.name}
       kicker={[popularGameName(c), when].filter(Boolean).join(' · ')}
-      onClose={onClose}
+      onClose={close}
       className="dialog--form setup"
       actions={
         <>
           {step > 0 && (
-            <button type="button" className="btn dialog__actions-left" onClick={() => setStep(step - 1)}>
+            <button type="button" className="btn dialog__actions-left" onClick={() => go(step - 1)}>
               Voltar
             </button>
           )}
           {step === TABLES && !tablesReady && (
-            <button
-              type="button"
-              className="btn"
-              title="Segue sem informar as mesas, com as rodadas do modelo"
-              onClick={() => {
-                setSkipped(true)
-                go(PRIZES)
-              }}
-            >
-              Pular mesas
+            <button type="button" className="btn" title="Segue sem informar as mesas, com as rodadas do modelo" onClick={finish}>
+              Finalizar sem mesas
             </button>
           )}
-          {step === PRIZES ? (
-            <button type="button" className="btn btn--primary" onClick={finish}>
+          {step === TABLES ? (
+            <button type="button" className="btn btn--primary" disabled={!tablesReady} onClick={finish}>
               Finalizar inscrições
             </button>
           ) : (
-            <button type="button" className="btn btn--primary" disabled={step === TABLES && !tablesReady} onClick={next}>
-              {step === 0 && !hasList ? 'Continuar sem lista' : 'Continuar'}
+            <button type="button" className="btn btn--primary" onClick={() => go(step + 1)}>
+              {step === NAMES && !hasList ? 'Continuar sem lista' : 'Continuar'}
             </button>
           )}
         </>
@@ -148,7 +154,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               className={`setup__step${i < step ? ' setup__step--done' : ''}`}
               aria-current={i === step ? 'step' : undefined}
               disabled={i > reached}
-              onClick={() => setStep(i)}
+              onClick={() => go(i)}
             >
               <span aria-hidden="true">{i + 1}</span>
               {name}
@@ -158,14 +164,16 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
       </ol>
 
       <div className="setup__page start-tournament" key={step}>
-        {step === 0 && (
+        {step === PRIZES && <PrizeFields value={prize} onChange={setPrize} players={players ?? EXAMPLE_PLAYERS} example={players === null} fee={{ value: fee, onChange: setTypedFee }} />}
+
+        {step === NAMES && (
           <>
             <RosterAdd id={c.id} state={state} />
             {checkin}
             {hasList && (
               <div className="setup__count">
                 <p className="roster__summary">
-                  {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · Entrada {money((roster?.fee ?? 0) * paid)}
+                  {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · Entrada {money((fee ?? 0) * paid)}
                 </p>
                 {!c.shares.some((s) => s.kind === 'roster') && (
                   <button type="button" className="link-btn" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>
@@ -174,79 +182,70 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
                 )}
               </div>
             )}
-            {hasList && <RosterFee id={c.id} state={state} />}
+            {hasList && split && (
+              <p className="field-hint">
+                Pote {prizeAmount(split.pot, prize.unit)} · {split.prizes.map((p, i) => `${i + 1}º ${prizeAmount(p, prize.unit)}`).join(' · ')}
+              </p>
+            )}
             <RosterList id={c.id} state={state} now={now} remove />
             {hasList && <p className="field-hint">Quem ainda não pagou pode ser marcado depois, na lista do torneio ou em Pendências.</p>}
           </>
         )}
 
         {step === TABLES && (
-          <>
-            <div className="start-tournament__row">
-              {!hasList && (
-                <label className="field start-tournament__players">
-                  Quantos jogadores fizeram check-in?
-                  <input className="input input--big" type="number" min={1} max={9999} inputMode="numeric" autoFocus value={playersText} onChange={(e) => setPlayersText(e.target.value)} />
-                </label>
-              )}
-              <label className="field start-tournament__rounds">
-                Rodadas
-                <input className="input input--big" type="number" min={1} max={99} value={roundsText ?? String(suggestedRounds)} onChange={(e) => setRoundsText(e.target.value)} />
-              </label>
-              <label className="field start-tournament__first">
-                Primeira mesa
-                <input className="input input--big" type="number" min={1} max={total} inputMode="numeric" value={firstText ?? String(suggestedFirst)} onChange={(e) => setFirstText(e.target.value)} />
-              </label>
-              <TablesStatus players={players} firstTable={firstTable} range={range} />
-            </div>
-            <p className="field-hint">
-              {players
-                ? `${playersLabel(players)}: ${suggestedRounds} ${suggestedRounds === 1 ? 'rodada' : 'rodadas'} no suíço.`
-                : `Sem o número de jogadores, ficam as ${c.totalRounds} rodadas do modelo.`}{' '}
-              Se houver eliminatórias (top 8), solte as rodadas no fim com “Soltar mais uma rodada”.
-            </p>
-            {tooMany && players !== null ? (
-              <p className="form-error" role="alert">
-                {playersLabel(players)} precisam de {tablesFor(players)} mesas, mas a loja tem {total} ({capacity} jogadores). Aumente a capacidade em
-                Configurações › Sua loja.
-              </p>
-            ) : (
-              pastStore &&
-              range && (
-                <p className="form-error" role="alert">
-                  A última mesa seria a {range.last}, mas a loja tem {total} mesas ({capacity} jogadores). Comece numa mesa mais baixa ou aumente a
-                  capacidade em Configurações › Sua loja.
-                </p>
-              )
-            )}
-            {range &&
-              overlaps(range, busy).map((b) => {
-                const shared = { first: Math.max(range.first, b.first), last: Math.min(range.last, b.last) }
-                return (
-                  <p key={b.id} className="start-tournament__clash">
-                    {tablesLabel(shared)} já {shared.first === shared.last ? 'está' : 'estão'} com {b.name}.
-                  </p>
-                )
-              })}
-            <TableMap total={total} busy={busy} range={range} onPick={(n) => setFirstText(String(n))} />
-            <p className="field-hint">
-              Clique numa mesa do mapa para começar nela. Cada mesa tem 2 jogadores; cada mesa comprida da loja tem {TABLES_PER_LONG_TABLE} delas. Ao
-              iniciar o torneio, as TVs mostram as mesas dele por alguns minutos.
-            </p>
-          </>
-        )}
-
-        {step === PRIZES && (
           <div className="tform">
             <div className="tform__main">
-              {!players ? (
-                <p className="field-hint">Sem o número de jogadores não dá para calcular a premiação. Dá para informar depois, no menu do torneio.</p>
-              ) : split ? (
-                <PrizeTable split={split} unit={prize.unit} />
+              <div className="start-tournament__row">
+                {!hasList && (
+                  <label className="field start-tournament__players">
+                    Quantos jogadores fizeram check-in?
+                    <input className="input input--big" type="number" min={1} max={9999} inputMode="numeric" autoFocus value={playersText} onChange={(e) => setPlayersText(e.target.value)} />
+                  </label>
+                )}
+                <label className="field start-tournament__rounds">
+                  Rodadas
+                  <input className="input input--big" type="number" min={1} max={99} value={roundsText ?? String(suggestedRounds)} onChange={(e) => setRoundsText(e.target.value)} />
+                </label>
+                <label className="field start-tournament__first">
+                  Primeira mesa
+                  <input className="input input--big" type="number" min={1} max={total} inputMode="numeric" value={firstText ?? String(suggestedFirst)} onChange={(e) => setFirstText(e.target.value)} />
+                </label>
+                <TablesStatus players={players} firstTable={firstTable} range={range} />
+              </div>
+              <p className="field-hint">
+                {players
+                  ? `${playersLabel(players)}: ${suggestedRounds} ${suggestedRounds === 1 ? 'rodada' : 'rodadas'} no suíço.`
+                  : `Sem o número de jogadores, ficam as ${c.totalRounds} rodadas do modelo.`}{' '}
+                Se houver eliminatórias (top 8), solte as rodadas no fim com “Soltar mais uma rodada”.
+              </p>
+              {tooMany && players !== null ? (
+                <p className="form-error" role="alert">
+                  {playersLabel(players)} precisam de {tablesFor(players)} mesas, mas a loja tem {total} ({capacity} jogadores). Aumente a capacidade em
+                  Configurações › Sua loja.
+                </p>
               ) : (
-                <p className="field-hint">Sem premiação configurada para este jogo: informe a inscrição abaixo ou no modelo.</p>
+                pastStore &&
+                range && (
+                  <p className="form-error" role="alert">
+                    A última mesa seria a {range.last}, mas a loja tem {total} mesas ({capacity} jogadores). Comece numa mesa mais baixa ou aumente a
+                    capacidade em Configurações › Sua loja.
+                  </p>
+                )
               )}
-              <PrizeFields value={prize} onChange={setPrize} />
+              {range &&
+                overlaps(range, busy).map((b) => {
+                  const shared = { first: Math.max(range.first, b.first), last: Math.min(range.last, b.last) }
+                  return (
+                    <p key={b.id} className="start-tournament__clash">
+                      {tablesLabel(shared)} já {shared.first === shared.last ? 'está' : 'estão'} com {b.name}.
+                    </p>
+                  )
+                })}
+              <TableMap total={total} busy={busy} range={range} onPick={(n) => setFirstText(String(n))} />
+              <p className="field-hint">
+                Clique numa mesa do mapa para começar nela. Cada mesa tem 2 jogadores; cada mesa comprida da loja tem {TABLES_PER_LONG_TABLE} delas. Ao
+                iniciar o torneio, as TVs mostram as mesas dele por alguns minutos.
+              </p>
             </div>
             <SummaryCard
               preset={{ color: c.color, image: c.image, name: popularGameName(c) }}
@@ -254,13 +253,14 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               rows={[
                 { label: 'Jogadores', value: players ? playersLabel(players) : 'Não informado' },
                 ...(hasList ? [{ label: 'Pagos', value: `${paid} de ${entries.length}` }] : []),
-                { label: 'Rodadas', value: `${skipped ? c.totalRounds : rounds} no suíço` },
-                { label: 'Mesas', value: range && !skipped ? tablesLabel(range) : 'Não informado' },
-                { label: 'Prêmios', value: split ? `Pote ${prizeAmount(split.pot, prize.unit)}` : 'Sem premiação' }
+                { label: 'Rodadas', value: `${rounds} no suíço` },
+                { label: 'Mesas', value: range ? tablesLabel(range) : 'Não informado' },
+                { label: 'Prêmios', value: split ? `Pote ${prizeAmount(split.pot, prize.unit)}` : players === null && !(prize.entry === 0 && prize.fixedPot === null) ? 'Conforme os jogadores' : 'Sem premiação' }
               ]}
             />
           </div>
         )}
+
       </div>
 
       {tools && <div className="setup__tools">{tools}</div>}

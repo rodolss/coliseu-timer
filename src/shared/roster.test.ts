@@ -136,3 +136,19 @@ describe('closing the registrations before the start', () => {
     expect(status(run(loaded, { type: 'timer/toggle', id }))).toBe('running')
   })
 })
+
+describe('the entry fee, told before anyone is on the list', () => {
+  test('is kept for the names that come, and leaves no empty list behind', () => {
+    const { s, id } = setup()
+    const told = run(s, { type: 'roster/fee', id, fee: 35 })
+    expect(told.championships[0]!.players).toBeNull()
+    expect(add(told, id, ['Ana']).rosters).toMatchObject([{ id, fee: 35, entries: [{ paidAt: null }] }])
+    const ended = run(run(run(told, { type: 'roster/close', id }), { type: 'timer/toggle', id }), { type: 'championship/end', id })
+    expect(ended.history[0]!.rosterId).toBeUndefined()
+  })
+
+  test('means nothing for a tournament that does not exist', () => {
+    const { s } = setup()
+    expect(run(s, { type: 'roster/fee', id: 'nope', fee: 35 }).rosters).toEqual([])
+  })
+})

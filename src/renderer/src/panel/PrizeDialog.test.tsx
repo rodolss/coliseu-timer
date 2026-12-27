@@ -22,7 +22,9 @@ test('shows the prizes and where the entries went', () => {
   render(<PrizeDialog championship={rift()} onClose={vi.fn()} />)
   expect(screen.getByText('7 jogadores')).toBeInTheDocument()
   expect(rows()).toEqual(['1ºR$ 94', '2ºR$ 62'])
-  expect(screen.getByTestId('prize-breakdown')).toHaveTextContent('Arrecadado R$ 245 · Repasse R$ 49 · Prêmios R$ 156 · Loja R$ 40')
+  // The account, top to bottom: what comes in, what goes out, what is left for the players.
+  expect(screen.getAllByTestId('prize-amount').map((el) => el.textContent)).toEqual(['R$ 245', '− R$ 49', '− R$ 40'])
+  expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 156')
 })
 
 test('Copiar puts the prizes in the clipboard, ready to paste in the group', async () => {
@@ -36,11 +38,23 @@ test('the prize can be adjusted for this tournament and saved', () => {
   const onClose = vi.fn()
   render(<PrizeDialog championship={c} onClose={onClose} />)
   expect(screen.getByRole('button', { name: 'Salvar ajustes' })).toBeDisabled()
+  // A fixed pot starts from the one worked out.
+  expect(screen.queryByLabelText('Pote fixo (R$)')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: 'Valor fixo' }))
+  expect(screen.getByLabelText('Pote fixo (R$)')).toHaveValue(156)
+  expect(screen.queryByLabelText('Parte da loja (%)')).not.toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Pote fixo (R$)'), { target: { value: '300' } })
   expect(rows()).toEqual(['1ºR$ 150', '2ºR$ 90', '3ºR$ 60'])
   fireEvent.click(screen.getByRole('button', { name: 'Salvar ajustes' }))
   expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: c.id, patch: { prize: { ...c.prize, fixedPot: 300 } } })
   expect(onClose).toHaveBeenCalled()
+})
+
+test('back to the entries, the fixed pot is dropped', () => {
+  render(<PrizeDialog championship={rift({ prize: { unit: 'money', entry: 35, passOn: 7, storePercent: 20, fixedPot: 300 } })} onClose={vi.fn()} />)
+  expect(screen.getByRole('radio', { name: 'Valor fixo' })).toBeChecked()
+  fireEvent.click(screen.getByRole('radio', { name: 'Pelas inscrições' }))
+  expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 156')
 })
 
 test('without the players there is nothing to share yet', () => {

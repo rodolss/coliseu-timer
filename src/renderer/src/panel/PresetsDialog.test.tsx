@@ -231,23 +231,28 @@ describe('the prize of a model', () => {
     editRift()
     expect(screen.getByLabelText('Inscrição (R$)')).toHaveValue(35)
     expect(screen.getByLabelText('Repasse por jogador (R$)')).toHaveValue(7)
-    expect(screen.getByLabelText('Loja (%)')).toHaveValue(20)
-    expect(screen.getByLabelText('Pote fixo (R$)')).toHaveValue(null)
+    expect(screen.getByLabelText('Parte da loja (%)')).toHaveValue(20)
+    expect(screen.getByRole('radio', { name: 'Pelas inscrições' })).toBeChecked()
     // 16 players: (35 − 7) × 16 × 80% = R$ 358,40 → R$ 358 in 4 prizes.
-    expect(screen.getByTestId('prize-example')).toHaveTextContent('Com 16 jogadores: pote R$ 358 · 143 / 89 / 72 / 54')
+    expect(screen.getByText('Exemplo com 16 jogadores')).toBeInTheDocument()
+    expect(screen.getByTestId('prize-pot')).toHaveTextContent('Pote R$ 358')
+    expect(screen.getByRole('list', { name: 'Premiação' })).toHaveTextContent('1ºR$ 1432ºR$ 893ºR$ 724ºR$ 54')
   })
 
   test('changes are saved with the model', () => {
     editRift()
     fireEvent.change(screen.getByLabelText('Inscrição (R$)'), { target: { value: '40' } })
-    fireEvent.change(screen.getByLabelText('Loja (%)'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Parte da loja (%)'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Valor fixo' }))
+    // The example's players are not the tournament's: no pot is suggested on a model.
+    expect(screen.getByLabelText('Pote fixo (R$)')).toHaveValue(null)
     fireEvent.change(screen.getByLabelText('Pote fixo (R$)'), { target: { value: '500' } })
     expect(savedPrize()).toEqual({ unit: 'money', entry: 40, passOn: 7, storePercent: 0, fixedPot: 500 })
   })
 
   test('a prize in boosters asks boosters per player and has no pass-on', () => {
     editRift()
-    fireEvent.change(screen.getByLabelText('Prêmio em'), { target: { value: 'boosters' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
     expect(screen.queryByLabelText('Repasse por jogador (R$)')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Boosters por jogador'), { target: { value: '0.5' } })
     expect(savedPrize()).toMatchObject({ unit: 'boosters', entry: 0.5, passOn: 0 })
@@ -256,6 +261,6 @@ describe('the prize of a model', () => {
   test('a model without an entry says the prize is not worked out', () => {
     render(<PresetsDialog state={state} onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Editar LORCANA' }))
-    expect(screen.getByTestId('prize-example')).toHaveTextContent('Sem inscrição, a premiação não é calculada.')
+    expect(screen.getByText('Informe a inscrição para calcular a premiação.')).toBeInTheDocument()
   })
 })

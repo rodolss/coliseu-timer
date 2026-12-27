@@ -1224,52 +1224,94 @@ button.table-map__table:hover .table-map__num {
   background: #3a3a3a;
 }
 
-.prize-dialog__adjust {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.prize-dialog__adjust {
-  margin-top: 1.25rem;
-  margin-bottom: 0.6rem;
-}
-
 .prize-dialog__players {
   margin: 0 0 0.6rem;
   font-weight: 600;
 }
 
-/* Entry, pass-on, store share and fixed pot, side by side. */
-.prize-fields {
+/* The prizes as an account: two choices, the lines, the pot, the places. */
+.prize-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 0.75rem 1rem;
-  align-items: end;
+  gap: 0.9rem;
 }
 
-.prize-fields__example {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-/* The pot and the prize of each place. */
-.prize-table {
+.prize-choice {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) 18.5rem;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 700;
 }
 
-.prize-table__pot {
+.prize-account {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  overflow: hidden;
+}
+
+.prize-account__example {
   margin: 0;
+  padding: 0.5rem 0.9rem;
   color: var(--muted);
+  font-size: 0.8rem;
 }
 
-.prize-table__pot strong {
+.prize-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 6.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.prize-line__text {
+  display: grid;
+  gap: 0.1rem;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.prize-line__text small {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.prize-line__result {
+  color: #d4d4d8;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.prize-account__pot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  background: color-mix(in srgb, #eab308 14%, transparent);
   color: #fff;
-  font-size: 1.15rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.prize-account__pot strong {
+  font-size: 1.35rem;
+}
+
+.prize-account__left {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+}
+
+.prize-places h4 {
+  margin: 0 0 0.5rem;
+  color: var(--text);
+  font-size: 0.9rem;
 }
 
 .prize-table__list {
