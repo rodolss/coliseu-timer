@@ -1,11 +1,14 @@
 import { useState, type CSSProperties } from 'react'
 import { forecastEnd } from '@shared/history'
-import { formatClock, needsAttention } from '@shared/format'
+import { drawOnTv } from '@shared/draw'
+import { formatClock, formatTime, needsAttention, timerPhase } from '@shared/format'
+import { remainingAt } from '@shared/timer'
 import { checkinLinkFor, localDate, localTime, priceLabel, todayBoard } from '@shared/schedule'
 import { layoutGrid } from '@shared/layout'
 import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
 import { TvAudio } from '../audio/TvAudio'
 import { Crossfade } from '../components/Crossfade'
+import { DrawArena } from '../components/DrawArena'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { SharedContent } from '../components/SharedContent'
 import { Ticker } from '../components/Ticker'
@@ -56,6 +59,41 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
     )
   }
   const hold = shown.some(({ championship }) => needsAttention(championship, now))
+
+  // A draw comes before everything, even a timer that needs to be seen: it is short, and the times stay in the corner.
+  const drawing = shown
+    .flatMap(({ championship: c }) => {
+      const draw = drawOnTv(c, now)
+      return draw ? [{ c, draw }] : []
+    })
+    .sort((a, b) => b.draw.at - a.draw.at)[0]
+  if (drawing) {
+    const { c, draw } = drawing
+    const nameOf = new Map(state?.players.map((p) => [p.id, p.name]))
+    // Whoever was drawn before is out; the winner went in with the others.
+    const before = new Set(c.drawn?.filter((id) => id !== draw.winner))
+    const names = (state?.rosters.find((r) => r.id === c.id)?.entries ?? []).filter((e) => !before.has(e.playerId)).flatMap((e) => nameOf.get(e.playerId) ?? [])
+    return (
+      <Crossfade id="draw" className="tv-mode">
+        <main className="tv">
+          <div className="draw-screen" data-testid="tv-draw">
+            <DrawArena key={draw.at} names={names} winner={nameOf.get(draw.winner) ?? ''} at={draw.at} now={now} />
+            <div className="draw-screen__timers">
+              {shown
+                .filter(({ championship }) => !championship.ended)
+                .map(({ championship }) => (
+                  <span key={championship.id} data-phase={timerPhase(championship.timer, now)}>
+                    {championship.name}
+                    <time>{formatTime(remainingAt(championship.timer, now))}</time>
+                  </span>
+                ))}
+            </div>
+          </div>
+          {bar()}
+        </main>
+      </Crossfade>
+    )
+  }
 
   // Content shared on the screen covers whatever it shows, until a timer needs to be seen.
   if (tv.shares.length > 0 && !hold) {

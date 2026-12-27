@@ -1,0 +1,277 @@
+/*
+ * The draw at the Coliseum. One clock: each piece starts at its --d, less what had already passed
+ * when it was opened (--elapsed). In order: the building (0 s), everyone in (0,9 s), smoke and
+ * weapons (4,7 s), the winner out (9,4 s) and the name (11 s, ARENA_MS in shared/draw.ts).
+ */
+.arena {
+  position: relative;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(#14060a, #3a0f12 55%, #3b2314 85%);
+}
+
+.arena__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.arena :is(.arena__sun, .arena__coliseum, .arena__shake, .arena__gate-light, .arena__walk, .arena__smoke, .arena__weapon, .arena__come-out) {
+  animation-delay: calc(var(--d, 0ms) - var(--elapsed));
+  animation-fill-mode: both;
+}
+
+.arena__sun {
+  animation: arena-fade 1.5s ease;
+}
+
+.arena__coliseum {
+  --d: 0ms;
+  animation: arena-rise 1.3s var(--ease);
+}
+
+.arena__shake {
+  --d: 4900ms;
+  animation: arena-shake 220ms linear 18;
+}
+
+.arena__gate-light {
+  --d: 8800ms;
+  animation: arena-fade 900ms ease;
+}
+
+.arena__walk {
+  animation: arena-walk 1.7s linear;
+}
+
+.arena__bob {
+  animation: arena-bob 300ms ease-in-out infinite alternate;
+  animation-delay: var(--d);
+}
+
+.arena__name {
+  fill: #fff;
+  stroke: #14060a;
+  stroke-width: 6px;
+  paint-order: stroke;
+  font: 700 27px var(--font-text);
+}
+
+.arena__smoke {
+  animation: arena-smoke 4.4s ease-out;
+}
+
+.arena__weapon {
+  animation: arena-fly 1.25s linear;
+}
+
+.arena__come-out {
+  --d: 9400ms;
+  animation: arena-come-out 1.6s var(--ease);
+}
+
+.arena__confetti {
+  animation: arena-confetti 4s linear infinite backwards;
+}
+
+.arena__caption {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 1cqh;
+  padding: 3cqh 3cqw;
+  color: #fff;
+  font-family: var(--font-display);
+  text-align: center;
+}
+
+.arena__caption span {
+  font-size: min(5cqh, 5cqw);
+  font-weight: 700;
+}
+
+/* A TV on its side: the times take the top corner, the caption goes under them. */
+@container (max-aspect-ratio: 1) {
+  .arena__caption {
+    padding-top: 12cqh;
+  }
+}
+
+.arena--over .arena__caption {
+  inset: auto 0 0;
+  padding: 9cqh 3cqw 4cqh;
+  background: linear-gradient(transparent, rgba(5, 5, 5, 0.9) 45%);
+  animation: arena-told 600ms var(--ease) backwards;
+}
+
+.arena--over .arena__caption span {
+  color: var(--phase-warn);
+}
+
+.arena__caption strong {
+  max-width: 94cqw;
+  font-size: min(15cqh, calc(92cqw / (var(--chars) * 0.6)));
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+/* On a TV: the draw takes the whole screen, with the timers small in a corner so nobody loses track. */
+.draw-screen {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.draw-screen__timers {
+  position: absolute;
+  top: 2cqmin;
+  right: 2cqmin;
+  display: grid;
+  justify-items: end;
+  gap: 0.8cqmin;
+}
+
+.draw-screen__timers span {
+  display: flex;
+  align-items: baseline;
+  gap: 1.4cqmin;
+  padding: 0.5cqmin 1.6cqmin;
+  border-radius: 1cqmin;
+  background: rgba(5, 5, 5, 0.75);
+  color: #fff;
+  font-size: 2.6cqmin;
+  font-weight: 700;
+}
+
+.draw-screen__timers time {
+  font-family: var(--font-num);
+  font-size: 1.4em;
+}
+
+.draw-screen__timers [data-phase='warn'] time {
+  color: var(--phase-warn);
+}
+
+.draw-screen__timers [data-phase='over'] {
+  background: var(--red);
+}
+
+@keyframes arena-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arena-rise {
+  from {
+    opacity: 0;
+    transform: translateY(160px);
+  }
+}
+
+@keyframes arena-shake {
+  25% {
+    transform: translate(5px, -3px);
+  }
+  75% {
+    transform: translate(-5px, 3px);
+  }
+}
+
+@keyframes arena-walk {
+  0% {
+    transform: translateX(var(--from));
+  }
+  82% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.6);
+  }
+}
+
+@keyframes arena-bob {
+  to {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes arena-smoke {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  25%,
+  60% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -190px) scale(1.7);
+  }
+}
+
+@keyframes arena-fly {
+  0% {
+    opacity: 1;
+    transform: translate(var(--from), 60px) rotate(0);
+  }
+  50% {
+    transform: translate(0, var(--arc)) rotate(calc(var(--turn) / 2));
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--to), 60px) rotate(var(--turn));
+  }
+}
+
+@keyframes arena-come-out {
+  0% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-110px) scale(3.6);
+  }
+}
+
+.arena__come-out {
+  transform: translateY(-110px) scale(3.6);
+}
+
+@keyframes arena-confetti {
+  to {
+    transform: translateY(1100px) rotate(720deg);
+  }
+}
+
+@keyframes arena-told {
+  from {
+    opacity: 0;
+    transform: translateY(6cqh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena__walker,
+  .arena__smoke,
+  .arena__weapon,
+  .arena__confetti {
+    display: none;
+  }
+}

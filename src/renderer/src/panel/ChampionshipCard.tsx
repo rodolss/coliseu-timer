@@ -18,6 +18,7 @@ import type { AlarmProgress } from '../audio/AlarmPlayer'
 import { colorVars } from '../colors'
 import { imageSrc } from '../media'
 import { gameName } from './labels'
+import { DrawDialog } from './DrawDialog'
 import { PrizeDialog } from './PrizeDialog'
 import { RosterDialog } from './RosterDialog'
 import { ChampionshipShareDialog } from './ShareDialog'
@@ -111,6 +112,7 @@ export function ChampionshipCard({
   const [draft, setDraft] = useState(c.name)
   const [confirm, setConfirm] = useState<Confirm>(null)
   const [listing, setListing] = useState(false)
+  const [drawing, setDrawing] = useState(false)
   const [picking, setPicking] = useState<ShareMode | null>(null)
   const running = c.timer.status === 'running'
   const pill = status(c, now, startLockedUntil)
@@ -489,10 +491,19 @@ export function ChampionshipCard({
       )}
 
       {state && (
-        <button type="button" className="btn btn--sm champ__roster" onClick={() => setListing(true)}>
-          {rosterLabel(roster)}
-        </button>
+        <div className="champ__roster">
+          <button type="button" className="btn btn--sm" onClick={() => setListing(true)}>
+            {rosterLabel(roster)}
+          </button>
+          {c.startedAt !== null && roster && roster.entries.length > 0 && (
+            <button type="button" className="chip-btn chip-btn--add" title="Sorteia um dos inscritos e mostra na TV" onClick={() => setDrawing(true)}>
+              <TrophyIcon />
+              Sortear
+            </button>
+          )}
+        </div>
       )}
+      {drawing && state && <DrawDialog championship={c} state={state} now={now} onTv={tvNames.length > 0} onClose={() => setDrawing(false)} />}
       {!c.ended && roster?.entries.length ? (
         !c.shares.some((s) => s.kind === 'roster') && (
           <button type="button" className="link-btn champ__roster-tv" onClick={() => dispatch({ type: 'share/put', target: { championship: c.id }, content: { kind: 'roster' }, mode: 'add' })}>

@@ -3115,7 +3115,36 @@
 }
 
 .champ__roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-self: start;
+}
+
+.draw-dialog {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.draw-dialog__arena {
+  aspect-ratio: 16 / 9;
+  max-height: 52vh;
+  overflow: hidden;
+  border-radius: 0.8rem;
+}
+
+.draw-dialog__told {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  color: var(--muted);
+}
+
+.draw-dialog__told strong {
+  color: var(--text);
 }
 
 /* Registrations open: just the game and the format, the whole card a button. */

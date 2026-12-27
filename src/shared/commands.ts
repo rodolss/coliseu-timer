@@ -1,5 +1,6 @@
 import type { Roster } from './model'
 import type { SoundRef } from './model'
+import { DRAW_ON_TV_MS, drawOnTv, drawPool } from './draw'
 import { sanitizeRule, type FormatRule } from './format-rules'
 import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
@@ -70,6 +71,10 @@ export type Command =
   | { type: 'share/remove'; target: ShareTarget; key: string }
   /** Shows again, for a few minutes, which tables the tournament uses. */
   | { type: 'championship/showTables'; id: string }
+  /** Draws one of the players (picked by whoever asks), takes the draw off the TVs, or puts everyone back in. */
+  | { type: 'draw/start'; id: string; winner: string }
+  | { type: 'draw/stop'; id: string }
+  | { type: 'draw/reset'; id: string }
   | { type: 'championship/end'; id: string }
   | { type: 'history/remove'; id: string }
   | { type: 'championship/setCheckinUrl'; id: string; url: string }
@@ -399,6 +404,16 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
     }
     case 'championship/showTables':
       return mapChampionship(state, cmd.id, (c) => (tableRange(c.players, c.firstTable) ? { ...c, tablesUntil: now + TABLES_ON_TV_MS } : null))
+    case 'draw/start':
+      return mapChampionship(state, cmd.id, (c) =>
+        c.startedAt !== null && drawPool(c, state.rosters.find((r) => r.id === c.id)).includes(cmd.winner)
+          ? { ...c, draw: { winner: cmd.winner, at: now, until: now + DRAW_ON_TV_MS }, drawn: [...(c.drawn ?? []), cmd.winner] }
+          : null
+      )
+    case 'draw/stop':
+      return mapChampionship(state, cmd.id, (c) => (c.draw && drawOnTv(c, now) ? { ...c, draw: { ...c.draw, until: now } } : null))
+    case 'draw/reset':
+      return mapChampionship(state, cmd.id, (c) => (c.drawn?.length ? { ...c, drawn: [] } : null))
     case 'championship/nextRound':
       return mapChampionship(state, cmd.id, (c) => ({
         ...c,

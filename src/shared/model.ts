@@ -1,3 +1,4 @@
+import type { Draw } from './draw'
 import type { Share } from './share'
 
 import type { FormatRule } from './format-rules'
@@ -64,6 +65,10 @@ export interface Championship extends TimerConfig {
   firstTable: number | null
   /** Until when the TV shows which tables it uses (epoch ms), set when they are told. */
   tablesUntil: number | null
+  /** The last draw among its players. */
+  draw?: Draw
+  /** Players already drawn, in order: they are not drawn again. */
+  drawn?: string[]
 }
 
 /** A tournament that was ended: kept to forecast how long the next ones will take. */
