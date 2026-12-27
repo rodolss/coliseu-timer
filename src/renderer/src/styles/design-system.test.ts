@@ -18,6 +18,14 @@ describe('the design system guide', () => {
     expect([...declared(panel).keys()]).toEqual([])
   })
 
+  test('the choice slides: one lit piece goes to the picked option, instead of each lighting up on its own', () => {
+    const panel = css('panel')
+    const rule = (selector: string): string => panel.split('}').filter((r) => r.split('{')[0]!.trim() === selector).join('')
+    expect(rule('.segmented::before')).toMatch(/position-anchor: --picked;[\s\S]*transition:/)
+    expect(rule(".segmented button:is([aria-checked='true'], [aria-selected='true'])")).toContain('anchor-name: --picked')
+    expect(rule(".segmented button:is([aria-checked='true'], [aria-selected='true'])")).not.toContain('background: var(--red)')
+  })
+
   test('every component and class it names exists', () => {
     const all = Object.keys(sheets).map((f) => css(f.slice(2, -4))).join('\n')
     const classes = [...guide.matchAll(/`\.([a-z][\w-]*)`/g)].map((m) => m[1]!)

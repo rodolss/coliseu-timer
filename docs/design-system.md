@@ -17,6 +17,7 @@ algo que outras telas possam usar, acrescente aqui.
 4. **Só o necessário.** O que ainda não serve não aparece (o "+" só surge com a linha preenchida; o card fica limpo até finalizar as inscrições).
 5. **Tudo se desfaz.** Toda linha criada pode ser removida, inclusive a que acabou de ser aberta.
 6. **O resultado aparece na hora,** ao lado do que foi digitado.
+7. **O que muda de lugar anda,** não apaga e acende. Rápido e suave, sem atrasar o clique.
 
 ## Cores
 
@@ -135,6 +136,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 |---|---|---|
 | `--dur-fast` | `140ms` | Mouse em cima, troca de cor |
 | `--dur` | `240ms` | Abrir, fechar, mudar de lugar |
+| `--dur-slide` | `320ms` | O destaque que desliza de uma opção para a outra |
 | `--ease` | `cubic-bezier(0.22, 0.9, 0.24, 1)` | Curva de entrada |
 
 ## Componentes
@@ -148,7 +150,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Adicionar uma linha | `.prize-packs__plus` com "+" | Ao lado do "×" da última linha, só quando ela estiver preenchida |
 | Ação em forma de texto | `.link-btn` | Nunca para a ação principal |
 | Campo | `.input` dentro de `.field` | Rótulo sempre visível; dica curta em `.field-hint` |
-| Escolher entre 2 a 4 opções | `.segmented` com `role="radiogroup"` | Todas à vista; o texto de cada uma não quebra em duas linhas |
+| Escolher entre 2 a 4 opções | `.segmented` com `role="radiogroup"` | Todas à vista; o texto de cada uma não quebra em duas linhas. O destaque vermelho desliza até a escolhida |
 | Ligar e desligar | `.switch` (linha inteira: `Switch`) | Vale na hora. Vermelho quando ligado nos ajustes; verde em pagamentos, com o estado escrito ao lado ("Pago") |
 | Explicar opções | `HelpTip` ("?") | Ao lado do rótulo; uma frase por opção, com exemplo em números quando ajudar |
 | Situação do torneio | `.status-pill` | `--live`, `--paused`, `--warn`, `--danger`, `--info` ou `--muted` |

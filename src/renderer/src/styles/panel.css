@@ -1665,35 +1665,6 @@
   box-shadow: 0 0 0 1px var(--c);
 }
 
-.segmented {
-  display: inline-flex;
-  padding: 0.2rem;
-  border: 1px solid #2e2e2e;
-  border-radius: 0.65rem;
-  background: #121212;
-}
-
-.segmented button {
-  padding: 0.4rem 0.85rem;
-  border: 0;
-  border-radius: 0.45rem;
-  background: none;
-  color: var(--steel);
-  font-size: 0.8rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background 160ms ease, color 160ms ease;
-}
-
-.segmented button:hover {
-  color: var(--text);
-}
-
-.segmented button[aria-checked='true'] {
-  background: var(--red);
-  color: #fff;
-}
-
 .cal-form__checkin,
 .cal-form__repeat {
   display: flex;
@@ -2816,7 +2787,11 @@
   font-size: 0.74rem;
 }
 
+/* A few options side by side. The lit piece is one, and slides to the option picked: it is tied to that
+   option by its anchor, so it follows whatever the size of each. */
 .segmented {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -2825,6 +2800,22 @@
   border: 1px solid #303030;
   border-radius: 0.65rem;
   background: #181818;
+  anchor-scope: --picked;
+}
+
+.segmented:has([aria-checked='true'], [aria-selected='true'])::before {
+  content: '';
+}
+
+.segmented::before {
+  position: absolute;
+  z-index: -1;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  position-anchor: --picked;
+  border-radius: 0.45rem;
+  background: var(--red);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--red) 45%, transparent);
+  transition: inset var(--dur-slide) var(--ease);
 }
 
 .segmented button {
@@ -2833,18 +2824,22 @@
   border-radius: 0.45rem;
   background: transparent;
   color: #d6d6d6;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--dur-fast) ease;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-slide) ease;
 }
 
 .segmented button:hover {
-  background: #262626;
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.segmented button[aria-checked='true'] {
-  background: var(--red);
+.segmented button:is([aria-checked='true'], [aria-selected='true']) {
+  background: transparent;
   color: #fff;
+  anchor-name: --picked;
 }
 
 .stepper {
