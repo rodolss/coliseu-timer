@@ -1235,6 +1235,70 @@ button.table-map__table:hover .table-map__num {
   gap: 0.9rem;
 }
 
+.prize-packs__add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The "?" of a line, and its explanation over the window. */
+.help-tip {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.15rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.help-tip:hover,
+.help-tip[aria-expanded='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: #111;
+}
+
+.help-tip__box {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  width: 22.5rem;
+  max-width: calc(100vw - 24px);
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0.7rem;
+  background: #232326;
+  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.help-tip__box dl {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.6rem 0 0;
+}
+
+.help-tip__box dt {
+  color: #facc15;
+  font-weight: 700;
+}
+
+.help-tip__box dd {
+  margin: 0;
+}
+
 .prize-steps__prize {
   display: grid;
   gap: 0.9rem;

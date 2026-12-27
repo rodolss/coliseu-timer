@@ -1,9 +1,36 @@
 import { useId, useState, type ReactNode } from 'react'
 import { playersLabel } from '@shared/format'
+import { HelpTip, type HelpItem } from '../components/HelpTip'
 import { inReais, paidPlaces, placesGuide, MAX_PACK_KINDS, prizeAmount, prizeLabels, prizeSplit, type PackConfig, type PrizeConfig, type PrizeSplit } from '@shared/prize'
 
 /** What a tournament gives: reais, boosters or nothing. */
 export type PrizeKind = PrizeConfig['unit'] | 'none'
+
+/** What the "?" of each line says. */
+const HELP = {
+  prize: [
+    ['Reais', 'Cada premiado recebe um valor em reais (crédito na loja), tirado do pote.'],
+    ['Boosters', 'Cada premiado recebe boosters. Você escolhe como eles são contados na linha seguinte.']
+  ],
+  none: [['Sem prêmio', 'Só cobra a inscrição. Não há pote nem colocações premiadas.']],
+  count: [
+    ['Pelo valor', 'O que sobra para o pote compra os boosters, pelo preço de cada um. Mais inscrições, mais boosters.'],
+    ['Por jogador', 'Você diz quantos boosters cada inscrito soma ao pote, sem olhar o dinheiro. Exemplo: 0,5 por jogador, com 16 jogadores, dá 8 boosters.']
+  ],
+  pot: [
+    ['Pelas inscrições', 'O pote cresce a cada inscrito. Exemplo: 16 jogadores a R$ 20 dão R$ 320, menos o repasse e a parte da loja.'],
+    ['Valor fixo', 'Você anuncia um pote que não muda com o número de jogadores. Se faltar dinheiro, a loja completa; se sobrar, fica com ela.']
+  ],
+  kinds: [
+    ['Nome', 'Como o booster aparece na premiação e na TV.'],
+    ['Preço', 'Quanto ele vale na conta. O pote é dividido pela soma dos preços.'],
+    ['Mais de um tipo', 'Sai a mesma quantidade de cada tipo. Exemplo: pote de R$ 320 com boosters de R$ 20 e R$ 12 dá 10 de cada.']
+  ],
+  round: [
+    ['Para baixo', 'Dá só os boosters que o pote paga. O dinheiro que sobra fica com a loja.'],
+    ['Para cima', 'Dá mais um booster de cada tipo, e a loja completa o que faltar.']
+  ]
+} satisfies Record<string, HelpItem[]>
 
 /** Boosters by value, still without a name or a price. */
 export const newPacks = (): PackConfig => ({ kinds: [{ name: '', price: 0 }], round: 'down' })
@@ -98,12 +125,13 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
       <div className="prize-steps__prize">
         <Choice<PrizeKind>
           label="O prêmio é em"
+          help={setup ? [...HELP.prize, ...HELP.none] : HELP.prize}
           value={setup?.kind ?? value.unit}
           options={[['money', 'Reais'], ['boosters', 'Boosters'], ...(setup ? [['none', 'Sem prêmio'] as [PrizeKind, string]] : [])]}
           onPick={pickPrize}
         />
-        {!none && value.unit === 'boosters' && <Choice label="Contar os boosters" value={packs ? 'value' : 'player'} options={[['value', 'Pelo valor'], ['player', 'Por jogador']]} onPick={pickCount} />}
-        {!none && <Choice label="O pote é definido" value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
+        {!none && value.unit === 'boosters' && <Choice label="Contar os boosters" help={HELP.count} value={packs ? 'value' : 'player'} options={[['value', 'Pelo valor'], ['player', 'Por jogador']]} onPick={pickCount} />}
+        {!none && <Choice label="O pote é definido" help={HELP.pot} value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
         {!none && (fixed || !money || packs || !setup) && (
           <div className="prize-account">
             {!money && (
@@ -224,12 +252,15 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
           </button>
         </div>
       ))}
-      {kinds.length < MAX_PACK_KINDS && (
-        <button type="button" className="link-btn" onClick={() => onChange({ ...packs, kinds: [...kinds, { name: '', price: 0 }] })}>
-          Adicionar outro booster
-        </button>
-      )}
-      <Choice label="Se der quebrado, arredondar" value={packs.round} options={[['down', 'Para baixo'], ['up', 'Para cima']]} onPick={(round) => onChange({ ...packs, round })} />
+      <div className="prize-packs__add">
+        {kinds.length < MAX_PACK_KINDS && (
+          <button type="button" className="link-btn" onClick={() => onChange({ ...packs, kinds: [...kinds, { name: '', price: 0 }] })}>
+            Adicionar outro booster
+          </button>
+        )}
+        <HelpTip topic="Boosters e preços" items={HELP.kinds} />
+      </div>
+      <Choice label="Se der quebrado, arredondar" help={HELP.round} value={packs.round} options={[['down', 'Para baixo'], ['up', 'Para cima']]} onPick={(round) => onChange({ ...packs, round })} />
       {got && (
         <p className="prize-packs__result" data-testid="packs-result">
           <strong>
@@ -242,11 +273,13 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
   )
 }
 
-/** A question with two answers side by side. */
-function Choice<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
+/** A question with its answers side by side, and a "?" that tells them apart. */
+function Choice<T extends string>({ label, help, value, options, onPick }: { label: string; help: readonly HelpItem[]; value: T; options: [T, string][]; onPick: (v: T) => void }) {
   return (
     <div className="prize-choice">
-      <span>{label}</span>
+      <span>
+        {label} <HelpTip topic={label} items={help} />
+      </span>
       <div className="segmented" role="radiogroup" aria-label={label}>
         {options.map(([v, text]) => (
           <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => v !== value && onPick(v)}>

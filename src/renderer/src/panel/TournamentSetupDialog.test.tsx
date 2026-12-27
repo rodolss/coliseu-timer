@@ -331,6 +331,33 @@ describe('the fee and the prizes', () => {
     expect(screen.getByTestId('prize-left')).toHaveTextContent('R$ 15 por jogador')
   })
 
+  test('each choice has a "?" that says what its options mean; Esc closes only the explanation', async () => {
+    const { onClose } = await open(listed(), people)
+    click(/Taxa e premiação/)
+    fireEvent.click(screen.getByRole('radio', { name: 'Boosters' }))
+    const topics = { 'O prêmio é em': 'Sem prêmio', 'Contar os boosters': 'Por jogador', 'O pote é definido': 'Valor fixo', 'Boosters e preços': 'Preço', 'Se der quebrado, arredondar': 'Para cima' }
+    for (const [topic, option] of Object.entries(topics)) {
+      const ask = screen.getByRole('button', { name: `Ajuda: ${topic}` })
+      fireEvent.click(ask)
+      // One at a time.
+      expect(screen.getAllByRole('note')).toHaveLength(1)
+      expect(within(screen.getByRole('note', { name: topic })).getByText(option)).toBeInTheDocument()
+    }
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    const ask = screen.getByRole('button', { name: 'Ajuda: O prêmio é em' })
+    fireEvent.pointerDown(ask)
+    fireEvent.click(ask)
+    expect(screen.getByRole('note')).toBeInTheDocument()
+    fireEvent.pointerDown(ask)
+    fireEvent.click(ask)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    fireEvent.click(ask)
+    fireEvent.pointerDown(screen.getByLabelText(FEE))
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+
   test('a guide says how many players each top takes, with this tournament marked', async () => {
     await open(makeChampionship({ id: 'c1', name: 'Standard', players: 24, registrationClosedAt: null }))
     click(/Taxa e premiação/)
