@@ -1243,11 +1243,45 @@ button.table-map__table:hover .table-map__num {
   font-weight: 700;
 }
 
-.prize-choice small {
-  display: block;
+.places-guide {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.places-guide .field-hint {
+  margin: 0;
+}
+
+.places-guide table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.places-guide :is(th, td) {
+  padding: 0.28rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.places-guide thead th {
   color: var(--muted);
-  font-size: 0.76rem;
-  font-weight: 500;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.places-guide td:last-child {
+  color: var(--muted);
+}
+
+.places-guide tr[aria-current] {
+  background: color-mix(in srgb, #eab308 22%, transparent);
+}
+
+.places-guide tr[aria-current] td {
+  color: #fff;
 }
 
 .prize-account {

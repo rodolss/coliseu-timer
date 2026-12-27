@@ -3346,25 +3346,30 @@
   text-align: center;
 }
 
-/* Boosters by value ask more: the choices on the left, the account on the right, with no scrolling. */
+/* The choices on the left, the account on the right, with no scrolling. */
 @media (min-width: 900px) {
-  .setup__fee:has(.prize-packs) {
+  .setup__fee:has(.prize-account) {
     width: 100%;
   }
 
-  .setup__fee .prize-steps:has(.prize-packs) {
+  .setup__fee .prize-steps:has(.prize-account) {
     grid-template-columns: minmax(0, 20.5rem) minmax(0, 1fr);
     grid-template-rows: repeat(4, auto) 1fr;
     column-gap: 1.6rem;
   }
 
-  .setup__fee .prize-steps:has(.prize-packs) > .prize-choice {
+  .setup__fee .prize-steps:has(.prize-account) > .places-guide {
+    grid-column: 1;
+  }
+
+  .setup__fee .prize-steps:has(.prize-account) > .prize-choice {
     grid-template-columns: minmax(0, 1fr);
     grid-column: 1;
     gap: 0.4rem;
   }
 
-  .setup__fee .prize-steps:has(.prize-packs) > .prize-account {
+  .setup__fee .prize-steps:has(.prize-account) > .prize-account {
+    align-self: start;
     grid-row: 1 / -1;
     grid-column: 2;
   }

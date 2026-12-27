@@ -303,15 +303,14 @@ describe('the fee and the prizes', () => {
     expect(screen.getByText('Informe o preço dos boosters na etapa 1 para calcular os prêmios.')).toBeInTheDocument()
   })
 
-  test('how many places are paid is chosen with the prize, and says the top it gives', async () => {
-    const c = makeChampionship({ id: 'c1', name: 'Standard', players: 24, registrationClosedAt: null })
-    const { dispatch } = await open(c)
+  test('a guide says how many players each top takes, with this tournament marked', async () => {
+    await open(makeChampionship({ id: 'c1', name: 'Standard', players: 24, registrationClosedAt: null }))
     click(/Taxa e premiação/)
-    expect(screen.getByRole('radio', { name: '1 a cada 3' })).toBeChecked()
-    expect(screen.getByText('Top 8 com 24 jogadores')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', { name: '1 a cada 4' }))
-    expect(screen.getByText('Top 4 com 24 jogadores')).toBeInTheDocument()
-    click('Continuar')
-    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/update', id: 'c1', patch: { prize: { ...c.prize, places: 'quarter' } } })
+    const guide = within(screen.getByRole('table', { name: 'Quantos ganham' }))
+    expect(guide.getByRole('row', { name: /Top 3 até 11/ })).toBeInTheDocument()
+    expect(guide.getByRole('row', { name: /Top 4 12 a 23/ })).not.toHaveAttribute('aria-current')
+    expect(guide.getByRole('row', { name: /Top 8 24 a 47/ })).toHaveAttribute('aria-current', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Sem prêmio' }))
+    expect(screen.queryByRole('table', { name: 'Quantos ganham' })).not.toBeInTheDocument()
   })
 })

@@ -1,20 +1,29 @@
 import { describe, expect, test } from 'vitest'
-import { defaultPrize, NO_PRIZE, paidPlaces, prizeAmount, prizeLabels, prizeSplit, prizeText, sanitizePrize, type PrizeConfig } from './prize'
+import { defaultPrize, NO_PRIZE, paidPlaces, placesGuide, prizeAmount, prizeLabels, prizeSplit, prizeText, sanitizePrize, type PrizeConfig } from './prize'
 
 const money = (entry: number, extra: Partial<PrizeConfig> = {}): PrizeConfig => ({ ...NO_PRIZE, places: 'table', entry, ...extra })
 
 describe('how many places are paid', () => {
-  test('one in three (or four) players, always a top 3, 4, 8, 16, 32, 64...: in between goes down', () => {
+  test('one in three players, always a top 3, 4, 8, 16, 32, 64...: in between goes down', () => {
     const third: [number, number][] = [[4, 3], [11, 3], [12, 4], [23, 4], [24, 8], [47, 8], [48, 16], [95, 16], [96, 32], [192, 64]]
     for (const [players, places] of third) expect([players, paidPlaces(players, 'third')]).toEqual([players, places])
-    const quarter: [number, number][] = [[12, 3], [16, 4], [31, 4], [32, 8], [64, 16], [108, 16], [128, 32]]
-    for (const [players, places] of quarter) expect([players, paidPlaces(players, 'quarter')]).toEqual([players, places])
   })
 
   test('3 up to 11 players, then about a third of the field in even steps, at most 8 (the store spreadsheet)', () => {
     const table: [number, number][] = [[4, 3], [11, 3], [12, 4], [17, 4], [18, 6], [22, 6], [23, 8], [64, 8]]
     for (const [players, places] of table) expect([players, paidPlaces(players, 'table')]).toEqual([players, places])
   })
+})
+
+test('the guide: how many players each top takes, and about how it shares the pot', () => {
+  const guide = placesGuide(32)
+  expect(guide.map((g) => [g.places, g.from, g.to])).toEqual([[3, 1, 11], [4, 12, 23], [8, 24, 47], [16, 48, 95], [32, 96, 191]])
+  expect(guide[0]!.percents).toEqual([47, 29, 23])
+  expect(guide[1]!.percents).toEqual([40, 24, 19, 16])
+  for (const g of guide) {
+    if (g.from > 1) expect(paidPlaces(g.from - 1, 'third')).toBeLessThan(g.places)
+    expect([paidPlaces(g.from, 'third'), paidPlaces(g.to, 'third')]).toEqual([g.places, g.places])
+  }
 })
 
 describe('the entry back to everyone paid, and the rest by place', () => {
@@ -28,7 +37,7 @@ describe('the entry back to everyone paid, and the rest by place', () => {
 
   test('the prizes add up to the pot, never grow down the places, and give at least the entry', () => {
     for (let players = 1; players <= 200; players++)
-      for (const extra of [{}, { passOn: 4 }, { storePercent: 20 }, { places: 'quarter' as const }]) {
+      for (const extra of [{}, { passOn: 4 }, { storePercent: 20 }]) {
         const { pot, prizes } = tops(players, extra)
         expect(prizes.reduce((a, b) => a + b, 0)).toBe(pot)
         expect(prizes).toEqual([...prizes].sort((a, b) => b - a))
@@ -103,8 +112,8 @@ describe('the prize split', () => {
 test('typed values are kept in range; anything but an object is not a prize setting', () => {
   expect(sanitizePrize({ unit: 'x', entry: -5, passOn: Number.NaN, storePercent: 150, fixedPot: 0 })).toEqual({ unit: 'money', entry: 0, passOn: 0, storePercent: 100, fixedPot: null })
   expect(sanitizePrize({ unit: 'boosters', entry: 0.5, passOn: 0, storePercent: 0, fixedPot: 12.6 })).toEqual({ unit: 'boosters', entry: 0.5, passOn: 0, storePercent: 0, fixedPot: 12 })
-  expect(sanitizePrize({ ...NO_PRIZE, places: 'quarter' })).toEqual({ ...NO_PRIZE, places: 'quarter' })
-  expect(sanitizePrize({ ...NO_PRIZE, places: 'x' })).not.toHaveProperty('places')
+  expect(sanitizePrize({ ...NO_PRIZE, places: 'table' })).toEqual({ ...NO_PRIZE, places: 'table' })
+  expect(sanitizePrize({ ...NO_PRIZE, places: 'quarter' })).not.toHaveProperty('places')
   expect(sanitizePrize(null)).toBeNull()
   expect(sanitizePrize('20')).toBeNull()
 })

@@ -393,8 +393,8 @@ test('saved before the places could be chosen: tournaments under way keep the ol
   const timer = { configuredDurationMs: 60_000, remainingMs: 60_000, endAt: null, status: 'ready', acknowledged: false, overtimeEnabled: false, overtimeDurationMs: 0 }
   const c = (id: string, extra: object) => ({ ...model, prize, id, presetId, round: 1, timer, ...extra })
   saved.presets = [{ ...saved.presets[0], prize }]
-  saved.championships = [c('new', {}), c('going', { startedAt: 5 }), c('chosen', { startedAt: 5, prize: { ...prize, places: 'quarter' } })]
+  saved.championships = [c('new', {}), c('going', { startedAt: 5 }), c('chosen', { startedAt: 5, prize: { ...prize, places: 'third' } })]
   const state = parseState(saved, 10, () => 'y')
   expect(state.presets[0]!.prize.places).toBe('third')
-  expect(state.championships.map((x) => x.prize.places)).toEqual(['third', 'table', 'quarter'])
+  expect(state.championships.map((x) => x.prize.places)).toEqual(['third', 'table', 'third'])
 })

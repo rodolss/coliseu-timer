@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { playersLabel } from '@shared/format'
-import { inReais, MAX_PACK_KINDS, prizeAmount, prizeLabels, prizeSplit, type PackConfig, type PlacesRule, type PrizeConfig, type PrizeSplit } from '@shared/prize'
+import { inReais, paidPlaces, placesGuide, MAX_PACK_KINDS, prizeAmount, prizeLabels, prizeSplit, type PackConfig, type PrizeConfig, type PrizeSplit } from '@shared/prize'
 
 /** What a tournament gives: reais, boosters or nothing. */
 export type PrizeKind = PrizeConfig['unit'] | 'none'
@@ -64,15 +64,7 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
       {!none && value.unit === 'boosters' && <Choice label="Contar os boosters" value={packs ? 'value' : 'player'} options={[['value', 'Pelo valor'], ['player', 'Por jogador']]} onPick={pickCount} />}
       {!none && <Choice label="O pote é definido" value={fixed ? 'fixed' : 'entries'} options={[['entries', 'Pelas inscrições'], ['fixed', 'Valor fixo']]} onPick={(v) => pickFixed(v === 'fixed')} />}
 
-      {!none && (
-        <Choice<PlacesRule>
-          label="Quantos ganham"
-          hint={split && players !== null ? `Top ${split.prizes.length} com ${playersLabel(players)}` : 'Top 3, 4, 8, 16, 32…'}
-          value={value.places ?? 'table'}
-          options={[['third', '1 a cada 3'], ['quarter', '1 a cada 4'], ['table', 'Antiga']]}
-          onPick={(places) => set({ places })}
-        />
-      )}
+      {!none && <PlacesTable players={players} old={(value.places ?? 'table') === 'table'} paid={split?.prizes.length ?? null} />}
 
       {!none && (
         <div className="prize-account">
@@ -144,6 +136,38 @@ export function PrizeFields({ value, onChange, players, example = false, setup }
   )
 }
 
+/** The first shares and the last one: a top 16 in full would be a wall of numbers. */
+const shares = (percents: number[]): string => (percents.length <= 4 ? percents.join(' / ') : `${percents.slice(0, 3).join(' / ')} … ${percents.at(-1)}`) + '%'
+
+/** The guide of how many places are paid, with the line of this many players marked. */
+function PlacesTable({ players, old, paid }: { players: number | null; old: boolean; paid: number | null }) {
+  if (old) return <p className="field-hint">Este torneio começou na tabela antiga de colocações e termina nela.</p>
+  const mine = players === null ? null : paidPlaces(players, 'third')
+  return (
+    <div className="places-guide">
+      <table aria-label="Quantos ganham">
+        <thead>
+          <tr>
+            <th scope="col">Quantos ganham</th>
+            <th scope="col">Jogadores</th>
+            <th scope="col">Divisão do pote</th>
+          </tr>
+        </thead>
+        <tbody>
+          {placesGuide(Math.max(32, mine ?? 0)).map((g) => (
+            <tr key={g.places} aria-current={g.places === mine || undefined}>
+              <th scope="row">Top {g.places}</th>
+              <td>{g.from === 1 ? `até ${g.to}` : `${g.from} a ${g.to}`}</td>
+              <td>{shares(g.percents)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {mine !== null && paid !== null && paid < mine && <p className="field-hint">Com este pote, ganham só {paid}: cada premiado recebe ao menos a inscrição.</p>}
+    </div>
+  )
+}
+
 /** What each place gets; boosters by value also say what they are worth. */
 export function PrizePlaces({ split, prize }: { split: PrizeSplit; prize: PrizeConfig }) {
   return (
@@ -199,13 +223,10 @@ function PackFields({ packs, split, onChange }: { packs: PackConfig; split: Priz
 }
 
 /** A question with two answers side by side. */
-function Choice<T extends string>({ label, hint, value, options, onPick }: { label: string; hint?: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
+function Choice<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
   return (
     <div className="prize-choice">
-      <span>
-        {label}
-        {hint && <small>{hint}</small>}
-      </span>
+      <span>{label}</span>
       <div className="segmented" role="radiogroup" aria-label={label}>
         {options.map(([v, text]) => (
           <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => v !== value && onPick(v)}>

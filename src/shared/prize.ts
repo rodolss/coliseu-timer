@@ -15,9 +15,9 @@ export interface PackConfig {
 
 export const MAX_PACK_KINDS = 8
 
-/** How many places are paid: one in three players, one in four, or the store's old spreadsheet table. */
-export type PlacesRule = 'third' | 'quarter' | 'table'
-const PLACES_RULES: readonly PlacesRule[] = ['third', 'quarter', 'table']
+/** How many places are paid: one in three players, or the store's old table (only tournaments already under way when it changed). */
+export type PlacesRule = 'third' | 'table'
+const PLACES_RULES: readonly PlacesRule[] = ['third', 'table']
 
 /** How a tournament's prizes are worked out (kept on each game's model, adjustable per tournament). */
 export interface PrizeConfig {
@@ -69,13 +69,12 @@ export function defaultPrize(game: GameLogoId | null): PrizeConfig {
 }
 
 /**
- * Places paid. One in three or four players, brought down to a top 3, 4, 8, 16, 32...; or the old
+ * Places paid. One in three players, brought down to a top 3, 4, 8, 16, 32...; or the old
  * table: 3 up to 11 players, then about a third of the field in even steps (4, 6, 8), at most 8.
  */
 export function paidPlaces(players: number, rule: PlacesRule = 'table'): number {
   if (rule !== 'table') {
-    const most = players / (rule === 'third' ? 3 : 4)
-    return Math.max(3, TOP_SIZES.find((size) => size <= most) ?? 3)
+    return Math.max(3, TOP_SIZES.find((size) => size <= players / 3) ?? 3)
   }
   if (players <= 11) return 3
   const places = Math.floor(Math.min(8, (players * 7) / 20))
@@ -96,6 +95,23 @@ function sharesToTry(players: number, prize: PrizeConfig, pot: number, least: nu
     const weights = Array.from({ length: size }, (_, i) => 1 / (i + 1))
     const sum = weights.reduce((a, b) => a + b, 0)
     return weights.map((w) => ((least + ((pot - size * least) * w) / sum) / pot) * 100)
+  })
+}
+
+/** One line of the guide: a top, the players it takes, and about how it shares the pot (%). */
+export interface PlacesGuide {
+  places: number
+  from: number
+  to: number
+  percents: number[]
+}
+
+/** How many players each top takes, up to this top. The shares are those of three players per place, with no cuts. */
+export function placesGuide(upTo: number): PlacesGuide[] {
+  const tops = TOP_SIZES.filter((size) => size >= 3 && size <= upTo).reverse()
+  return tops.map((places, i) => {
+    const split = prizeSplit(places * 3, { ...NO_PRIZE, entry: 100 })!
+    return { places, from: i === 0 ? 1 : places * 3, to: (places === 3 ? 4 : places * 2) * 3 - 1, percents: split.prizes.map((p) => Math.round((p / split.pot) * 100)) }
   })
 }
 
