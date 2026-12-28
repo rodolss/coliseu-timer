@@ -3,7 +3,6 @@ import type { AppState } from '@shared/model'
 import { prizeAmount } from '@shared/prize'
 import { monthReport } from '@shared/roster'
 import { localDate } from '@shared/schedule'
-import { Page } from '../components/Page'
 import { ChevronIcon } from '../components/icons'
 
 const money = (n: number): string => prizeAmount(n, 'money')
@@ -19,15 +18,7 @@ const monthName = (month: string): string => {
 }
 
 /** How each game is doing month by month. */
-export function ReportsPage({ state, now }: { state: AppState; now: number }) {
-  return (
-    <Page title="Relatórios" subtitle="Inscritos e entrada de inscrições pagas" className="page--roster">
-      <Games state={state} now={now} />
-    </Page>
-  )
-}
-
-function Games({ state, now }: { state: AppState; now: number }) {
+export function MonthReport({ state, now }: { state: AppState; now: number }) {
   const [month, setMonth] = useState(localDate(now).slice(0, 7))
   const { games, total } = monthReport(state, month)
   const before = monthReport(state, shiftMonth(month, -1)).total

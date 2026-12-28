@@ -1859,6 +1859,12 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   color: var(--blue);
 }
 
+.status-pill--ok {
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--phase-ok-soft);
+}
+
 .status-pill--muted {
   color: var(--faint);
 }
@@ -2287,19 +2293,6 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   white-space: nowrap;
 }
 
-.history-layout {
-  display: grid;
-  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
-}
-
-@media (max-width: 1100px) {
-  .history-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .panel-box {
   display: grid;
   gap: var(--space-5);
@@ -2366,7 +2359,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
   background: linear-gradient(90deg, #b80711, var(--red-soft));
 }
 
-.page--history .history {
+.page--analytics .history {
   max-height: none;
 }
 
@@ -2429,7 +2422,7 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 /* ---------------------------------------------------------------- Reading pages keep a comfortable width */
 
 .page--models .page__body > *,
-.page--history .page__body > * {
+.page--analytics .page__body > * {
   max-width: 100rem;
 }
 

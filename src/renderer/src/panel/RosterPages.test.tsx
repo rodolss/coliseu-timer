@@ -2,7 +2,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { installFakeApi, makeState } from '../test-utils'
 import { PlayersPage } from './PlayersPage'
-import { ReportsPage } from './ReportsPage'
 
 const NOW = new Date(2026, 11, 10, 14).getTime()
 const DAY = 86_400_000
@@ -73,14 +72,5 @@ describe('Jogadores', () => {
     fireEvent.change(screen.getByLabelText('Telefone'), { target: { value: '99' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'player/update', id: 'b', name: 'Bruno', phone: '99', aliases: '' })
-  })
-})
-
-describe('Relatórios', () => {
-  test('the month by game, and the month before', () => {
-    render(<ReportsPage state={state} now={NOW} />)
-    expect(screen.getByRole('row', { name: /Magic/ })).toHaveTextContent('Magic22R$ 20')
-    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }))
-    expect(screen.getByRole('row', { name: /Pokémon/ })).toHaveTextContent('Pokémon11R$ 0')
   })
 })

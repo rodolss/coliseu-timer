@@ -13,7 +13,7 @@ import { useDrawSounds } from '../audio/DrawSounds'
 import { useAnnouncements } from '../audio/useAnnouncements'
 import { useSpeaker } from '../audio/Speaker'
 import { useSpeechesAhead } from '../audio/useSpeechesAhead'
-import { CalendarIcon, ChartIcon, GearIcon, LiveIcon, MonitorIcon, PauseIcon, PlayIcon, PlusIcon, StackIcon, TrophyIcon, UsersIcon } from '../components/icons'
+import { CalendarIcon, ChartIcon, GearIcon, LiveIcon, MonitorIcon, PauseIcon, PlayIcon, PlusIcon, StackIcon, UsersIcon } from '../components/icons'
 import { Page } from '../components/Page'
 import { toast, Toaster } from '../components/toast'
 import { useAppState, useDisplays, useLiveTvs, useNow, useUpdate } from '../hooks'
@@ -22,8 +22,7 @@ import { CalendarDialog } from '../panel/CalendarDialog'
 import { ChampionshipDialog } from '../panel/ChampionshipDialog'
 import { ChampionshipList } from '../panel/ChampionshipList'
 import { PlayersPage } from '../panel/PlayersPage'
-import { ReportsPage } from '../panel/ReportsPage'
-import { HistoryPage } from '../panel/HistoryPage'
+import { AnalyticsPage } from '../panel/AnalyticsPage'
 import { PatchNotesDialog } from '../panel/PatchNotesDialog'
 import { PresetsDialog } from '../panel/PresetsDialog'
 import { SettingsDialog } from '../panel/SettingsDialog'
@@ -34,7 +33,7 @@ import '../styles/panel.css'
 import '../styles/organizer.css'
 
 /** The pages of the side menu. */
-export type PanelPage = 'live' | 'calendar' | 'models' | 'history' | 'players' | 'reports' | 'settings'
+export type PanelPage = 'live' | 'calendar' | 'models' | 'players' | 'analytics' | 'settings'
 
 /** The windows that open over a page. */
 export type PanelDialog = { kind: 'create' } | { kind: 'edit'; id: string } | { kind: 'tv'; id: string } | null
@@ -64,7 +63,7 @@ const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
 /**
- * The organizer screen: a side menu of pages (Ao vivo, Calendário, Modelos, Histórico,
+ * The organizer screen: a side menu of pages (Ao vivo, Calendário, Modelos, Jogadores, Análises,
  * Configurações) and the page. Ao vivo is where tournaments are run: what starts today, the
  * championships as cards, and the TVs beside them.
  */
@@ -143,9 +142,8 @@ export function PanelView() {
     { id: 'live', label: 'Ao vivo', icon: <LiveIcon />, badge: state.championships.length || undefined },
     { id: 'calendar', label: 'Calendário', icon: <CalendarIcon />, badge: todayCount || undefined },
     { id: 'models', label: 'Modelos', icon: <StackIcon /> },
-    { id: 'history', label: 'Histórico', icon: <ChartIcon /> },
     { id: 'players', label: 'Jogadores', icon: <UsersIcon />, badge: balances(state, now).length || undefined },
-    { id: 'reports', label: 'Relatórios', icon: <TrophyIcon /> },
+    { id: 'analytics', label: 'Análises', icon: <ChartIcon /> },
     { id: 'settings', label: 'Configurações', icon: <GearIcon /> }
   ]
 
@@ -275,9 +273,8 @@ export function PanelView() {
         )}
         {page === 'calendar' && <CalendarDialog page state={state} now={now} onClose={closePage} />}
         {page === 'models' && <PresetsDialog page state={state} onClose={closePage} />}
-        {page === 'history' && <HistoryPage state={state} now={now} />}
         {page === 'players' && <PlayersPage state={state} now={now} />}
-        {page === 'reports' && <ReportsPage state={state} now={now} />}
+        {page === 'analytics' && <AnalyticsPage state={state} now={now} />}
         {page === 'settings' && <SettingsDialog page state={state} onClose={closePage} />}
       </main>
 

@@ -3526,3 +3526,91 @@
 .reports__total td {
   font-weight: 800;
 }
+
+/* ---------- Análises: which games bring people, and which need attention ---------- */
+
+.page--analytics .page__body > .analytics__tabs {
+  max-width: 34rem;
+  margin-bottom: var(--space-5);
+}
+
+.page--analytics .page__body > .analytics__period {
+  max-width: 26rem;
+  margin-bottom: var(--space-5);
+}
+
+.analytics__why,
+.analytics td small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.analytics td small {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.analytics td {
+  font-weight: 600;
+}
+
+.analytics th:nth-child(2),
+.analytics td:nth-child(2) {
+  text-align: left;
+}
+
+.analytics th:last-child,
+.analytics td:last-child {
+  width: 3rem;
+}
+
+.analytics__game {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.analytics__game img {
+  width: 2.6rem;
+  height: 1.8rem;
+  object-fit: contain;
+}
+
+.analytics__bar {
+  display: block;
+  height: 4px;
+  margin: var(--space-2) 0 0 auto;
+  border-radius: 2px;
+  background: var(--red-soft);
+}
+
+.analytics__months {
+  display: inline-flex;
+  gap: 2px;
+  height: 2rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+/* The whole column answers the mouse, not only the painted part. */
+.analytics__months span {
+  display: flex;
+  align-items: flex-end;
+  width: 0.7rem;
+}
+
+.analytics__months i {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--steel);
+}
+
+.analytics__months span:last-child i {
+  background: var(--red-soft);
+}
+
+.analytics__split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
