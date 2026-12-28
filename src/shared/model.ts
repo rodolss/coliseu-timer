@@ -96,6 +96,8 @@ export interface Roster {
   /** Registration price in reais; null when not told. */
   fee: number | null
   entries: RosterEntry[]
+  /** When the tournament was called off before starting: nobody owes it, and who had paid gets it back. */
+  cancelledAt?: number
 }
 
 export interface TournamentRecord {

@@ -167,6 +167,9 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Várias etapas | `TournamentSetupDialog` como modelo | Etapas numeradas no alto, Voltar à esquerda e Continuar à direita |
 | Página do menu lateral | `Page` | Título e resumo à esquerda, ações à direita |
 | Grupo de ajustes | `SettingsCard`, `SettingsRow`, `Stepper` | O controle fica à direita |
+| Números no alto da página | `.stat-grid` com `.stat` | De 3 a 4; `.stat--due` em amarelo para o que falta receber |
+| Histórico de uma pessoa | `PlayerDialog` | Abre ao clicar no nome em Pendências e em Relatórios. Pagamento marcado por engano tem "Desfazer" |
+| Cancelar o que não vai acontecer | `.champ__cancel` | Discreto, no canto; a confirmação diz o que some e de quem é o dinheiro a devolver. O outro botão é "Voltar", nunca "Cancelar" |
 | Lista vazia | `.empty-state` | Diz o que aparece ali e oferece o primeiro passo |
 | Confirmar o que foi feito | `toast()` | Uma frase curta, no passado: "Link do check-in salvo" |
 | Ícone | `components/icons.tsx` | Traço, na cor do texto; não use emoji |

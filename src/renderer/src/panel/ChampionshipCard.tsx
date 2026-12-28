@@ -4,7 +4,7 @@ import { isFighting } from '@shared/draw'
 import { formatClock, formatTime, isLastRoundOver, playersLabel, roundLabel, statusLabel, visualState } from '@shared/format'
 import { formatDuration, type Forecast } from '@shared/history'
 import type { Championship } from '@shared/model'
-import { prizeSplit } from '@shared/prize'
+import { prizeAmount, prizeSplit } from '@shared/prize'
 import { registrationStage } from '@shared/roster'
 import type { ShareMode } from '@shared/share'
 import { tableRange, tablesLabel, TABLES_ON_TV_MS } from '@shared/tables'
@@ -72,7 +72,7 @@ function status(c: Championship, now: number, lockedUntil: number | null): { tex
   return { text, tone: 'neutral' }
 }
 
-type Confirm = 'remove' | 'reset' | 'end' | 'prize' | null
+type Confirm = 'remove' | 'cancel' | 'reset' | 'end' | 'prize' | null
 
 /** "Inscritos (8 · 5 pagos)". */
 function rosterLabel(roster: Roster | undefined): string {
@@ -119,7 +119,10 @@ export function ChampionshipCard({
   const pill = status(c, now, startLockedUntil)
   const tables = tableRange(c.players, c.firstTable)
   const registering = registrationStage(c) === 'open'
+  /** Not started yet: it can be called off. */
+  const waiting = registrationStage(c) !== null
   const roster = state?.rosters.find((r) => r.id === c.id)
+  const payers = roster && roster.fee !== 0 ? roster.entries.filter((e) => e.paidAt !== null).map((e) => state!.players.find((p) => p.id === e.playerId)?.name ?? '').sort((a, b) => a.localeCompare(b, 'pt-BR')) : []
 
   const save = () => {
     const name = draft.trim()
@@ -204,10 +207,10 @@ export function ChampionshipCard({
             icon={<TrashIcon />}
             onSelect={() => {
               close()
-              setConfirm('remove')
+              setConfirm(waiting ? 'cancel' : 'remove')
             }}
           >
-            Remover {c.name}
+            {waiting ? 'Cancelar torneio' : `Remover ${c.name}`}
           </MenuItem>
         </>
       )}
@@ -335,6 +338,33 @@ export function ChampionshipCard({
           )}
         </ConfirmDialog>
       )}
+      {confirm === 'cancel' && (
+        <ConfirmDialog
+          title={`Cancelar ${c.name}?`}
+          confirmLabel="Cancelar torneio"
+          cancelLabel="Voltar"
+          danger
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            dispatch({ type: 'championship/cancel', id: c.id })
+            setConfirm(null)
+            toast(`${c.name} foi cancelado`)
+          }}
+        >
+          O torneio não vai acontecer: o card sai do painel e das TVs.
+          {!!roster?.entries.length && ' Ninguém da lista fica devendo.'}
+          {payers.length > 0 && (
+            <>
+              {' '}
+              <strong>
+                Devolva a inscrição{roster?.fee ? ` (${prizeAmount(roster.fee, 'money')})` : ''} de {payers.join(', ')}.
+              </strong>{' '}
+              Fica anotado em Pendências até você marcar como devolvido.
+            </>
+          )}
+          {calendarDay && ` Ele vem do Calendário (${calendarDay}): só esse dia é cancelado, os outros continuam iguais.`}
+        </ConfirmDialog>
+      )}
       {confirm === 'reset' && (
         <ConfirmDialog
           title={`Reiniciar ${c.name}?`}
@@ -378,6 +408,9 @@ export function ChampionshipCard({
         <button type="button" className="champ__open" aria-label={`Abrir inscrições de ${c.name}`} onClick={() => setListing(true)}>
           {c.image && <img src={imageSrc(c.image)} alt="" />}
           <strong>{c.name}</strong>
+        </button>
+        <button type="button" className="btn btn--ghost btn--sm champ__cancel" aria-label={`Cancelar torneio ${c.name}`} title="O torneio não vai acontecer" onClick={() => setConfirm('cancel')}>
+          Cancelar
         </button>
         {listing && (
           <TournamentSetupDialog
@@ -500,6 +533,11 @@ export function ChampionshipCard({
             <button type="button" className="chip-btn chip-btn--add" title="Sorteia um dos inscritos e mostra na TV" onClick={() => setDrawing(true)}>
               <TrophyIcon />
               {c.draw && isFighting(c.draw, now) ? `Sorteio · ${formatTime(c.draw.at + c.draw.lengthMs - now)}` : 'Sortear'}
+            </button>
+          )}
+          {waiting && (
+            <button type="button" className="btn btn--ghost btn--sm champ__cancel" aria-label={`Cancelar torneio ${c.name}`} title="O torneio não vai acontecer" onClick={() => setConfirm('cancel')}>
+              Cancelar torneio
             </button>
           )}
         </div>

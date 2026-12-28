@@ -103,7 +103,7 @@ describe('ChampionshipCard', () => {
   })
 
   test('Remover asks for confirmation', () => {
-    const c = makeChampionship({ name: 'ONE PIECE' })
+    const c = makeChampionship({ name: 'ONE PIECE', startedAt: 1 })
     renderCard(c)
     menuAction('ONE PIECE', /^Remover ONE PIECE/)
     const dialog = screen.getByRole('dialog', { name: 'Remover ONE PIECE?' })
@@ -112,7 +112,7 @@ describe('ChampionshipCard', () => {
   })
 
   test('cancelling a confirmation dispatches nothing', () => {
-    const c = makeChampionship({ name: 'ONE PIECE' })
+    const c = makeChampionship({ name: 'ONE PIECE', startedAt: 1 })
     renderCard(c)
     menuAction('ONE PIECE', /^Remover ONE PIECE/)
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
@@ -310,7 +310,7 @@ describe('check-in open', () => {
 })
 
 test('removing a championship that came from the calendar says it cancels that day', () => {
-  const c = makeChampionship({ name: 'Standard' })
+  const c = makeChampionship({ name: 'Standard', startedAt: 1 })
   render(<ChampionshipCard championship={c} now={NOW} tvNames={[]} onEdit={vi.fn()} calendarDay="domingo, 29/11 às 16:55" />)
   menuAction('Standard', /^Remover Standard/)
   const dialog = screen.getByRole('dialog', { name: 'Remover Standard?' })
@@ -483,11 +483,11 @@ describe('the registrations of a tournament', () => {
     render(<ChampionshipCard championship={champ} now={NOW} tvNames={[]} onEdit={vi.fn()} state={makeState({ championships: [champ], rosters })} />)
   }
 
-  test('open, the card shows only the game logo and the format; clicking it opens the steps', () => {
+  test('open, the card shows only the game logo, the format and how to call it off; clicking it opens the steps', () => {
     show({ registrationClosedAt: null, image: 'logo:magic' })
     const card = screen.getByRole('article')
-    expect(card).toHaveTextContent(/^MAGIC$/)
-    expect(within(card).getAllByRole('button')).toHaveLength(1)
+    expect(card).toHaveTextContent(/^MAGICCancelar$/)
+    expect(within(card).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Abrir inscrições de MAGIC', 'Cancelar torneio MAGIC'])
     fireEvent.click(within(card).getByRole('button', { name: 'Abrir inscrições de MAGIC' }))
     expect(screen.getByRole('dialog', { name: 'MAGIC' })).toBeInTheDocument()
   })
@@ -507,9 +507,23 @@ describe('the registrations of a tournament', () => {
     fireEvent.change(link, { target: { value: 'loja.link/a' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar link' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'championship/setCheckinUrl', id: 'r1', url: 'loja.link/a' })
-    menuAction('MAGIC', /^Remover MAGIC/)
-    fireEvent.click(screen.getByRole('button', { name: 'Remover campeonato' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/remove', id: 'r1' })
+    menuAction('MAGIC', /^Cancelar torneio/)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Cancelar MAGIC?' })).getByRole('button', { name: 'Cancelar torneio' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'championship/cancel', id: 'r1' })
+  })
+
+  test('not started, the card can be called off right there, and says whose money goes back', () => {
+    show({})
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar torneio MAGIC' }))
+    const dialog = screen.getByRole('dialog', { name: 'Cancelar MAGIC?' })
+    expect(dialog).toHaveTextContent('Devolva a inscrição')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Voltar' }))
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  test('once started it is ended, not called off', () => {
+    show({ startedAt: 1 })
+    expect(screen.queryByRole('button', { name: /Cancelar torneio/ })).not.toBeInTheDocument()
   })
 
   test('closed, the time tools come to the card', () => {

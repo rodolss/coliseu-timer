@@ -414,7 +414,7 @@ function parseRoster(raw: unknown): Roster | null {
   const entries = Array.isArray(raw.entries)
     ? raw.entries.flatMap((e) => (isObj(e) && isNonEmptyString(e.playerId) ? [{ playerId: e.playerId, paidAt: isNum(e.paidAt) ? e.paidAt : null }] : []))
     : []
-  return { id: raw.id, name: raw.name, game: strOr(raw.game, raw.name), createdAt: raw.createdAt, fee: isNum(raw.fee) && raw.fee >= 0 ? raw.fee : null, entries }
+  return { id: raw.id, name: raw.name, game: strOr(raw.game, raw.name), createdAt: raw.createdAt, fee: isNum(raw.fee) && raw.fee >= 0 ? raw.fee : null, entries, ...(isNum(raw.cancelledAt) ? { cancelledAt: raw.cancelledAt } : {}) }
 }
 
 function parseHistory(raw: unknown): TournamentRecord[] {

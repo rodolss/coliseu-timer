@@ -1,4 +1,4 @@
-import type { AppState, Championship, Roster } from './model'
+import type { AppState, Championship, Player, Roster } from './model'
 import { localDate } from './local-time'
 
 /** Someone to put on a list: a name and, from a game's file, their ID there. */
@@ -70,12 +70,14 @@ export function registrationStage(c: Championship): 'open' | 'closed' | null {
 
 /** A list is collected from once its tournament is over: ended, gone from the panel, or from another day. */
 export function isDue(state: AppState, roster: Roster, now: number): boolean {
+  if (roster.cancelledAt) return false
   const c = state.championships.find((x) => x.id === roster.id)
   return !c || c.ended || localDate(roster.createdAt) < localDate(now)
 }
 
 export interface Debt {
   rosterId: string
+  game: string
   tournament: string
   date: number
   /** Reais; null when the tournament had no price told. */
@@ -86,7 +88,7 @@ export interface Debt {
 export function debtsOf(state: AppState, playerId: string, now: number, except = ''): Debt[] {
   return state.rosters
     .filter((r) => r.id !== except && r.fee !== 0 && isDue(state, r, now) && r.entries.some((e) => e.playerId === playerId && e.paidAt === null))
-    .map((r) => ({ rosterId: r.id, tournament: r.name, date: r.createdAt, fee: r.fee }))
+    .map((r) => ({ rosterId: r.id, game: r.game, tournament: r.name, date: r.createdAt, fee: r.fee }))
 }
 
 export function pendencies(state: AppState, now: number): { playerId: string; name: string; total: number; items: Debt[] }[] {
@@ -97,6 +99,74 @@ export function pendencies(state: AppState, now: number): { playerId: string; na
     })
     .filter((p) => p.items.length > 0)
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'pt-BR'))
+}
+
+/** Who paid for a tournament that was called off, until the money is given back. */
+export function refunds(state: AppState): (Debt & { playerId: string; name: string })[] {
+  return state.rosters
+    .filter((r) => r.cancelledAt && r.fee !== 0)
+    .flatMap((r) =>
+      r.entries.flatMap((e) => {
+        const player = state.players.find((p) => p.id === e.playerId)
+        return player && e.paidAt !== null ? [{ playerId: player.id, name: player.name, rosterId: r.id, game: r.game, tournament: r.name, date: r.createdAt, fee: r.fee }] : []
+      })
+    )
+}
+
+export interface Registration extends Debt {
+  paidAt: number | null
+  /** How many were on that tournament's list. */
+  players: number
+  /** open: a tournament not over yet; free: no price, nothing to pay. */
+  status: 'paid' | 'due' | 'open' | 'free' | 'cancelled'
+}
+
+export interface PlayerHistory {
+  player: Player
+  /** Newest first. */
+  items: Registration[]
+  due: number
+  paid: number
+  /** Registrations, without the tournaments called off. */
+  visits: number
+  payments: number
+  /** Payments made by the end of the tournament's day. */
+  onTime: number
+  first: number | null
+  last: number | null
+  favourite: { game: string; count: number } | null
+}
+
+/** Every registration of a player, and what they add up to. */
+export function playerHistory(state: AppState, id: string, now: number): PlayerHistory | null {
+  const player = state.players.find((p) => p.id === id)
+  if (!player) return null
+  const items = state.rosters
+    .flatMap((r): Registration[] => {
+      const entry = r.entries.find((e) => e.playerId === id)
+      if (!entry) return []
+      const status = r.cancelledAt ? 'cancelled' : r.fee === 0 ? 'free' : entry.paidAt !== null ? 'paid' : isDue(state, r, now) ? 'due' : 'open'
+      return [{ rosterId: r.id, game: r.game, tournament: r.name, date: r.createdAt, fee: r.fee, paidAt: entry.paidAt, players: r.entries.length, status }]
+    })
+    .sort((a, b) => b.date - a.date)
+  const played = items.filter((i) => i.status !== 'cancelled')
+  const paid = played.filter((i) => i.status === 'paid')
+  const sum = (list: Registration[]) => list.reduce((total, i) => total + (i.fee ?? 0), 0)
+  const games = new Map<string, number>()
+  for (const i of played) games.set(i.game, (games.get(i.game) ?? 0) + 1)
+  const [favourite] = [...games].sort((a, b) => b[1] - a[1])
+  return {
+    player,
+    items,
+    due: sum(items.filter((i) => i.status === 'due')),
+    paid: sum(paid),
+    visits: played.length,
+    payments: paid.length,
+    onTime: paid.filter((i) => localDate(i.paidAt!) <= localDate(i.date)).length,
+    first: played.at(-1)?.date ?? null,
+    last: played[0]?.date ?? null,
+    favourite: favourite ? { game: favourite[0], count: favourite[1] } : null
+  }
 }
 
 export interface GameRow {
@@ -112,7 +182,7 @@ const paidIncome = (r: Roster): number => (r.fee ?? 0) * r.entries.filter((e) =>
 
 /** A month (YYYY-MM) by game, the biggest income first. */
 export function monthReport(state: AppState, month: string): { games: GameRow[]; total: GameRow } {
-  const rosters = state.rosters.filter((r) => r.entries.length > 0 && localDate(r.createdAt).startsWith(month))
+  const rosters = state.rosters.filter((r) => !r.cancelledAt && r.entries.length > 0 && localDate(r.createdAt).startsWith(month))
   const row = (game: string, list: Roster[]): GameRow => {
     const players = list.reduce((sum, r) => sum + r.entries.length, 0)
     return { game, tournaments: list.length, players, average: list.length ? Math.round(players / list.length) : 0, income: list.reduce((sum, r) => sum + paidIncome(r), 0) }
@@ -126,7 +196,7 @@ const AWAY_MS = 30 * 86_400_000
 export function playerStats(state: AppState, now: number): { id: string; name: string; phone: string; aliases: string[]; visits: number; spent: number; last: number | null; away: boolean }[] {
   return state.players
     .map((p) => {
-      const mine = state.rosters.filter((r) => r.entries.some((e) => e.playerId === p.id))
+      const mine = state.rosters.filter((r) => !r.cancelledAt && r.entries.some((e) => e.playerId === p.id))
       const last = mine.length ? Math.max(...mine.map((r) => r.createdAt)) : null
       const spent = mine.reduce((sum, r) => sum + (r.entries.find((e) => e.playerId === p.id)!.paidAt !== null ? (r.fee ?? 0) : 0), 0)
       return { id: p.id, name: p.name, phone: p.phone, aliases: p.aliases, visits: mine.length, spent, last, away: last !== null && now - last > AWAY_MS }

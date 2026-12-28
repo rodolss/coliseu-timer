@@ -73,12 +73,14 @@ interface ConfirmProps {
   title: string
   children?: ReactNode
   confirmLabel: string
+  /** For when the action itself is called cancelling. */
+  cancelLabel?: string
   danger?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
-export function ConfirmDialog({ title, children, confirmLabel, danger = false, onConfirm, onCancel }: ConfirmProps) {
+export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Cancelar', danger = false, onConfirm, onCancel }: ConfirmProps) {
   return (
     <Dialog
       title={title}
@@ -86,7 +88,7 @@ export function ConfirmDialog({ title, children, confirmLabel, danger = false, o
       actions={
         <>
           <button type="button" className="btn" onClick={onCancel}>
-            Cancelar
+            {cancelLabel}
           </button>
           <button type="button" className={danger ? 'btn btn--danger' : 'btn btn--primary'} onClick={onConfirm} autoFocus>
             {confirmLabel}

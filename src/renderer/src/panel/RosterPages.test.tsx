@@ -29,6 +29,24 @@ describe('Pendências', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'x', playerId: 'b', paid: true })
   })
 
+  test('each tournament says its game, and the name opens the whole history', () => {
+    render(<PendingPage state={state} now={NOW} />)
+    expect(screen.getByText('Pokémon · Commander')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver histórico de Bruno' }))
+    const dialog = screen.getByRole('dialog', { name: 'Bruno' })
+    expect(within(dialog).getAllByRole('row')).toHaveLength(3)
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Pagos' }))
+    expect(within(dialog).getByText('Nada por aqui.')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pagou tudo (R$ 40)' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'y', playerId: 'b', paid: true })
+  })
+
+  test('who paid a tournament called off waits for the money back', () => {
+    render(<PendingPage state={{ ...state, rosters: [{ ...state.rosters[0]!, cancelledAt: NOW }] }} now={NOW} />)
+    fireEvent.click(within(screen.getByRole('region', { name: 'A devolver' })).getByRole('button', { name: 'Devolvido' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'x', playerId: 'a', paid: false })
+  })
+
   test('the search narrows by name', () => {
     render(<PendingPage state={state} now={NOW} />)
     fireEvent.change(screen.getByLabelText('Buscar nome'), { target: { value: 'ana' } })
@@ -48,6 +66,9 @@ describe('Relatórios', () => {
     render(<ReportsPage state={state} now={NOW} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Jogadores' }))
     expect(screen.getByRole('row', { name: /Bruno/ })).toHaveTextContent('2')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver histórico de Ana' }))
+    expect(screen.getByRole('dialog', { name: 'Ana' })).toHaveTextContent('Paga no dia0 de 1 vezes')
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Editar Bruno' }))
     fireEvent.change(screen.getByLabelText('Telefone'), { target: { value: '99' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))

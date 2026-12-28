@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, type Command } from './commands'
 import type { AppState, NewId } from './model'
 import { defaultState, parseState } from './persistence'
-import { debtsOf, fitRoster, monthReport, parseNames, parseTom, pendencies, playerStats } from './roster'
+import { debtsOf, fitRoster, monthReport, parseNames, parseTom, pendencies, playerHistory, playerStats, refunds } from './roster'
 
 const DAY = 86_400_000
 const NOW = new Date(2026, 11, 10, 14).getTime()
@@ -82,6 +82,43 @@ describe('who owes', () => {
     expect(pendencies(paid, NOW).map((p) => p.name)).toEqual(['Bia'])
     expect(debtsOf(paid, playerId(paid, 'Bia'), NOW, 'other')).toHaveLength(1)
     expect(debtsOf(paid, playerId(paid, 'Bia'), NOW, id)).toHaveLength(0)
+  })
+})
+
+describe('a tournament called off before starting', () => {
+  test('nobody owes it, who had paid gets the money back, and it is not in the numbers', () => {
+    const { s, id } = setup()
+    let next = add(s, id, ['Ana', 'Bia'])
+    next = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: true })
+    next = run(next, { type: 'championship/cancel', id })
+    expect(next.championships).toEqual([])
+    expect(pendencies(next, NOW + 5 * DAY)).toEqual([])
+    expect(refunds(next).map((r) => [r.name, r.fee])).toEqual([['Ana', 20]])
+    expect(monthReport(next, '2026-12').games).toEqual([])
+    expect(playerHistory(next, playerId(next, 'Ana'), NOW)).toMatchObject({ visits: 0, paid: 0, items: [{ status: 'cancelled' }] })
+    expect(parseState(JSON.parse(JSON.stringify(next)), NOW, newId).rosters[0]!.cancelledAt).toBe(NOW)
+    const given = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: false })
+    expect(refunds(given)).toEqual([])
+  })
+
+  test('an empty list leaves nothing behind; a started one is not called off', () => {
+    const { s, id } = setup()
+    const fee = run(s, { type: 'roster/fee', id, fee: 30 })
+    expect(run(fee, { type: 'championship/cancel', id }).rosters).toEqual([])
+    const started = { ...s, championships: s.championships.map((c) => ({ ...c, startedAt: NOW })) }
+    expect(run(started, { type: 'championship/cancel', id })).toBe(started)
+  })
+})
+
+describe('the history of a player', () => {
+  test('each registration, newest first, with when it was paid and the totals', () => {
+    const base = setup().s
+    const roster = (id: string, days: number, fee: number | null, paidAt: number | null, game = 'Magic') => ({ id, name: 'Commander', game, createdAt: NOW - days * DAY, fee, entries: [{ playerId: 'a', paidAt }, { playerId: 'b', paidAt: null }] })
+    const s = { ...base, championships: [], players: [{ id: 'a', name: 'Ana', phone: '', aliases: [] }], rosters: [roster('1', 30, 20, NOW - 30 * DAY), roster('2', 20, 25, NOW - 5 * DAY), roster('3', 10, 30, null, 'Pokémon'), roster('4', 5, 0, null)] }
+    const h = playerHistory(s, 'a', NOW)!
+    expect(h.items.map((i) => [i.rosterId, i.status, i.players])).toEqual([['4', 'free', 2], ['3', 'due', 2], ['2', 'paid', 2], ['1', 'paid', 2]])
+    expect(h).toMatchObject({ due: 30, paid: 45, visits: 4, payments: 2, onTime: 1, first: NOW - 30 * DAY, last: NOW - 5 * DAY, favourite: { game: 'Magic', count: 3 } })
+    expect(playerHistory(s, 'x', NOW)).toBeNull()
   })
 })
 

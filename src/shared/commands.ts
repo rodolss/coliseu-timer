@@ -65,6 +65,8 @@ export type Command =
   | { type: 'championship/create'; input: ChampionshipInput }
   | { type: 'championship/update'; id: string; patch: Partial<ChampionshipInput> }
   | { type: 'championship/remove'; id: string }
+  /** Called off before it started: it goes away like a removed one, and nobody on its list owes it. */
+  | { type: 'championship/cancel'; id: string }
   | { type: 'championship/nextRound'; id: string }
   /** Content besides the timers, on a championship's slot or on whole screens. */
   | { type: 'share/put'; target: ShareTarget; content: ShareContent; mode: ShareMode }
@@ -318,6 +320,12 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
         ),
         scheduleLinks
       }
+    }
+    case 'championship/cancel': {
+      const c = state.championships.find((x) => x.id === cmd.id)
+      if (!c || c.startedAt !== null || c.ended) return state
+      const next = applyCommand(state, { type: 'championship/remove', id: cmd.id }, now, newId)
+      return { ...next, rosters: next.rosters.flatMap((r) => (r.id !== cmd.id ? [r] : r.entries.length ? [{ ...r, cancelledAt: now }] : [])) }
     }
     case 'championship/end': {
       // Ended: no more alarms; a finished timer counts as confirmed. A tournament that was played

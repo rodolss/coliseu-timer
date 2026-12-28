@@ -2878,7 +2878,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  justify-self: start;
+  justify-self: stretch;
 }
 
 .draw-dialog {
@@ -2935,6 +2935,7 @@
 
 /* Registrations open: just the game and the format, the whole card a button. */
 .champ--idle {
+  position: relative;
   padding: 0;
 }
 
@@ -2974,6 +2975,22 @@
 .champ__open:focus-visible {
   outline: 2px solid var(--c);
   outline-offset: -4px;
+}
+
+/* Not started yet: it can be called off, out of the way of what matters. */
+.champ__cancel {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.champ--idle .champ__cancel {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+}
+
+.champ__cancel:is(:hover, :focus-visible) {
+  color: var(--red-soft);
 }
 
 /* The steps to the start. */
@@ -3324,9 +3341,111 @@
   font-size: var(--text-md);
 }
 
-.page--roster .scard,
-.roster__search {
-  max-width: 52rem;
+.page--roster .page__body > * {
+  max-width: 60rem;
+}
+
+.pending__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.pending__tools .input {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.pending__tools .segmented {
+  flex: 1.2;
+  min-width: 20rem;
+}
+
+.pending__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pending__name:hover {
+  text-decoration: underline;
+}
+
+.scard__head .pending__name {
+  font-size: var(--text-lg);
+}
+
+.pending__total {
+  color: var(--phase-warn);
+  font-family: var(--font-num);
+  font-size: var(--text-xl);
+}
+
+.pending__fee {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.pending__more {
+  justify-self: start;
+}
+
+.pending__refunds {
+  margin-top: var(--space-6);
+}
+
+.stat--due .stat__value {
+  color: var(--phase-warn);
+}
+
+/* A player's whole history. */
+.person {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.person__stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.person__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+}
+
+.person__facts dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.person__facts dd {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.person__views {
+  width: 22rem;
+  max-width: 100%;
+}
+
+.person__table td:first-child > * {
+  display: block;
+}
+
+.person__table small {
+  color: var(--muted);
+}
+
+.person__when {
+  margin-left: var(--space-3);
 }
 
 .pending {

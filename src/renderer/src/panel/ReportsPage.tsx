@@ -7,6 +7,7 @@ import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
 import { Page } from '../components/Page'
 import { ChevronIcon, PencilIcon } from '../components/icons'
+import { PlayerDialog } from './PlayerDialog'
 import { shortDate } from './RosterParts'
 
 const money = (n: number): string => prizeAmount(n, 'money')
@@ -97,6 +98,7 @@ function Players({ state, now }: { state: AppState; now: number }) {
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState<'visits' | 'spent' | 'away'>('visits')
   const [editing, setEditing] = useState<{ id: string; name: string; phone: string; aliases: string } | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
   const stats = playerStats(state, now)
   const shown = stats
     .filter((p) => nameKey(p.name).includes(nameKey(search)) && (order !== 'away' || p.away))
@@ -130,7 +132,9 @@ function Players({ state, now }: { state: AppState; now: number }) {
           {shown.map((p) => (
             <tr key={p.id}>
               <td>
-                {p.name}
+                <button type="button" className="pending__name" aria-label={`Ver histórico de ${p.name}`} onClick={() => setOpen(p.id)}>
+                  {p.name}
+                </button>
                 {p.phone && <small> · {p.phone}</small>}
               </td>
               <td>{p.visits}</td>
@@ -145,6 +149,7 @@ function Players({ state, now }: { state: AppState; now: number }) {
           ))}
         </tbody>
       </table>
+      {open && <PlayerDialog id={open} state={state} now={now} onClose={() => setOpen(null)} />}
       {editing && (
         <Dialog
           title={editing.name || 'Jogador'}
