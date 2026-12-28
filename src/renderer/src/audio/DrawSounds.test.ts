@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { newDraw, type Draw, type DrawSound } from '@shared/draw'
+import type { AudioLike } from './AlarmPlayer'
+import { DrawSoundPlayer, drawSoundUrl } from './DrawSounds'
+
+const NOW = 1_000_000
+const draw = newDraw(['a', 'b', 'c'], 'b', 30_000, NOW)
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => void vi.useRealTimers())
+
+function setup() {
+  const made: (AudioLike & { play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn> })[] = []
+  const player = new DrawSoundPlayer(() => {
+    const el = { src: '', loop: false, volume: 1, currentTime: 0, onerror: null, onended: null, play: vi.fn(() => Promise.resolve()), pause: vi.fn(), setSinkId: vi.fn(() => Promise.resolve()) }
+    made.push(el)
+    return el
+  })
+  const run = async (draws: Draw[], from: number, to: number) => {
+    for (let t = from; t < to; t += 250) {
+      player.tick(draws, t)
+      await vi.advanceTimersByTimeAsync(250)
+    }
+  }
+  const count = (sound: DrawSound) => made.filter((el) => el.play.mock.calls.length > 0 && el.src === drawSoundUrl(sound, 0)).length
+  return { made, player, run, count }
+}
+
+test('each sound plays once, on the chosen output, from the entrance to the winner', async () => {
+  const { made, player, run, count } = setup()
+  player.setDevice('hdmi-1')
+  await run([draw], NOW + 200, NOW + 35_000)
+  for (const once of ['march', 'horns', 'drums', 'winner'] as const) expect(count(once)).toBe(1)
+  expect(count('out')).toBe(2)
+  expect(made[0]!.setSinkId).toHaveBeenCalledWith('hdmi-1')
+})
+
+test('joined in the middle, nothing already past is played', async () => {
+  const { run, count } = setup()
+  await run([draw], NOW + 25_000, NOW + 35_000)
+  expect([count('march'), count('horns'), count('winner')]).toEqual([0, 0, 1])
+})
+
+test('silent at volume zero, and what is playing follows the volume', async () => {
+  const { made, player, run } = setup()
+  player.setVolume(0.5)
+  await run([draw], NOW, NOW + 500)
+  expect(made[0]!.volume).toBeCloseTo(0.3)
+  player.setVolume(0)
+  expect(made[0]!.volume).toBe(0)
+  await run([draw], NOW + 500, NOW + 7000)
+  expect(made).toHaveLength(1)
+})
+
+test('cancelled, it stops at once', async () => {
+  const { made, player, run } = setup()
+  await run([draw], NOW, NOW + 500)
+  player.tick([], NOW + 500)
+  expect(made[0]!.pause).toHaveBeenCalled()
+})
+
+test('every sound has its file', () => {
+  const urls = (['march', 'horns', 'out', 'drums', 'winner'] as const).map((s) => drawSoundUrl(s, 0)).concat([0, 1, 2, 3, 4].map((n) => drawSoundUrl('clash', n)))
+  for (const url of urls) expect(url).toMatch(/\.wav/)
+  expect(new Set(urls).size).toBe(10)
+  expect(drawSoundUrl('clash', 7)).toBe(drawSoundUrl('clash', 2))
+})

@@ -1,12 +1,12 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { FINALE_MS, fightAt, INTRO_MS, isFighting, noise, outAt, type Draw } from '@shared/draw'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { beatMs, FINALE_MS, fightAt, FLIGHT_AT_MS, INTRO_MS, isFighting, noise, outAt, type Draw } from '@shared/draw'
 import { formatTime } from '@shared/format'
 import flightUrl from '../assets/arena/flight.webm'
 import frontUrl from '../assets/arena/front.webp'
 import topUrl from '../assets/arena/top.webp'
 import '../styles/draw.css'
 import { GATE, ROWS, SAND } from './arena-places'
-import { Gladiator, GladiatorPicture } from './Gladiator'
+import { DUELS, frameKeys, pathKeys, SKINS, THROWN, TRICKS, TRIUMPH, type Move } from './arena-moves'
 
 interface Props {
   draw: Draw
@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** The camera leaves the front once everyone is in, and gets above the sand. */
-const FLIGHT_AT = 5_000
+const FLIGHT_AT = FLIGHT_AT_MS
 const FLIGHT_MS = 2_600
 /** More than this walking in would be a blur. */
 const MAX_WALKERS = 24
@@ -26,7 +26,11 @@ const FEED = 6
 /** In crowded stands only the last ones out keep their names. */
 const MAX_SEATED_NAMES = 44
 const LAST_SEATED_NAMES = 12
-const TUNICS = ['#b3202a', '#2f6db3', '#3d8b4f', '#c98a1b', '#7a4bb0', '#b8562a', '#1f8a8a', '#5d6470']
+
+/** In a crowd only some show off: the TV has to keep up. */
+const MAX_TRICKS = 14
+/** The time to take the new place, before each duel. */
+const RUN_MS = 1_400
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties
 
@@ -68,30 +72,46 @@ function stand(n: number, total: number, beat: number, seed: number, ringed: boo
 
 const fighterSize = (alive: number) => (alive <= 8 ? 0.95 : alive <= 18 ? 0.78 : alive <= 44 ? 0.56 : 0.42)
 
-/** What flies over the fight, each drawn around 0,0. */
-const WEAPONS = [
-  <g key="sword"><path d="M-70 -6H38L60 0L38 6H-70Z" fill="#e8edf2" /><path d="M-78 -22H-68V22H-78Z" fill="#d9a441" /><path d="M-108 -6H-78V6H-108Z" fill="#6d3b1c" /></g>,
-  <g key="shield"><circle r="46" fill="#8f1a20" stroke="#d9a441" strokeWidth="9" /><circle r="13" fill="#d9a441" /><path d="M0 -40V40M-40 0H40" stroke="#d9a441" strokeWidth="4" /></g>,
-  <g key="spear"><path d="M-120 -4H80V4H-120Z" fill="#7a4a26" /><path d="M78 -16L130 0L78 16Z" fill="#e8edf2" /></g>,
-  <g key="axe"><path d="M-80 -5H60V5H-80Z" fill="#7a4a26" /><path d="M26 -4Q14 -44 48 -56Q70 -28 56 0Q70 28 48 56Q14 44 26 4Z" fill="#cfd6dd" /></g>,
-  <g key="trident"><path d="M-120 -4H60V4H-120Z" fill="#7a4a26" /><path d="M58 -30H112M58 0H122M58 30H112M58 -32V32" stroke="#e8edf2" strokeWidth="9" fill="none" /></g>,
-  <g key="helmet"><path d="M-36 30V-6Q-36 -42 0 -42Q36 -42 36 -6V30H14V4H-14V30Z" fill="#d9a441" /><path d="M-40 -30Q0 -86 44 -26Q0 -56 -40 -30Z" fill="#e10613" /></g>
-]
+/** The weapons that fly over the fight, side by side in items.webp. */
+const ITEMS = 6
 
 const Weapon = memo(({ beat, seed, side }: { beat: number; seed: number; side: 0 | 1 }) => {
   const right = (beat + side) % 2 === 0
   return (
-    <svg
+    <div
       className="arena__weapon"
-      viewBox="-135 -90 270 180"
-      aria-hidden="true"
-      style={css({ '--y': 120 + noise(seed + beat, 7 + side) * 480, '--from': right ? -200 : 1800, '--to': right ? 1800 : -200, '--turn': `${(right ? 1 : -1) * (500 + noise(beat, 9 + side) * 700)}deg`, animationDelay: `${side * 1500 + noise(beat, 11 + side) * 700}ms` })}
-    >
-      {WEAPONS[Math.floor(noise(seed + beat, 13 + side) * WEAPONS.length)]}
-    </svg>
+      style={css({ backgroundPositionX: `${(Math.floor(noise(seed + beat, 13 + side) * ITEMS) / (ITEMS - 1)) * 100}%`, '--y': 120 + noise(seed + beat, 7 + side) * 480, '--from': right ? -200 : 1800, '--to': right ? 1800 : -200, '--turn': `${(right ? 1 : -1) * (500 + noise(beat, 9 + side) * 700)}deg`, animationDelay: `${side * 1500 + noise(beat, 11 + side) * 700}ms` })}
+    />
   )
 })
 Weapon.displayName = 'Weapon'
+
+export interface Act {
+  move: Move
+  ms: number
+  delay?: number
+  times?: number
+}
+
+/** One of the eight, doing something for a while (once for each `actKey`), then standing. */
+function Sprite({ skin, act, actKey }: { skin: number; act?: Act; actKey: string }) {
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = body.current
+    // No animations where the tests run.
+    if (!el?.animate || !act) return
+    const timing = { duration: act.ms, delay: act.delay ?? 0, iterations: act.times ?? 1 }
+    const going = [el.animate(pathKeys(act.move), timing), el.firstElementChild!.animate(frameKeys(act.move), timing)]
+    return () => going.forEach((a) => a.cancel())
+    // The key says when there is something new to do; the rest is worked out again at every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actKey])
+  return (
+    <div ref={body} className="sprite">
+      <div className="sprite__picture" style={{ backgroundPositionY: `${(skin / (SKINS - 1)) * 100}%`, animationDelay: `${skin * -170}ms` }} />
+    </div>
+  )
+}
 
 /** The camera's flight from the front to above the sand, played from wherever the draw is. */
 function Flight({ elapsed }: { elapsed: number }) {
@@ -117,25 +137,21 @@ const Entrance = memo(({ names }: { names: string[] }) => {
   const walkers = Array.from({ length: Math.min(names.length, MAX_WALKERS) }, (_, i) => names[Math.floor(i * step)]!)
   const every = 2700 / Math.max(1, walkers.length)
   return (
-    <svg className="arena__entrance" viewBox="0 0 1600 900" aria-hidden="true">
+    <div className="arena__entrance">
       {walkers.map((name, i) => {
         const left = i % 2 === 0
         return (
-          <g key={i} transform={`translate(${GATE[0]} ${GATE[1] + 26 + (i % 4) * 14})`}>
-            <g className="arena__walk" style={css({ '--from': `${left ? -1000 : 1000}px`, '--d': `${200 + i * every}ms` })}>
-              <g className="arena__bob" style={{ animationDelay: `${i * 90}ms` }}>
-                <g transform={left ? 'scale(.8)' : 'scale(-.8 .8)'}>
-                  <Gladiator tunic={TUNICS[i % TUNICS.length]!} />
-                </g>
-                <text className="arena__walker-name" y={i % 4 < 2 ? -122 : -150} textAnchor="middle">
-                  {name}
-                </text>
-              </g>
-            </g>
-          </g>
+          <div key={i} className="arena__walk" style={css({ '--from': left ? -1000 : 1000, '--x': GATE[0], '--y': GATE[1] + 26 + (i % 4) * 14, '--size': 0.8, '--d': `${200 + i * every}ms`, zIndex: i % 4 })}>
+            <span className={`fighter__name${i % 4 < 2 ? '' : ' fighter__name--high'}`}>{name}</span>
+            <div className={`fighter__body fighter__body--running${left ? '' : ' fighter__body--left'}`}>
+              <div className="fighter__turn">
+                <Sprite skin={i % SKINS} actKey="walk" />
+              </div>
+            </div>
+          </div>
         )
       })}
-    </svg>
+    </div>
   )
 })
 Entrance.displayName = 'Entrance'
@@ -160,6 +176,25 @@ export function DrawArena({ draw, nameOf, now }: Props) {
   const left = draw.out.slice(0, gone)
   const winner = nameOf.get(draw.winner) ?? ''
 
+  const seed = draw.at % 100_000
+  const beatLength = beatMs(draw)
+  /** What each one does in this beat: the duel fills it whole; a trick comes at some moment of it. */
+  const act = (id: string): { key: string; act?: Act } => {
+    const n = inside.indexOf(id)
+    if (n < 0) return { key: 'out', act: { move: THROWN, ms: 1400 } }
+    if (alone) return { key: 'won', act: { move: TRIUMPH, ms: 5200, delay: 1300, times: Infinity } }
+    if (beat < 0) return { key: 'still' }
+    const side = duel?.indexOf(id) ?? -1
+    if (side >= 0) {
+      const time = Math.max(700, beatLength - RUN_MS - 100)
+      const times = Math.max(1, Math.round(time / 3400))
+      return { key: `b${beat}`, act: { move: DUELS[Math.floor(noise(seed + beat, 31) * DUELS.length)]![side]!, ms: time / times, times, delay: Math.min(RUN_MS, beatLength / 3) } }
+    }
+    if (noise(seed + beat, 200 + n) > Math.min(0.6, MAX_TRICKS / inside.length)) return { key: 'still' }
+    const wait = RUN_MS + noise(seed + beat, 400 + n) * Math.max(0, beatLength - RUN_MS - 1200)
+    return { key: `b${beat}`, act: { move: TRICKS[Math.floor(noise(seed + beat, 300 + n) * TRICKS.length)]!, ms: 1100, delay: wait } }
+  }
+
   const place = (id: string) => {
     const n = left.indexOf(id)
     if (n >= 0) return { ...seat(n, draw.out.length), out: true }
@@ -167,12 +202,12 @@ export function DrawArena({ draw, nameOf, now }: Props) {
     if (alone && id === draw.winner) return { x: SAND.x, y: SAND.y + 120, size: 2.5, out: false }
     const side = duel?.indexOf(id) ?? -1
     if (side >= 0) return { x: SAND.x + (side === 0 ? -1 : 1) * 62 * Math.max(0.8, size * 1.4), y: SAND.y + 62, size: Math.max(0.8, size * 1.45), out: false }
-    return { ...stand(inside.indexOf(id), inside.length, beat, draw.at % 100_000, duel !== null), size, out: false }
+    return { ...stand(inside.indexOf(id), inside.length, beat, seed, duel !== null), size, out: false }
   }
 
   return (
     <div className={`arena${over ? ' arena--over' : ''}`} style={css({ '--elapsed': `${elapsed}ms` })} data-testid="draw-arena">
-      <div className="arena__stage">
+      <div className={`arena__stage${alone ? ' arena__stage--close' : above ? ' arena__stage--drift' : ''}`}>
         <img className="arena__picture" src={frontUrl} alt="" />
         {elapsed < FLIGHT_AT + FLIGHT_MS && <Flight elapsed={elapsed} />}
         <img className={`arena__picture arena__top${above ? ' arena__top--on' : ''}`} src={topUrl} alt="" />
@@ -181,10 +216,14 @@ export function DrawArena({ draw, nameOf, now }: Props) {
           <>
             <div className="arena__dust" />
             {duel && <div key={beat} className="arena__clash" style={css({ '--x': SAND.x, '--y': SAND.y + 10 })} />}
+            {gone > 0 && !alone && <div key={`out${gone}`} className="arena__puff" style={css({ '--x': SAND.x, '--y': SAND.y + 50 })} />}
             {everyone.map((id, i) => {
               const p = place(id)
               const fighting = duel?.includes(id) ?? false
               const flying = p.out && now - outAt(draw, left.indexOf(id)) < 1600
+              const move = act(id)
+              // Everyone runs to the new place at each beat; two names, so that the run starts over.
+              const running = !p.out && !alone && inside.length <= MAX_NAMES ? ` fighter__body--run${Math.max(0, beat) % 2}` : ''
               const faces = duel?.[1] === id || (!fighting && p.x > SAND.x)
               return (
                 <div
@@ -194,8 +233,10 @@ export function DrawArena({ draw, nameOf, now }: Props) {
                 >
                   <div className="fighter__hop">
                     {!over && (p.out ? draw.out.length <= MAX_SEATED_NAMES || left.indexOf(id) >= gone - LAST_SEATED_NAMES : fighting || inside.length <= MAX_NAMES) && !(alone && !p.out) && <span className="fighter__name">{names.get(id)}</span>}
-                    <div className={`fighter__body${faces ? ' fighter__body--left' : ''}`} style={{ animationDelay: `${-(i % 7) * 130}ms` }}>
-                      <GladiatorPicture tunic={TUNICS[i % TUNICS.length]!} />
+                    <div className={`fighter__body${faces ? ' fighter__body--left' : ''}${running}`} style={{ animationDelay: p.out ? `${(left.indexOf(id) / draw.out.length) * 5000 - 5000}ms` : `${-(i % 7) * 130}ms` }}>
+                      <div className="fighter__turn">
+                        <Sprite skin={i % SKINS} act={move.act} actKey={move.key} />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -203,8 +244,8 @@ export function DrawArena({ draw, nameOf, now }: Props) {
             })}
             {!alone && beat >= 0 && (
               <>
-                <Weapon key={`a${beat}`} beat={beat} seed={draw.at % 100_000} side={0} />
-                <Weapon key={`b${beat}`} beat={beat} seed={draw.at % 100_000} side={1} />
+                <Weapon key={`a${beat}`} beat={beat} seed={seed} side={0} />
+                <Weapon key={`b${beat}`} beat={beat} seed={seed} side={1} />
               </>
             )}
           </>

@@ -44,6 +44,14 @@ test('the time until the winner is told is chosen: one of the usual, or any othe
   expect(s.fake.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ lengthMs: 25 * MIN }))
 })
 
+test('the sounds have their own volume, also during the fight', () => {
+  const s = setup({ draw, drawn: ['p1'] })
+  render(card(s, NOW + MIN))
+  fireEvent.click(screen.getByRole('button', { name: /^Sorteio/ }))
+  fireEvent.change(screen.getByLabelText('Sons da batalha: 70%'), { target: { value: '0' } })
+  expect(s.fake.dispatch).toHaveBeenLastCalledWith({ type: 'settings/update', patch: { drawVolume: 0 } })
+})
+
 test('the card leaves the list on the TV to the share window', () => {
   render(card(setup()))
   expect(screen.queryByRole('button', { name: 'Mostrar inscritos na TV' })).not.toBeInTheDocument()

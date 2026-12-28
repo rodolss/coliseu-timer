@@ -39,7 +39,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 2
 
-export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, drawMs: DEFAULT_DRAW_MS, liteMode: false }
+export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, drawMs: DEFAULT_DRAW_MS, drawVolume: 0.7, liteMode: false }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -315,6 +315,7 @@ function parseSettings(raw: unknown, lowMemory: boolean): Settings {
     lastSeenVersion: strOr(raw.lastSeenVersion, ''),
     storeCapacity: validCapacity(raw.storeCapacity) ?? DEFAULT_CAPACITY,
     drawMs: validDrawMs(raw.drawMs) ?? DEFAULT_DRAW_MS,
+    drawVolume: isNum(raw.drawVolume) ? Math.min(1, Math.max(0, raw.drawVolume)) : DEFAULT_SETTINGS.drawVolume,
     // Missing until the user (or this computer's memory, the first time) decides it.
     liteMode: boolOr(raw.liteMode, lowMemory)
   }

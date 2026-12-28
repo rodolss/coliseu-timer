@@ -40,6 +40,8 @@
   - O tempo até sair o sorteado é escolhido (30 s a 30 min, ou outro até 60 min) e lembrado: serve para preencher um intervalo. O vencedor fica mais 20 s na TV, ou 60 s se o sorteio durou 2 min ou mais.
   - Nas TVs do torneio, fica na frente de tudo, com a contagem e os tempos das rodadas nos cantos. Todos entram pelo portão, a câmera sobe para a vista de cima e os duelos se revezam; os eliminados saem um a um, em intervalos iguais, vão para a arquibancada com o nome e entram na lista do canto.
   - Tudo sai do sorteio gravado e da hora: todas as TVs mostram o mesmo, e continua se o programa reabrir.
+  - Lutadores: um modelo 3D simples com 8 peles em pixel art (4 mulheres, 4 homens), originais, que lembram mundos de espaço, magia, elfos e anões, dragões e Roma. Duelos com piruetas, saltos e mortais; quem espera a vez também faz graça.
+  - Sons próprios (marcha, trompas, golpes, eliminação, tambores e vitória), com volume na janela do sorteio; em sorteios de 2 min ou mais, golpes e eliminações tocam mais baixo.
   - "Terminar agora" encerra em poucos segundos; "Cancelar sorteio" desfaz, e ninguém conta como sorteado.
 - A lista de inscritos vai para a TV só por "Compartilhar Conteúdo"; o cartão e a etapa dos inscritos não têm mais um botão próprio.
 - Na TV, a lista de inscritos mostra também o logo e o tipo do torneio, e o QR code enquanto o check-in está aberto. Quem pagou tem a etiqueta "Pago" ao lado do nome; de quem não pagou, a TV não diz nada.

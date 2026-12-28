@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { BUILTIN_SOUNDS, encodeWav, soundUrl, synthesize } from './synth'
+import { BUILTIN_SOUNDS, soundUrl, synthesize } from './synth'
+import { encodeWav } from './wav'
 
 const ascii = (bytes: Uint8Array, start: number, length: number): string =>
   String.fromCharCode(...bytes.slice(start, start + length))

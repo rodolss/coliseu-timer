@@ -29,6 +29,7 @@ interface Props {
 export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props) {
   const [lengthMs, setLengthMs] = useState(state.settings.drawMs)
   const [typed, setTyped] = useState(() => (LENGTHS.some((l) => l.ms === lengthMs) ? '' : String(lengthMs / MINUTE)))
+  const volume = Math.round(state.settings.drawVolume * 100)
   const nameOf = new Map(state.players.map((p) => [p.id, p.name]))
   const fighting = c.draw !== undefined && isFighting(c.draw, now)
   const pool = drawPool(
@@ -121,6 +122,12 @@ export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props
             <DrawArena key={c.draw.at} draw={c.draw} nameOf={nameOf} now={now} />
           </div>
         )}
+        <div className="volume-row">
+          <label className="field form-row__grow">
+            {volume === 0 ? 'Sons da batalha: desligados' : `Sons da batalha: ${volume}%`}
+            <input className="range" type="range" min={0} max={100} step={5} value={volume} onChange={(e) => dispatch({ type: 'settings/update', patch: { drawVolume: Number(e.target.value) / 100 } })} />
+          </label>
+        </div>
         {told.length > 0 && (
           <p className="draw-dialog__told">
             <span>

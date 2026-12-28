@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, type Command } from './commands'
-import { drawOnTv, drawPool, fightAt, FINALE_MS, INTRO_MS, isFighting, MAX_DRAW_MS, MIN_DRAW_MS, newDraw, outAt, pickOne } from './draw'
+import { drawCues, drawOnTv, drawPool, fightAt, FINALE_MS, INTRO_MS, isFighting, MAX_DRAW_MS, MIN_DRAW_MS, newDraw, outAt, pickOne } from './draw'
 import type { AppState } from './model'
 import { defaultState, parseState } from './persistence'
 
@@ -132,5 +132,37 @@ describe('the fight', () => {
 
   test('one player alone wins without a fight', () => {
     expect(fightAt(newDraw(['a'], 'a', 30_000, NOW), NOW + 20_000)).toEqual({ beat: -1, gone: 0, duel: null })
+  })
+})
+
+describe('the sounds of the fight', () => {
+  const pool = Array.from({ length: 14 }, (_, i) => `p${i}`)
+  /** Everything heard, asked for in small steps as the program does. */
+  const heard = (d: ReturnType<typeof newDraw>, step = 250) => {
+    const all = []
+    for (let t = d.at; t < d.until; t += step) all.push(...drawCues(d, t, t + step))
+    return all
+  }
+  const count = (list: { sound: string }[], sound: string) => list.filter((c) => c.sound === sound).length
+
+  test('the entrance, the horns, each one leaving, the drums and the winner, each at its time and once', () => {
+    const d = newDraw(pool, 'p3', 5 * MIN, NOW)
+    const all = heard(d)
+    expect(all.filter((c) => c.sound === 'out').map((c) => c.at)).toEqual(d.out.map((_, i) => outAt(d, i)))
+    for (const once of ['march', 'horns', 'drums', 'winner']) expect(count(all, once)).toBe(1)
+    expect(all.at(-1)).toMatchObject({ sound: 'winner', at: NOW + 5 * MIN })
+    // A duel about every six seconds, and never one after the last left.
+    expect(count(all, 'clash')).toBeGreaterThan(35)
+    expect(count(all, 'clash')).toBeLessThan(60)
+    expect(Math.max(...all.filter((c) => c.sound === 'clash').map((c) => c.at))).toBeLessThan(outAt(d, 12))
+  })
+
+  test('with a crowd leaving together, not one sound over the other', () => {
+    const d = newDraw(Array.from({ length: 108 }, (_, i) => `p${i}`), 'p3', 20_000, NOW)
+    expect(count(drawCues(d, NOW + 10_000, NOW + 10_400), 'out')).toBe(1)
+  })
+
+  test('one player alone: no fight to hear', () => {
+    expect(heard(newDraw(['a'], 'a', 20_000, NOW)).map((c) => c.sound)).toEqual(['march', 'horns', 'drums', 'winner'])
   })
 })

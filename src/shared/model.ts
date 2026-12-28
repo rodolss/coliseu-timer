@@ -215,6 +215,8 @@ export interface Settings {
   showWidget: boolean
   /** How long the last draw among the players took, for the next one (ms). */
   drawMs: number
+  /** How loud its sounds are, from 0 (silent) to 1. */
+  drawVolume: number
   /** Where the organizer dragged the widget to (null = its usual corner, above the clock). */
   widgetPlace: WidgetPlace | null
   /** The version whose patch notes the operator has seen ('' = none yet). */

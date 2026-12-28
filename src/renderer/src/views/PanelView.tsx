@@ -9,6 +9,7 @@ import { boardEntries, localDate } from '@shared/schedule'
 import { api, dispatch } from '../api'
 import { TvAudio } from '../audio/TvAudio'
 import { useAlarms } from '../audio/useAlarms'
+import { useDrawSounds } from '../audio/DrawSounds'
 import { useAnnouncements } from '../audio/useAnnouncements'
 import { useSpeaker } from '../audio/Speaker'
 import { useSpeechesAhead } from '../audio/useSpeechesAhead'
@@ -94,6 +95,7 @@ export function PanelView() {
     progress,
     say: (ssml, volume) => speaker.say(ssml, volume)
   })
+  useDrawSounds(state?.championships ?? NONE, now, state?.settings.panelAudioDeviceId ?? '', state?.settings.drawVolume ?? 0)
   // The sentences are made ahead (rounds 1 to 10…), so each is said the moment it happens.
   useSpeechesAhead(state, state?.settings.voiceAnnouncements ?? false)
   // A TV with no live window (no screen, opening, reopening after a crash) is sounded from here.
