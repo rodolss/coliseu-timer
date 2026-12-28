@@ -475,7 +475,8 @@ export function ChampionshipCard({
             <span className="round-pill">{roundLabel(c.round, c.totalRounds)}</span>
             {c.players !== null && <span className="champ__players">{playersLabel(c.players)}</span>}
             {tables && <span className="champ__tables">{tablesLabel(tables)}</span>}
-            <span className="champ__game">{gameName(c)}</span>
+            {/* The logo already says the game: the room goes to the tables. */}
+            {(!tables || !c.image) && <span className="champ__game">{gameName(c)}</span>}
           </span>
         </div>
         <span className={`status-pill status-pill--${pill.tone}`}>{pill.text}</span>
