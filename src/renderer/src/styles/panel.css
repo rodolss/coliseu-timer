@@ -3345,12 +3345,68 @@
 }
 
 .page--players .page__body > * {
-  max-width: 72rem;
+  max-width: 100rem;
+}
+
+.players-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(17rem, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.players-layout > * {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (max-width: 1050px) {
+  .players-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.players__more {
+  justify-self: center;
+}
+
+.rank__place {
+  display: inline-block;
+  min-width: 1.6rem;
+  color: var(--faint);
+}
+
+/* A whole split in two: who still comes and who stopped. */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.7rem;
+}
+
+.split-bar i {
+  border-radius: 3px;
+  background: var(--ok);
+}
+
+.split-bar i + i {
+  background: var(--phase-warn);
+}
+
+.split-key {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.split-key b {
+  color: var(--text);
 }
 
 .players__tools {
   display: grid;
-  grid-template-columns: minmax(12rem, 1fr) minmax(0, 30rem);
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 24rem);
   gap: var(--space-4);
 }
 
@@ -3526,8 +3582,8 @@
   margin-bottom: var(--space-5);
 }
 
-.page--analytics .page__body > .analytics__period {
-  max-width: 26rem;
+.page .page__body > .period {
+  max-width: 38rem;
   margin-bottom: var(--space-5);
 }
 
@@ -3577,28 +3633,58 @@
   background: var(--red-soft);
 }
 
-.analytics__months {
+.months {
   display: inline-flex;
   gap: 2px;
+}
+
+/* The whole column answers the mouse, not only the painted part. */
+.months__column {
+  display: grid;
+  width: 0.7rem;
+}
+
+.months__plot {
+  display: flex;
+  align-items: flex-end;
   height: 2rem;
   border-bottom: 1px solid var(--border-strong);
 }
 
-/* The whole column answers the mouse, not only the painted part. */
-.analytics__months span {
-  display: flex;
-  align-items: flex-end;
-  width: 0.7rem;
-}
-
-.analytics__months i {
+.months__plot i {
   width: 100%;
   border-radius: 3px 3px 0 0;
   background: var(--steel);
 }
 
-.analytics__months span:last-child i {
+.months__column:last-child i {
   background: var(--red-soft);
+}
+
+.months--wide {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.months--wide .months__column {
+  flex: 1;
+  gap: var(--space-1);
+  width: auto;
+  text-align: center;
+}
+
+.months--wide .months__plot {
+  justify-content: center;
+  height: 5rem;
+}
+
+.months--wide .months__plot i {
+  max-width: 1.5rem;
+}
+
+.months--wide small {
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .analytics__split {

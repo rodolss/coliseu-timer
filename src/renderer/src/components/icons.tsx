@@ -197,9 +197,9 @@ export const ShareIcon = () => (
 )
 
 /** Points down, or to the side: the previous and next month. */
-export const ChevronIcon = ({ turn }: { turn?: 'left' | 'right' }) => (
+export const ChevronIcon = ({ turn }: { turn?: 'left' | 'right' | 'up' | 'down' }) => (
   <Svg>
-    <path d={turn === 'left' ? 'M15 6l-6 6 6 6' : turn === 'right' ? 'M9 6l6 6-6 6' : 'M6 9l6 6 6-6'} />
+    <path d={turn === 'left' ? 'M15 6l-6 6 6 6' : turn === 'right' ? 'M9 6l6 6-6 6' : turn === 'up' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
   </Svg>
 )
 

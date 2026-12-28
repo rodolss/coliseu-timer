@@ -190,13 +190,16 @@ export function playerHistory(state: AppState, id: string, now: number): PlayerH
 
 const AWAY_MS = 30 * 86_400_000
 
-export function playerStats(state: AppState, now: number): { id: string; name: string; phone: string; aliases: string[]; visits: number; spent: number; last: number | null; away: boolean }[] {
+/** What each player did. `visits` and `spent` count the last `days`; the first and the last time, always all of it. */
+export function playerStats(state: AppState, now: number, days = Infinity): { id: string; name: string; phone: string; aliases: string[]; visits: number; spent: number; first: number | null; last: number | null; away: boolean }[] {
   return state.players
     .map((p) => {
       const mine = state.rosters.filter((r) => !r.cancelledAt && r.entries.some((e) => e.playerId === p.id))
       const last = mine.length ? Math.max(...mine.map((r) => r.createdAt)) : null
-      const spent = mine.reduce((sum, r) => sum + (r.entries.find((e) => e.playerId === p.id)!.paidAt !== null ? (r.fee ?? 0) : 0), 0)
-      return { id: p.id, name: p.name, phone: p.phone, aliases: p.aliases, visits: mine.length, spent, last, away: last !== null && now - last > AWAY_MS }
+      const first = mine.length ? Math.min(...mine.map((r) => r.createdAt)) : null
+      const recent = mine.filter((r) => now - r.createdAt < days * 86_400_000)
+      const spent = recent.reduce((sum, r) => sum + (r.entries.find((e) => e.playerId === p.id)!.paidAt !== null ? (r.fee ?? 0) : 0), 0)
+      return { id: p.id, name: p.name, phone: p.phone, aliases: p.aliases, visits: recent.length, spent, first, last, away: last !== null && now - last > AWAY_MS }
     })
     .sort((a, b) => b.visits - a.visits || b.spent - a.spent || a.name.localeCompare(b.name, 'pt-BR'))
 }

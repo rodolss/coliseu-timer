@@ -6,7 +6,9 @@ import type { AppState } from '@shared/model'
 import { prizeAmount } from '@shared/prize'
 import { Dialog } from '../components/Dialog'
 import { ChartIcon } from '../components/icons'
+import { MonthColumns } from '../components/MonthColumns'
 import { Page } from '../components/Page'
+import { PeriodPicker } from '../components/PeriodPicker'
 import { MonthReport } from './MonthReport'
 import { ago } from './PlayerDialog'
 import { TournamentHistory } from './TournamentHistory'
@@ -15,21 +17,11 @@ const money = (n: number): string => prizeAmount(n, 'money')
 const decimal = (n: number): string => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 const shortDay = (ms: number): string => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-const monthName = (month: string): string => {
-  const [y, m] = month.split('-').map(Number)
-  return new Date(y!, m! - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
-}
 
 const TABS = [
   ['games', 'Por jogo'],
   ['months', 'Mês a mês'],
   ['list', 'Torneios encerrados']
-] as const
-const PERIODS = [
-  [30, '30 dias'],
-  [90, '3 meses'],
-  [180, '6 meses'],
-  [365, '1 ano']
 ] as const
 
 const STATUS: Record<GameStatus, { text: string; tone: string }> = {
@@ -110,13 +102,7 @@ function Games({ state, now }: { state: AppState; now: number }) {
     )
   return (
     <>
-      <div className="segmented analytics__period" role="radiogroup" aria-label="Período">
-        {PERIODS.map(([value, label]) => (
-          <button key={value} type="button" role="radio" aria-checked={days === value} onClick={() => setDays(value)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <PeriodPicker days={days} onChange={setDays} />
       <div className="stat-grid">
         <Highlight label="Onde investir" game={invest} detail={invest ? reason(invest, now) : ''} empty="Nenhum jogo crescendo ou estável ainda" />
         <Highlight label="Maior público" game={biggest} detail={people(biggest)} empty="Sem inscrições no período" />
@@ -157,7 +143,7 @@ function Games({ state, now }: { state: AppState; now: number }) {
                 </td>
                 <td>{g.average === null ? '—' : decimal(g.average)}</td>
                 <td>
-                  <Months game={g} />
+                  <MonthColumns months={g.months.map((m) => ({ month: m.month, value: m.players }))} one="inscrição" many="inscrições" />
                 </td>
                 <td>{money(g.income)}</td>
                 <td>
@@ -179,20 +165,6 @@ function Games({ state, now }: { state: AppState; now: number }) {
       </div>
       {opened && <GameDialog game={opened} onClose={() => setOpen(null)} />}
     </>
-  )
-}
-
-/** Six columns, a month each, against the game's own best month. */
-function Months({ game }: { game: GameAnalysis }) {
-  const top = Math.max(1, ...game.months.map((m) => m.players))
-  return (
-    <span className="analytics__months" role="img" aria-label={game.months.map((m) => `${monthName(m.month)}: ${m.players}`).join(', ')}>
-      {game.months.map((m) => (
-        <span key={m.month} title={`${monthName(m.month)}: ${count(m.players, 'inscrição', 'inscrições')}`}>
-          <i style={{ height: `${(m.players / top) * 100}%` }} />
-        </span>
-      ))}
-    </span>
   )
 }
 

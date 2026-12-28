@@ -21,28 +21,63 @@ beforeEach(() => {
 })
 
 describe('Jogadores', () => {
-  const rows = () => screen.getAllByRole('row').slice(1).map((r) => r.textContent)
+  const rows = (table: string) => within(screen.getByRole('region', { name: table })).getAllByRole('row').slice(1).map((r) => r.textContent)
+  const everyone = () => fireEvent.click(screen.getByRole('button', { name: /^Ver mais/ }))
   const called = { ...state, rosters: [...state.rosters, { ...roster('z', NOW, [{ playerId: 'a', paidAt: NOW }]), cancelledAt: NOW }] }
 
-  test('everyone, also who paid it all: tournaments, spent, last time, owes and gets back', () => {
+  test('only who owes is listed, and the others come with "Ver mais"', () => {
     render(<PlayersPage state={called} now={NOW} />)
-    expect(rows()).toEqual(['Bruno2R$ 0há 7 diasR$ 40—', 'Ana1R$ 20há 7 dias—R$ 20'])
+    expect(rows('Devendo')).toEqual(['BrunoR$ 402há 7 dias'])
+    expect(screen.queryByRole('region', { name: 'Todos os jogadores' })).not.toBeInTheDocument()
+    everyone()
+    expect(rows('Todos os jogadores')).toEqual(['Bruno2R$ 0há 7 diasR$ 40—', 'Ana1R$ 20há 7 dias—R$ 20'])
+    fireEvent.click(screen.getByRole('button', { name: 'Ver menos' }))
+    expect(screen.queryByRole('region', { name: 'Todos os jogadores' })).not.toBeInTheDocument()
   })
 
-  test('only who owes, or by another column', () => {
+  test('all of them by another column, or only who gets money back', () => {
     render(<PlayersPage state={called} now={NOW} />)
+    everyone()
     fireEvent.click(screen.getByRole('button', { name: 'Gastou' }))
-    expect(rows()[0]).toMatch(/^Ana/)
-    fireEvent.click(screen.getByRole('radio', { name: 'Devendo (1)' }))
-    expect(rows()).toHaveLength(1)
+    expect(rows('Todos os jogadores')[0]).toMatch(/^Ana/)
     fireEvent.click(screen.getByRole('radio', { name: 'A receber (1)' }))
-    expect(rows()[0]).toMatch(/^Ana/)
+    expect(rows('Todos os jogadores')).toHaveLength(1)
   })
 
   test('the search narrows by name', () => {
     render(<PlayersPage state={state} now={NOW} />)
+    everyone()
     fireEvent.change(screen.getByLabelText('Buscar nome'), { target: { value: 'ana' } })
-    expect(screen.queryByText('Bruno')).not.toBeInTheDocument()
+    expect(rows('Todos os jogadores')).toHaveLength(1)
+  })
+
+  test('beside them, who spent and came the most, at most ten, and the new ones by month', () => {
+    const crowd = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: `Pessoa ${String(i).padStart(2, '0')}`, phone: '', aliases: [] }))
+    const many = makeState({ players: crowd, rosters: [roster('1', NOW - DAY, crowd.map((p) => ({ playerId: p.id, paidAt: NOW }))), roster('2', NOW - 40 * DAY, [{ playerId: 'p5', paidAt: NOW }])] })
+    render(<PlayersPage state={many} now={NOW} />)
+    const spent = within(screen.getByRole('region', { name: 'Quem mais gastou' })).getAllByRole('listitem')
+    expect(spent).toHaveLength(10)
+    expect(spent[0]).toHaveTextContent('1ºPessoa 05R$ 40')
+    expect(screen.getByRole('region', { name: 'Quem mais participa' })).toHaveTextContent('1ºPessoa 052 torneios')
+    expect(screen.getByRole('img', { name: /out: 1, nov: 0, dez: 11|nov: 1, dez: 11/ })).toBeInTheDocument()
+    expect(screen.getByText('Ninguém devendo.')).toBeInTheDocument()
+  })
+
+  test('the period changes who came and spent, never who owes', () => {
+    render(<PlayersPage state={state} now={NOW + 22 * DAY} />)
+    const rank = () => screen.getByRole('region', { name: 'Quem mais participa' })
+    expect(rank()).toHaveTextContent('1ºBruno2 torneios')
+    fireEvent.click(screen.getByRole('radio', { name: '30 dias' }))
+    expect(rank()).toHaveTextContent('Bruno1 torneio')
+    expect(rows('Devendo')[0]).toMatch(/^BrunoR\$ 402/)
+  })
+
+  test('nobody came in the period: the ranks say so', () => {
+    render(<PlayersPage state={state} now={NOW + 60 * DAY} />)
+    fireEvent.click(screen.getByRole('radio', { name: '30 dias' }))
+    expect(screen.getByText('Jogadores que vieram').nextSibling).toHaveTextContent('0')
+    expect(screen.getAllByText('Ninguém neste período.')).toHaveLength(2)
+    expect(rows('Devendo')).toHaveLength(1)
   })
 
   test('in the history, paid is the same switch as on the lists', () => {
@@ -57,6 +92,7 @@ describe('Jogadores', () => {
 
   test('a payment marked by mistake is switched off; money of a tournament called off is given back', () => {
     render(<PlayersPage state={called} now={NOW} />)
+    everyone()
     fireEvent.click(screen.getByRole('button', { name: 'Ver histórico de Ana' }))
     const dialog = screen.getByRole('dialog', { name: 'Ana' })
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Pago: Magic, 03/12/2026' }))

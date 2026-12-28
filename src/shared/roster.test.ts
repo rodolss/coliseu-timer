@@ -128,6 +128,8 @@ describe('reports', () => {
     next = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: true })
     expect(playerStats(next, NOW)[0]).toMatchObject({ name: 'Ana', visits: 1, spent: 20, away: false })
     expect(playerStats(next, NOW + 31 * DAY)[0]!.away).toBe(true)
+    // A shorter period leaves the older visits out, but not the last time they came.
+    expect(playerStats(next, NOW + 31 * DAY, 30)[0]).toMatchObject({ visits: 0, spent: 0, last: NOW, away: true })
   })
 })
 
