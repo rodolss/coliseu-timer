@@ -2,6 +2,8 @@
  * Joins the frames from fighters.py in one picture (a column for each frame, a row for each skin).
  *
  *   npx electron scripts/arena/pack.mjs <folder>
+ *
+ * or the eight of the vulture, when they are what the folder has.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { app, BrowserWindow } from 'electron'
@@ -24,7 +26,12 @@ void app.whenReady().then(async () => {
     writeFileSync(new URL(name, to), data)
     console.log(name, files.length, data.length)
   }
-  await pack(readdirSync(from).filter((f) => /^f\d+\.png$/.test(f)).sort(), 'fighters.webp')
-  await pack(['items.png'], 'items.webp')
+  // The vulture comes from coliseu.py, in a folder of its own.
+  const birds = readdirSync(from).filter((f) => /^v\d\.png$/.test(f)).sort()
+  if (birds.length > 0) await pack(birds, 'vulture.webp')
+  else {
+    await pack(readdirSync(from).filter((f) => /^f\d+\.png$/.test(f)).sort(), 'fighters.webp')
+    await pack(['items.png'], 'items.webp')
+  }
   app.exit(0)
 })

@@ -148,7 +148,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Adicionar uma linha | `.prize-packs__plus` com "+" | Ao lado do "×" da última linha, só quando ela estiver preenchida |
 | O que está nas TVs | `.chip-btn` com `--on`, `--off` ou `--add` | Verde: está na TV; amarelo: em nenhuma; azul: colocar algo lá. O conteúdo no ar usa `.share`, com Trocar e Remover dentro |
 | Conteúdo que o programa já tem | `.share-ready` | Antes das janelas em "Compartilhar Conteúdo"; se não der para mostrar, o botão fica desligado e o texto diz o motivo |
-| Sorteio | `DrawArena` | A batalha no Coliseu, na TV e na janela do sorteio; o nome só aparece no fim. Tudo vem do Blender: o cenário (`scripts/arena/coliseu.py`) e os 8 lutadores com pele em pixel art (`scripts/arena/fighters.py`). Os golpes e piruetas ficam em `arena-moves.ts`; os sons, em `scripts/arena/sounds.ts` |
+| Sorteio | `DrawArena` | A batalha no Coliseu, na TV e na janela do sorteio; o nome só aparece no fim. Tudo vem do Blender: o cenário (`scripts/arena/coliseu.py`) e os 8 lutadores com pele em pixel art (`scripts/arena/fighters.py`). Os golpes e piruetas ficam em `arena-moves.ts`; a fumaça, as faíscas e o tremor saem deles, em `arena-fx.ts`; os sons, em `scripts/arena/sounds.ts`; a música, original, em `scripts/arena/music.ts`. O cenário tem vento (`top.webm`, em loop), urubus, feixes de luz e o tremor da câmera; no Modo leve ficam só a imagem parada, os golpes e o tremor |
 | Mês com torneios | `.cal__day` e `.cal__event` | O dia pega um pouco da cor do jogo; semanas passadas encolhem e as próximas três estão sempre à vista. Até 3 por dia; o resto em "mais 2", que abre ao lado |
 | Escolher um jogo para ver | `.cal__game` | Logo e quantidade; "Todos" primeiro. Só aparecem os jogos que têm algo ali |
 | O que vem a seguir | `NextUp` (`.next-up`) e `AgendaItem` (`.agenda__item`) | Só o primeiro é grande, com o logo e quanto falta; os outros em linhas, por dia. Clicar abre para editar |
@@ -173,7 +173,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Situação de um jogo | `.status-pill` | `--ok` crescendo, `--info` estável, `--warn` pouca gente, `--danger` caindo ou parado, `--muted` sem dados. Sempre com o motivo em números embaixo |
 | Meses em miniatura | `MonthColumns` | Seis colunas (`wide` escreve nomes e valores), o mês atual em vermelho; cada uma diz o valor ao passar o mouse |
 | Ano em 12 quadradinhos | `.year` com `.year__month` | Um botão por mês, com os jogos (logo, nome, inscrições). O mês atual tem o nome em vermelho; o escolhido, a borda. O resumo embaixo é do ano, ou do mês escolhido |
-| Período | `PeriodPicker` | No alto de páginas de números; `always` inclui "Todo o período" |
+| Período | `PeriodPicker` | No alto de páginas de números, que abrem em 30 dias (`DEFAULT_DAYS`); `always` inclui "Todo o período" |
 | Top 10 | `.bars` com `.rank__place` | Lugar, nome, barra e valor; no máximo 10 |
 | Um todo em duas partes | `.split-bar` com `.split-key` | Sempre com o nome e o número de cada parte |
 | Lista longa | botão "Ver mais" | A tela abre só com o que pede ação; o resto aparece ao clicar |

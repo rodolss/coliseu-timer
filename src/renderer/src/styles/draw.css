@@ -13,6 +13,12 @@
   color: #fff;
 }
 
+/* What trembles with the blows (arena-fx.ts). */
+.arena__camera {
+  position: absolute;
+  inset: 0;
+}
+
 /* It covers a TV lying down (cut a little at the edges); on one standing up it fades out above and below. */
 .arena__stage {
   --w: max(100cqw, 177.78cqh);
@@ -22,7 +28,8 @@
   left: 50%;
   width: var(--w);
   aspect-ratio: 16 / 9;
-  transform: translate(-50%, -50%);
+  /* Not in `transform`: the camera's scale would move it off the middle. */
+  translate: -50% -50%;
 }
 
 @container (max-aspect-ratio: 1.2) {
@@ -181,18 +188,6 @@
   transition: scale 2.4s ease-in-out;
 }
 
-.arena__puff {
-  position: absolute;
-  top: calc(var(--y) * var(--u));
-  left: calc(var(--x) * var(--u));
-  width: calc(260 * var(--u));
-  height: calc(130 * var(--u));
-  margin: calc(-65 * var(--u)) calc(-130 * var(--u));
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 236, 205, 0.95), rgba(222, 184, 135, 0.5) 55%, transparent);
-  animation: arena-puff 1.1s ease-out both;
-}
-
 .arena__dust {
   position: absolute;
   inset: 32% 30% 22%;
@@ -201,17 +196,104 @@
   animation: arena-dust 7s ease-in-out infinite alternate;
 }
 
-.arena__clash {
+/* The video of the wind comes in over the still picture as soon as it plays. */
+.arena__wind {
+  animation: arena-fade 500ms ease both;
+}
+
+/* ---------------------------------------------------------------- Vultures and light */
+.arena__birds {
   position: absolute;
-  z-index: 2000;
-  top: calc(var(--y) * var(--u));
-  left: calc(var(--x) * var(--u));
-  width: calc(90 * var(--u));
-  height: calc(90 * var(--u));
-  margin: calc(-45 * var(--u));
-  background: conic-gradient(from 10deg, #fff 0 4%, transparent 9% 21%, #ffe08a 25% 28%, transparent 33% 46%, #fff 50% 53%, transparent 58% 71%, #ffe08a 75% 78%, transparent 83% 96%, #fff);
-  mask-image: radial-gradient(closest-side, #000 20%, transparent);
-  animation: arena-clash 520ms ease-out 1.3s infinite both;
+  z-index: 2450;
+  inset: 0;
+  animation: arena-fade 1.2s ease both;
+}
+
+.bird {
+  position: absolute;
+  top: 0;
+  left: 0;
+  offset-path: ellipse(calc(var(--rx) * var(--u)) calc(var(--ry) * var(--u)) at calc(800 * var(--u)) calc(420 * var(--u)));
+  offset-rotate: auto 90deg;
+  animation: bird-round var(--round) linear var(--bird) infinite;
+}
+
+.bird i {
+  position: absolute;
+  width: calc(150 * var(--size) * var(--u));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: url('../assets/arena/vulture.webp') 0 0 / 800% 100%;
+  /* A few beats of the wings, then a glide. */
+  animation: bird-flap 3.6s step-end var(--bird) infinite;
+}
+
+/* The picture flies up; the shadow falls away from the sun. */
+.bird .bird__shadow {
+  margin: calc(34 * var(--u)) calc(-46 * var(--u));
+  filter: brightness(0);
+  opacity: 0.28;
+}
+
+.arena__light {
+  position: absolute;
+  z-index: 2400;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* On the sand and the stands, behind everyone. */
+.arena__light--ground {
+  z-index: 1;
+}
+
+.arena__rays {
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(
+    from 100deg at 8% -4%,
+    transparent 4deg,
+    rgba(255, 214, 140, 0.5) 7deg 8deg,
+    transparent 10deg 18deg,
+    rgba(255, 226, 165, 0.6) 21deg 24deg,
+    transparent 27deg 34deg,
+    rgba(255, 206, 130, 0.45) 36deg,
+    transparent 38deg 45deg,
+    rgba(255, 226, 165, 0.55) 49deg 51deg,
+    transparent 55deg 63deg,
+    rgba(255, 206, 130, 0.4) 66deg,
+    transparent 69deg
+  );
+  mask-image: radial-gradient(circle at 8% -4%, #000 10%, rgba(0, 0, 0, 0.75) 45%, transparent 88%);
+  transform-origin: 8% -4%;
+  animation: rays 11s ease-in-out infinite alternate;
+}
+
+.arena__rays--late {
+  /* In front of the fighters, only a veil: they and their names stay clear. */
+  filter: opacity(0.3);
+  rotate: 6deg;
+  animation: rays 7s ease-in-out -4s infinite alternate-reverse;
+}
+
+.arena__light i {
+  position: absolute;
+  width: calc(4 * var(--u));
+  height: calc(4 * var(--u));
+  background: #ffe9b8;
+  animation: speck 9s linear infinite;
+}
+
+/* Dust, sparks and smoke (arena-fx.ts), in pixels as big as those of the fighters' skins. */
+.arena__fx {
+  position: absolute;
+  z-index: 2500;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 .arena__weapon {
@@ -505,17 +587,6 @@
   }
 }
 
-@keyframes arena-puff {
-  from {
-    opacity: 1;
-    transform: scale(0.3);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.8);
-  }
-}
-
 @keyframes fighter-hop {
   45% {
     transform: translateY(calc(-230 * var(--u))) scale(1.7);
@@ -533,28 +604,103 @@
   }
 }
 
-@keyframes arena-clash {
-  0% {
-    opacity: 0;
-    transform: scale(0.2);
+@keyframes arena-fly {
+  from {
+    transform: translate(calc(var(--from) * var(--u)), calc(var(--start) * var(--u)));
   }
-  25% {
-    opacity: 1;
-    transform: scale(1);
+  45% {
+    transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(var(--turn));
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.6, 1);
   }
-  60%,
-  100% {
-    opacity: 0;
-    transform: scale(1.3) rotate(30deg);
+  to {
+    transform: translate(calc(var(--back) * var(--u)), calc((var(--y) - 520) * var(--u))) rotate(calc(var(--turn) * -0.6));
   }
 }
 
-@keyframes arena-fly {
+@keyframes bird-round {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes bird-flap {
+  0.0% {
+    background-position-x: 0.000%;
+  }
+  3.4% {
+    background-position-x: 14.286%;
+  }
+  6.8% {
+    background-position-x: 28.571%;
+  }
+  10.2% {
+    background-position-x: 42.857%;
+  }
+  13.6% {
+    background-position-x: 57.143%;
+  }
+  17.0% {
+    background-position-x: 71.429%;
+  }
+  20.4% {
+    background-position-x: 85.714%;
+  }
+  23.8% {
+    background-position-x: 100.000%;
+  }
+  27.2% {
+    background-position-x: 0.000%;
+  }
+  30.6% {
+    background-position-x: 14.286%;
+  }
+  34.0% {
+    background-position-x: 28.571%;
+  }
+  37.4% {
+    background-position-x: 42.857%;
+  }
+  40.8% {
+    background-position-x: 57.143%;
+  }
+  44.2% {
+    background-position-x: 71.429%;
+  }
+  47.6% {
+    background-position-x: 85.714%;
+  }
+  51.0% {
+    background-position-x: 100.000%;
+  }
+  54.4%,
+  100% {
+    background-position-x: 0%;
+  }
+}
+
+@keyframes rays {
   from {
-    transform: translate(calc(var(--from) * var(--u)), calc(var(--y) * var(--u)));
+    opacity: 0.35;
+    transform: rotate(-2.5deg);
   }
   to {
-    transform: translate(calc(var(--to) * var(--u)), calc(var(--y) * var(--u))) rotate(var(--turn));
+    opacity: 1;
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes speck {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30%,
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(calc(170 * var(--u)), calc(-60 * var(--u)));
   }
 }
 
@@ -579,12 +725,11 @@
 }
 
 /* Modo leve: what never stops is dropped; the duels and whoever leaves are still seen. */
-html.lite .arena__dust,
-html.lite .arena__weapon {
+html.lite :is(.arena__dust, .arena__weapon, .arena__wind, .arena__birds, .arena__light i, .arena__rays--late) {
   display: none;
 }
 
-html.lite :is(.arena__stage--drift, .fighter--out .fighter__body) {
+html.lite :is(.arena__rays, .arena__stage--drift, .fighter--out .fighter__body) {
   animation: none;
 }
 
@@ -594,7 +739,8 @@ html.lite .fighter:not(.fighter--duel, .fighter--winner) :is(.fighter__body, .sp
 
 @media (prefers-reduced-motion: reduce) {
   .arena__weapon,
-  .arena__clash,
+  .arena__birds,
+  .arena__light i,
   .arena__confetti {
     display: none;
   }

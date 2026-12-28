@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { drawCues, drawOnTv, type Draw, type DrawCue, type DrawSound } from '@shared/draw'
+import { drawCues, drawOnTv, FINALE_MS, INTRO_MS, type Draw, type DrawCue, type DrawSound } from '@shared/draw'
 import type { Championship } from '@shared/model'
 import type { AudioLike } from './AlarmPlayer'
 
@@ -21,6 +21,18 @@ const LOUD: Record<DrawSound, number> = { march: 0.6, horns: 0.75, clash: 0.45, 
 
 const loudness = (d: Draw, cue: DrawCue) => LOUD[cue.sound] * (d.lengthMs >= LONG_MS && (cue.sound === 'clash' || cue.sound === 'out') ? 0.5 : 1)
 
+/** The fight's music, under everything else (scripts/arena/music.ts): how long it is before it starts over. */
+export const MUSIC_MS = 47_407
+const MUSIC_LOUD = 0.42
+export const musicUrl = (): string => files['../assets/arena/sounds/music.wav']!
+
+/** How loud the music is: it comes in with the fight, and goes down for the drums that announce the end. */
+export function musicLevel(d: Draw, now: number): number {
+  const [start, end] = [d.at + INTRO_MS, d.at + d.lengthMs]
+  if (d.out.length === 0 || now < start || now >= end) return 0
+  return MUSIC_LOUD * (d.lengthMs >= LONG_MS ? 0.55 : 1) * Math.min(1, (now - start) / 1000 + 0.3, (end - now) / FINALE_MS + 0.1)
+}
+
 /** Plays the draw's sounds on one audio output, each at its time. */
 export class DrawSoundPlayer {
   private deviceId = ''
@@ -29,6 +41,7 @@ export class DrawSoundPlayer {
   private until = new Map<number, number>()
   private timers = new Set<ReturnType<typeof setTimeout>>()
   private playing = new Map<AudioLike, number>()
+  private music: { at: number; el: AudioLike } | null = null
 
   constructor(private readonly createAudio: () => AudioLike = () => new Audio()) {}
 
@@ -46,6 +59,7 @@ export class DrawSoundPlayer {
     // Taken off, or replaced: silence at once.
     if ([...this.until.keys()].some((at) => !going.has(at))) this.stop()
     for (const at of this.until.keys()) if (!going.has(at)) this.until.delete(at)
+    this.playMusic(draws.find((d) => musicLevel(d, now) > 0), now)
     for (const d of draws) {
       const from = this.until.get(d.at) ?? (now - d.at <= JUST_STARTED_MS ? d.at : now)
       const to = now + AHEAD_MS
@@ -62,16 +76,41 @@ export class DrawSoundPlayer {
   }
 
   stop(): void {
+    this.music = null
     for (const t of this.timers) clearTimeout(t)
     this.timers.clear()
     for (const el of this.playing.keys()) el.pause()
     this.playing.clear()
   }
 
+  /** One music at a time, however many draws; opened in the middle, it goes on from where it would be. */
+  private playMusic(d: Draw | undefined, now: number): void {
+    if (this.music && this.music.at !== d?.at) {
+      this.music.el.pause()
+      this.playing.delete(this.music.el)
+      this.music = null
+    }
+    if (!d || (this.volume === 0 && !this.music)) return
+    const loud = musicLevel(d, now)
+    if (this.music) {
+      this.playing.set(this.music.el, loud)
+      this.music.el.volume = loud * this.volume
+      return
+    }
+    const el = this.createAudio()
+    el.loop = true
+    this.music = { at: d.at, el }
+    void this.start(el, musicUrl(), loud, ((now - d.at - INTRO_MS) % MUSIC_MS) / 1000)
+  }
+
   private async play(cue: DrawCue, loud: number): Promise<void> {
     if (this.volume === 0) return
-    const el = this.createAudio()
-    el.src = drawSoundUrl(cue.sound, cue.n)
+    await this.start(this.createAudio(), drawSoundUrl(cue.sound, cue.n), loud)
+  }
+
+  private async start(el: AudioLike, src: string, loud: number, from = 0): Promise<void> {
+    el.src = src
+    if (from > 0.5) el.currentTime = from
     el.volume = loud * this.volume
     this.playing.set(el, loud)
     const done = () => void this.playing.delete(el)

@@ -1,20 +1,28 @@
 """
 The Coliseum of the draw (src/renderer/src/components/DrawArena.tsx), made in Blender:
 
-    blender -b --factory-startup -P scripts/arena/coliseu.py -- <out folder> [stills|flight] [scale %]
+    blender -b --factory-startup -P scripts/arena/coliseu.py -- <out folder> [stills|flight|top|vulture|video] [scale %] [n/of]
 
 "stills" renders the first and last pictures of the camera's flight and writes places.json (where the
-gate, the sand and the seats are on the 1600 x 900 scene); "flight" renders every picture of it
-and "video" joins them in flight.webm.
+gate, the sand and the seats are on the 1600 x 900 scene); "flight" renders the entrance and the
+flight, picture by picture, "top" the wind in the trees seen from above, in a loop; "vulture" the
+bird that the scene moves over the fight; and "video" joins the pictures in flight.webm (scale 100) or top.webm (scale 1). With n/of, only one
+picture in every so many is rendered, to share the work: 0/3, 1/3 and 2/3 at the same time.
 """
 import json, math, os, random, sys
 import bpy
+import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT, MODE, SCALE = args[0], args[1] if len(args) > 1 else "stills", int(args[2]) if len(args) > 2 else 100
+SHARE, OF = map(int, args[3].split("/")) if len(args) > 3 else (0, 1)
 FPS, FRAMES = 30, 78
+# Everyone walks in for these many pictures before the camera leaves (FLIGHT_AT_MS).
+BEFORE = 150
+# The wind comes back to where it was after these many pictures.
+LOOP = 120
 random.seed(7)
 
 bpy.ops.object.select_all(action="SELECT")
@@ -228,6 +236,7 @@ for i in range(4):
     x, y, _ = ring(SA - 0.02, SB - 0.02, t, 0)
     block((x, y, 0.3), (0.9, 0.12, 0.62), (0, 0, t), DARK)
 # A red band and banners round the sand.
+FLAGS = []
 band = [ring(SA - 0.015, SB - 0.015, i / n * math.tau, z) for z in (0.42, 0.6) for i in range(n)]
 mesh("band", band, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], RED)
 for i in range(BAYS):
@@ -235,7 +244,7 @@ for i in range(BAYS):
         t = i / BAYS * math.tau
         x, y, _ = ring(A - 0.3, B - 0.3, t, 0)
         block((x, y, 5.75), (0.05, 0.05, 1.1), (0, 0, 0), GOLD)
-        block((x + 0.24, y, 6.08), (0.48, 0.02, 0.34), (0, 0, 0), RED)
+        FLAGS.append((block((x + 0.24, y, 6.08), (0.48, 0.02, 0.34), (0, 0, 0), RED), x, y))
 
 bpy.ops.mesh.primitive_circle_add(vertices=128, radius=1, fill_type="NGON", location=(0, 0, 0.02))
 sand = bpy.context.object
@@ -247,6 +256,155 @@ bpy.context.object.data.materials.append(EARTH)
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0, front - 12, 0.01))
 bpy.context.object.scale = (2.6, 24, 1)
 bpy.context.object.data.materials.append(material("road", (0.36, 0.21, 0.12), (0.26, 0.14, 0.08), 1.5))
+
+# ---------------------------------------------------------------- trees in the wind, and vultures
+rnd = random.Random(21)
+PINE = material("pine", (0.10, 0.17, 0.045), (0.035, 0.075, 0.02), 2.6, bump=0.4)
+CYPRESS = material("cypress", (0.055, 0.115, 0.04), (0.02, 0.05, 0.018), 3.4, bump=0.4)
+BUSH = material("bush", (0.20, 0.17, 0.05), (0.10, 0.08, 0.025), 3.0, bump=0.4)
+BARK = material("bark", (0.16, 0.085, 0.045), (0.08, 0.04, 0.02), 5.0)
+SWAY = []    # (object, where it rests, its height on the tree, the tree's place)
+
+def tuft(p, size, mat, foot, flat=1.0):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=p)
+    o = bpy.context.object
+    for w in o.data.vertices:
+        w.co *= rnd.uniform(0.84, 1.12)
+    o.scale = (size * rnd.uniform(0.9, 1.15), size * rnd.uniform(0.9, 1.15), size * flat)
+    o.rotation_euler.z = rnd.uniform(0, 6)
+    o.data.materials.append(mat)
+    SWAY.append((o, Vector(p), p[2], foot))
+
+def trunk(foot, height, thick):
+    n = 4
+    for i in range(n):
+        z = height * (i + 0.5) / n
+        bpy.ops.mesh.primitive_cone_add(vertices=7, radius1=thick * (1 - 0.15 * i), radius2=thick * (0.85 - 0.15 * i), depth=height / n * 1.12, location=(foot[0], foot[1], z))
+        o = bpy.context.object
+        o.data.materials.append(BARK)
+        SWAY.append((o, o.location.copy(), z, foot))
+
+def pine(x, y, s):
+    """The umbrella pine of Rome: a bare trunk and a flat crown."""
+    trunk((x, y), 2.7 * s, 0.13 * s)
+    for i in range(7):
+        t = i / 6 * math.tau
+        r = 0 if i == 6 else 0.82 * s
+        tuft((x + math.cos(t) * r, y + math.sin(t) * r, (3.0 if i < 6 else 3.35) * s + rnd.uniform(-0.1, 0.1)), 0.72 * s, PINE, (x, y), 0.5)
+
+def cypress(x, y, s):
+    trunk((x, y), 0.5 * s, 0.12 * s)
+    for i in range(6):
+        f = i / 5
+        tuft((x, y, (0.65 + 3.3 * f) * s), (0.56 * math.sin(math.pi * (0.24 + 0.70 * f)) + 0.05) * s, CYPRESS, (x, y), 1.35)
+
+# All around, except before the gate, where they would stand over whoever walks in.
+for i in range(46):
+    t = 0.62 + (math.tau - 1.24) * (i + rnd.uniform(-0.3, 0.3)) / 45
+    out = rnd.uniform(1.6, 5.4)
+    x, y, _ = ring(A + out * 1.25, B + out, t, 0)
+    (cypress if rnd.random() < 0.45 else pine)(x, y, rnd.uniform(0.75, 1.15))
+for i in range(40):
+    t = 0.5 + (math.tau - 1.0) * rnd.random()
+    out = rnd.uniform(1.0, 7.0)
+    x, y, _ = ring(A + out * 1.3, B + out, t, 0)
+    tuft((x, y, 0.1), rnd.uniform(0.16, 0.34), BUSH, (x, y), 0.8)
+
+# One mesh for each material, bent point by point: hundreds of loose pieces would take longer to hand
+# to the renderer than the picture itself.
+bpy.context.view_layer.update()
+WOODS = []    # (mesh, where its points rest, the foot of the tree of each point)
+for mat in (PINE, CYPRESS, BUSH, BARK):
+    points, sides, feet = [], [], []
+    for o, _, _, foot in SWAY:
+        if o.data.materials[0] != mat:
+            continue
+        i = len(points)
+        points += [tuple(o.matrix_world @ w.co) for w in o.data.vertices]
+        sides += [tuple(i + k for k in p.vertices) for p in o.data.polygons]
+        feet += [foot] * len(o.data.vertices)
+    joined = mesh(mat.name + "s", points, sides, mat)
+    WOODS.append((joined.data, np.array(points), np.array(feet)))
+for o, *_ in SWAY:
+    bpy.data.objects.remove(o)
+
+FEATHER = material("feather", (0.035, 0.024, 0.022), rough=0.7)
+QUILL = material("quill", (0.10, 0.075, 0.065), rough=0.7)
+SKIN = material("skin", (0.55, 0.16, 0.12), rough=0.6)
+BEAK = material("beak", (0.75, 0.62, 0.42), rough=0.4)
+
+def part(parent, verts, faces, mat):
+    o = mesh("bird", verts, faces, mat)
+    o.parent = parent
+    return o
+
+def slab(parent, outline, mat, z=0.0, thick=0.035):
+    n = len(outline)
+    v = [(x, y, z + d) for d in (0, thick) for x, y in outline]
+    part(parent, v, [tuple(range(n))[::-1], tuple(range(n, 2 * n)), *[(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]], mat)
+
+def empty(parent=None, at=(0, 0, 0)):
+    o = bpy.data.objects.new("joint", None)
+    scene.collection.objects.link(o)
+    o.parent, o.location = parent, at
+    return o
+
+def vulture():
+    """Heads along +Y, wings along X; about 2.4 from tip to tip."""
+    body = empty()
+    for at, size, mat in (((0, 0, 0), (0.15, 0.36, 0.13), FEATHER), ((0, 0.36, 0.03), (0.09, 0.09, 0.08), QUILL), ((0, 0.47, 0.04), (0.055, 0.08, 0.055), SKIN), ((0, 0.57, 0.02), (0.025, 0.06, 0.03), BEAK)):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=at)
+        o = bpy.context.object
+        o.scale, o.parent = size, body
+        o.data.materials.append(mat)
+    slab(body, [(-0.09, -0.28), (0.09, -0.28), (0.19, -0.62), (0, -0.68), (-0.19, -0.62)], FEATHER)
+    wings = []
+    for side in (-1, 1):
+        inner = empty(body, (side * 0.09, 0.08, 0.05))
+        slab(inner, [(0, 0.16), (side * 0.52, 0.24), (side * 0.52, -0.24), (0, -0.26)], FEATHER)
+        slab(inner, [(side * 0.02, -0.18), (side * 0.52, -0.16), (side * 0.52, -0.30), (side * 0.02, -0.33)], QUILL, -0.01, 0.02)
+        outer = empty(inner, (side * 0.52, 0, 0))
+        slab(outer, [(0, 0.24), (side * 0.3, 0.18), (side * 0.32, -0.1), (0, -0.24)], FEATHER)
+        for k in range(5):
+            x0, y0 = side * (0.30 - 0.035 * k), 0.15 - 0.075 * k
+            slab(outer, [(x0, y0), (x0 + side * (0.36 - 0.05 * k), y0 - 0.03 - 0.05 * k), (x0 + side * (0.34 - 0.05 * k), y0 - 0.09 - 0.05 * k), (x0, y0 - 0.07)], QUILL)
+        wings.append((side, inner, outer))
+    return body, wings
+
+def flap(bird, phase, strength=1.0):
+    """phase: 0 to 1, one beat of the wings."""
+    _, wings = bird
+    up = 0.12 + 0.5 * strength * math.sin(phase * math.tau)
+    tip = 0.10 + 0.55 * strength * math.sin(phase * math.tau - 1.0)
+    for side, inner, outer in wings:
+        inner.rotation_euler.y, outer.rotation_euler.y = -side * up, -side * tip
+
+BIRDS = [] if MODE in ("top", "video", "vulture") else [(vulture(), 3.6 + i * 1.15, 7.0 + (i * 1.7) % 3.4, i * 2.1, 1.0 + (i % 3) * 0.16) for i in range(6)]
+
+def alive(t):
+    """Everything that moves, at a time in seconds; the wind repeats every LOOP pictures."""
+    w = math.tau * FPS / LOOP
+    for me, rest, foot in WOODS:
+        z = np.maximum(0, rest[:, 2])
+        # A gust goes from the left to the right.
+        ph = -foot[:, 0] * 0.32 - foot[:, 1] * 0.12
+        push = 0.55 + 0.45 * np.sin(w * t + ph)
+        shiver = 0.16 * np.sin(w * 5 * t + ph * 3 + z) + 0.10 * np.sin(w * 7 * t + ph * 5 + z * 2 + rest[:, 1])
+        bend = (z / 3.2) ** 1.5 * (0.42 * push + shiver * (0.4 + push * 0.6))
+        now = rest + np.stack([bend, 0.25 * bend * np.sin(ph), -np.abs(bend) * 0.12], axis=1)
+        me.vertices.foreach_set("co", now.ravel())
+        me.update()
+    for i, (o, x, y) in enumerate(FLAGS):
+        a = 0.28 * math.sin(w * 6 * t - i * 1.3) + 0.12 * math.sin(w * 9 * t - i)
+        o.location.x, o.location.y = x + 0.24 * math.cos(a), y + 0.24 * math.sin(a)
+        o.rotation_euler.z = a
+    for i, (bird, radius, height, start, speed) in enumerate(BIRDS):
+        a = start + t * speed * 0.62
+        bird[0].location = (math.cos(a) * radius * 1.5, math.sin(a) * radius, height + 0.35 * math.sin(a * 2 + i))
+        bird[0].rotation_euler = (0, -0.42, a)
+        # A few beats, then a glide.
+        go = (t * 1.5 + i * 0.37) % 3
+        flap(bird, go % 1, 1.0 if go < 2 else 0.12)
 
 # ---------------------------------------------------------------- light: a red sunset
 world = scene.world or bpy.data.worlds.new("w")
@@ -288,7 +446,7 @@ def pose(k):
     cam.rotation_euler = (at - pos).to_track_quat("-Z", "Y").to_euler()
 
 r = scene.render
-r.engine = "CYCLES"
+r.engine = "CYCLES"  # with persistent data only what moved is sent again
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for kind in ("OPTIX", "CUDA"):
     try:
@@ -302,6 +460,7 @@ for kind in ("OPTIX", "CUDA"):
         print("sem", kind, err)
 scene.cycles.samples = 96 if MODE == "stills" else 48
 scene.cycles.use_denoising = True
+scene.cycles.denoising_use_gpu = True
 scene.cycles.max_bounces = 5
 r.use_persistent_data = True
 r.resolution_x, r.resolution_y, r.resolution_percentage = 1920, 1080, SCALE
@@ -312,8 +471,9 @@ scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Punchy"
 scene.view_settings.exposure = 0.3
 
-def shot(k, name):
+def shot(k, name, t=0.0):
     pose(k)
+    alive(t)
     r.filepath = os.path.join(OUT, name)
     bpy.ops.render.render(write_still=True)
 
@@ -322,28 +482,32 @@ def on_scene(p):
     return [round(q.x * 1600, 1), round((1 - q.y) * 900, 1)]
 
 os.makedirs(OUT, exist_ok=True)
+# When the flight ends: the loop from above goes on from the same wind.
+END = 40.0
 if MODE == "video":
     # The pictures are finished: joined as they are, without the colours being worked out again.
     scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = "Standard", "None", 0
-    strip = scene.sequence_editor_create().strips.new_image("flight", os.path.join(OUT, "f000.png"), 1, 1)
-    for i in range(1, FRAMES):
-        strip.elements.append(f"f{i:03d}.png")
-    strip.frame_final_duration = FRAMES
-    scene.frame_start, scene.frame_end = 1, FRAMES
+    letter, count, name = ("f", BEFORE + FRAMES, "flight") if SCALE != 1 else ("t", LOOP, "top")
+    r.resolution_percentage = 100
+    strip = scene.sequence_editor_create().strips.new_image(name, os.path.join(OUT, letter + "000.png"), 1, 1)
+    for i in range(1, count):
+        strip.elements.append(f"{letter}{i:03d}.png")
+    strip.frame_final_duration = count
+    scene.frame_start, scene.frame_end = 1, count
     r.use_sequencer = True
     if hasattr(r.image_settings, "media_type"):
         r.image_settings.media_type = "VIDEO"
     r.image_settings.file_format = "FFMPEG"
     r.ffmpeg.format, r.ffmpeg.codec = "WEBM", "WEBM"
     r.ffmpeg.constant_rate_factor, r.ffmpeg.ffmpeg_preset, r.ffmpeg.audio_codec = "MEDIUM", "GOOD", "NONE"
-    r.filepath = os.path.join(OUT, "flight.webm")
+    r.filepath = os.path.join(OUT, name + ".webm")
     r.use_file_extension = False
     bpy.ops.render.render(animation=True)
 elif MODE == "stills":
     pose(0)
     bpy.context.view_layer.update()
     places = {"gate": on_scene((0, front, 0)), "gateTop": on_scene((0, front, 1.77))}
-    shot(0, "front.png")
+    shot(0, "front.png", END - (BEFORE + FRAMES) / FPS)
     pose(1)
     bpy.context.view_layer.update()
     places["sand"] = [on_scene(ring(SA * 0.8, SB * 0.76, i / 4 * math.tau, 0)) for i in range(4)]
@@ -354,7 +518,30 @@ elif MODE == "stills":
         rows.append([on_scene(ring(a, b, i / 48 * math.tau, z)) for i in range(48)])
     places["rows"] = rows
     json.dump(places, open(os.path.join(OUT, "places.json"), "w"))
-    shot(1, "top.png")
+    # From above, the scene has vultures of its own, that fly over the fighters.
+    for bird, *_ in BIRDS:
+        for o in bird[0].children_recursive:
+            o.hide_render = True
+    shot(1, "top.png", END)
+elif MODE == "vulture":
+    # Seen from above, flying up the picture, over nothing.
+    for o in list(scene.objects):
+        if o.type == "MESH":
+            o.hide_render = True
+    bird = vulture()
+    r.film_transparent = True
+    r.image_settings.color_mode = "RGBA"
+    r.resolution_x = r.resolution_y = 192
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 2.7
+    cam.location, cam.rotation_euler = (0, -4, 12), (math.radians(18), 0, 0)
+    cam.location.y = -math.tan(math.radians(18)) * 12
+    for i in range(8):
+        flap(bird, i / 8)
+        r.filepath = os.path.join(OUT, f"v{i}.png")
+        bpy.ops.render.render(write_still=True)
+elif MODE == "top":
+    for i in range(SHARE, LOOP, OF):
+        shot(1, f"t{i:03d}.png", END + i / FPS)
 else:
-    for i in range(FRAMES):
-        shot(i / (FRAMES - 1), f"f{i:03d}.png")
+    for i in range(SHARE, BEFORE + FRAMES, OF):
+        shot(max(0, i - BEFORE + 1) / FRAMES, f"f{i:03d}.png", END + (i - BEFORE - FRAMES) / FPS)

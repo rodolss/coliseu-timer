@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { newDraw, type Draw, type DrawSound } from '@shared/draw'
 import type { AudioLike } from './AlarmPlayer'
-import { DrawSoundPlayer, drawSoundUrl } from './DrawSounds'
+import { DrawSoundPlayer, drawSoundUrl, MUSIC_MS, musicLevel, musicUrl } from './DrawSounds'
+import { readFileSync } from 'node:fs'
 
 const NOW = 1_000_000
 const draw = newDraw(['a', 'b', 'c'], 'b', 30_000, NOW)
@@ -50,6 +51,36 @@ test('silent at volume zero, and what is playing follows the volume', async () =
   expect(made[0]!.volume).toBe(0)
   await run([draw], NOW + 500, NOW + 7000)
   expect(made).toHaveLength(1)
+})
+
+test('the music comes with the fight, in a loop, and is over before the winner', async () => {
+  const { made, player, run } = setup()
+  const music = () => made.filter((el) => el.src === musicUrl())
+  await run([draw], NOW, NOW + 7_900)
+  expect(music()).toHaveLength(0)
+  await run([draw], NOW + 8_000, NOW + 20_000)
+  expect(music()).toHaveLength(1)
+  expect(music()[0]).toMatchObject({ loop: true, currentTime: 0 })
+  const loud = music()[0]!.volume
+  await run([draw], NOW + 20_000, NOW + 29_500)
+  expect(music()[0]!.volume).toBeLessThan(loud / 2)
+  await run([draw], NOW + 29_500, NOW + 30_500)
+  expect(music()[0]!.pause).toHaveBeenCalled()
+  player.stop()
+})
+
+test('opened in the middle, the music goes on from where it would be; in a long draw it is softer', async () => {
+  const { made, run } = setup()
+  const long = newDraw(['a', 'b', 'c'], 'b', 600_000, NOW)
+  const at = NOW + 8_000 + MUSIC_MS * 2 + 5_000
+  await run([long], at, at + 300)
+  expect(made.find((el) => el.src === musicUrl())!.currentTime).toBeCloseTo(5, 1)
+  expect(musicLevel(long, at)).toBeLessThan(musicLevel(draw, NOW + 15_000))
+})
+
+test('the length told of the music is that of its file', () => {
+  const file = readFileSync('src/renderer/src/assets/arena/sounds/music.wav')
+  expect(((file.length - 44) / 2 / file.readUInt32LE(24)) * 1000).toBeCloseTo(MUSIC_MS, -1)
 })
 
 test('cancelled, it stops at once', async () => {
