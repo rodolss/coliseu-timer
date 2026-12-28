@@ -4,7 +4,9 @@ import { prizeAmount } from '@shared/prize'
 import { playerHistory, type Registration } from '@shared/roster'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
+import { PencilIcon } from '../components/icons'
 import { toast } from '../components/toast'
+import { PaySwitch } from './PaySwitch'
 
 const money = (n: number): string => prizeAmount(n, 'money')
 export const fullDate = (ms: number): string => new Date(ms).toLocaleDateString('pt-BR')
@@ -25,23 +27,9 @@ const VIEWS = [
   ['paid', 'Pagos']
 ] as const
 
-function Situation({ item }: { item: Registration }) {
-  if (item.status === 'cancelled') return <span className="status-pill status-pill--muted">{item.paidAt !== null && item.fee !== 0 ? 'Cancelado, a devolver' : 'Cancelado'}</span>
-  if (item.status === 'free') return <span className="status-pill status-pill--muted">Gratuito</span>
-  if (item.status === 'paid') {
-    return (
-      <>
-        <span className="status-pill status-pill--live">Pago</span>
-        <small className="person__when">{fullDate(item.paidAt!)}</small>
-      </>
-    )
-  }
-  if (item.status === 'due') return <span className="status-pill status-pill--paused">A pagar</span>
-  return <span className="status-pill status-pill--info">Torneio de hoje</span>
-}
-
 /** Everything the store knows of a player: what they owe and paid, and each registration. */
 export function PlayerDialog({ id, state, now, onClose }: { id: string; state: AppState; now: number; onClose: () => void }) {
+  const [editing, setEditing] = useState<{ name: string; phone: string; aliases: string } | null>(null)
   const [view, setView] = useState<(typeof VIEWS)[number][0]>('all')
   const h = playerHistory(state, id, now)
   if (!h) return null
@@ -50,13 +38,51 @@ export function PlayerDialog({ id, state, now, onClose }: { id: string; state: A
   const back = h.items.filter((i) => i.status === 'cancelled' && i.paidAt !== null).reduce((sum, i) => sum + (i.fee ?? 0), 0)
   const pay = (item: Registration, paid: boolean) => dispatch({ type: 'roster/pay', id: item.rosterId, playerId: id, paid })
   const facts: [string, string][] = [
-    ...(back > 0 ? [['A receber da loja', money(back)] as [string, string]] : []),
     ['Primeira vez', h.first === null ? '—' : fullDate(h.first)],
     ['Última vez', h.last === null ? '—' : `${fullDate(h.last)} (${ago(h.last, now)})`],
-    ['Joga mais', h.favourite ? `${h.favourite.game} (${h.favourite.count}×)` : '—'],
     ['Paga no dia', h.payments ? `${h.onTime} de ${h.payments} vezes` : '—'],
     ['Telefone', h.player.phone || '—']
   ]
+  if (editing) {
+    return (
+      <Dialog
+        title={h.player.name}
+        kicker="Cadastro do jogador"
+        onClose={() => setEditing(null)}
+        actions={
+          <>
+            <button type="button" className="btn" onClick={() => setEditing(null)}>
+              Voltar
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => {
+                dispatch({ type: 'player/update', id, ...editing })
+                toast('Cadastro salvo')
+                setEditing(null)
+              }}
+            >
+              Salvar
+            </button>
+          </>
+        }
+      >
+        {(
+          [
+            ['name', 'Nome'],
+            ['phone', 'Telefone'],
+            ['aliases', 'Outros nomes ou IDs nos jogos (separados por vírgula)']
+          ] as const
+        ).map(([field, label]) => (
+          <label key={field} className="field">
+            {label}
+            <input className="input" value={editing[field]} onChange={(e) => setEditing({ ...editing, [field]: e.target.value })} />
+          </label>
+        ))}
+      </Dialog>
+    )
+  }
   return (
     <Dialog
       title={h.player.name}
@@ -65,6 +91,10 @@ export function PlayerDialog({ id, state, now, onClose }: { id: string; state: A
       xl
       actions={
         <>
+          <button type="button" className="btn btn--ghost person__edit" onClick={() => setEditing({ name: h.player.name, phone: h.player.phone, aliases: h.player.aliases.join(', ') })}>
+            <PencilIcon />
+            Editar cadastro
+          </button>
           <button type="button" className="btn" onClick={onClose}>
             Fechar
           </button>
@@ -85,21 +115,21 @@ export function PlayerDialog({ id, state, now, onClose }: { id: string; state: A
     >
       <div className="person">
         <div className="stat-grid person__stats">
-          <div className={`stat${h.due > 0 || debts.length ? ' stat--due' : ''}`}>
+          <div className="stat">
+            <span className="stat__label">Torneios</span>
+            <span className="stat__value">{h.visits}</span>
+          </div>
+          <div className="stat">
+            <span className="stat__label">Gastou em torneios</span>
+            <span className="stat__value">{money(h.paid)}</span>
+          </div>
+          <div className={`stat${debts.length ? ' stat--due' : ''}`}>
             <span className="stat__label">Deve</span>
             <span className="stat__value">{money(h.due)}</span>
           </div>
           <div className="stat">
-            <span className="stat__label">Já pagou</span>
-            <span className="stat__value">{money(h.paid)}</span>
-          </div>
-          <div className="stat">
-            <span className="stat__label">Inscrições</span>
-            <span className="stat__value">{h.visits}</span>
-          </div>
-          <div className="stat">
-            <span className="stat__label">Pagamentos</span>
-            <span className="stat__value">{h.payments}</span>
+            <span className="stat__label">A receber</span>
+            <span className="stat__value">{money(back)}</span>
           </div>
         </div>
         <dl className="person__facts">
@@ -110,6 +140,15 @@ export function PlayerDialog({ id, state, now, onClose }: { id: string; state: A
             </div>
           ))}
         </dl>
+        {h.games.length > 0 && (
+          <ul className="person__games" aria-label="Por jogo">
+            {h.games.map((g) => (
+              <li key={g.game}>
+                <strong>{g.game}</strong> {g.count} {g.count === 1 ? 'torneio' : 'torneios'} · {money(g.spent)}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="segmented person__views" role="radiogroup" aria-label="Mostrar">
           {VIEWS.map(([key, label]) => (
             <button key={key} type="button" role="radio" aria-checked={view === key} onClick={() => setView(key)}>
@@ -127,8 +166,8 @@ export function PlayerDialog({ id, state, now, onClose }: { id: string; state: A
                 <th>Data</th>
                 <th>Inscritos</th>
                 <th>Valor</th>
-                <th>Situação</th>
-                <th aria-label="Ações" />
+                <th>Pago em</th>
+                <th>Pagamento</th>
               </tr>
             </thead>
             <tbody>
@@ -141,24 +180,19 @@ export function PlayerDialog({ id, state, now, onClose }: { id: string; state: A
                   <td>{fullDate(i.date)}</td>
                   <td>{i.players}</td>
                   <td>{i.fee === null ? 'não informado' : i.fee === 0 ? '—' : money(i.fee)}</td>
+                  <td>{i.status === 'paid' ? fullDate(i.paidAt!) : '—'}</td>
                   <td>
-                    <Situation item={i} />
-                  </td>
-                  <td>
-                    {(i.status === 'due' || i.status === 'open') && (
-                      <button type="button" className="btn btn--sm" onClick={() => pay(i, true)}>
-                        Pago
-                      </button>
-                    )}
-                    {i.status === 'paid' && i.fee !== 0 && (
-                      <button type="button" className="btn btn--sm btn--ghost" aria-label={`Desfazer pagamento de ${fullDate(i.date)}`} onClick={() => pay(i, false)}>
-                        Desfazer
-                      </button>
-                    )}
-                    {i.status === 'cancelled' && i.paidAt !== null && i.fee !== 0 && (
+                    {i.status === 'free' ? (
+                      <span className="status-pill status-pill--muted">Gratuito</span>
+                    ) : i.status !== 'cancelled' ? (
+                      <PaySwitch paid={i.status === 'paid'} label={`Pago: ${i.game}, ${fullDate(i.date)}`} onChange={(paid) => pay(i, paid)} />
+                    ) : i.paidAt !== null && i.fee !== 0 ? (
+                      // Called off after paying: it is settled once, by giving the money back.
                       <button type="button" className="btn btn--sm" onClick={() => pay(i, false)}>
-                        Devolvido
+                        Devolvi o dinheiro
                       </button>
+                    ) : (
+                      <span className="status-pill status-pill--muted">Cancelado</span>
                     )}
                   </td>
                 </tr>

@@ -3344,35 +3344,54 @@
   max-width: 60rem;
 }
 
-.pending__name {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+.page--players .page__body > * {
+  max-width: 72rem;
 }
 
-.pending__name:hover {
-  text-decoration: underline;
+.players__tools {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 30rem);
+  gap: var(--space-4);
 }
 
-.pending td {
+.players td {
   font-weight: 600;
 }
 
-.pending th:last-child,
-.pending td:last-child {
+.players th:last-child,
+.players td:last-child {
   width: 3rem;
 }
 
-.pending__owes {
+.players__owes {
   color: var(--phase-warn);
 }
 
-.pending__gets {
+.players__gets {
   color: var(--blue);
+}
+
+/* A column's name that sorts by it; the arrow says which way. */
+.sort-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort-btn:hover,
+[aria-sort] .sort-btn {
+  color: var(--text);
+}
+
+[aria-sort='descending'] .sort-btn::after {
+  content: ' ↓';
+}
+
+[aria-sort='ascending'] .sort-btn::after {
+  content: ' ↑';
 }
 
 .stat--due .stat__value {
@@ -3421,8 +3440,34 @@
   color: var(--muted);
 }
 
-.person__when {
-  margin-left: var(--space-3);
+.person__table .roster__pay {
+  display: inline-flex;
+}
+
+.person__edit {
+  margin-right: auto;
+}
+
+.person__games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person__games li {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.person__games strong {
+  color: var(--text);
 }
 
 .roster__tabs {

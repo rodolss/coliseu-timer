@@ -168,7 +168,9 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Página do menu lateral | `Page` | Título e resumo à esquerda, ações à direita |
 | Grupo de ajustes | `SettingsCard`, `SettingsRow`, `Stepper` | O controle fica à direita |
 | Números no alto da página | `.stat-grid` com `.stat` | De 3 a 4; `.stat--due` em amarelo para o que falta receber |
-| Histórico de uma pessoa | `PlayerDialog` | Abre no ícone de histórico (`HistoryIcon`) em Pendências e no nome em Relatórios. A lista fica só com os valores; os detalhes e o "Pago" ficam lá dentro. Pagamento marcado por engano tem "Desfazer" |
+| Histórico de uma pessoa | `PlayerDialog` | Abre no ícone de histórico (`HistoryIcon`) em Jogadores. A lista fica só com os números; pagamentos e cadastro ficam lá dentro |
+| Pago ou não | `PaySwitch` | Sempre o mesmo switch verde com "Pago" ou "Não pago" ao lado, em qualquer tela. Nunca etiqueta nem botão |
+| Tabela que se ordena | `.reports__table` com `.sort-btn` | Clicar no nome da coluna ordena; a seta mostra o sentido. Filtros em `.segmented`, com a quantidade |
 | Cancelar o que não vai acontecer | `.champ__cancel` | Discreto, no canto; a confirmação diz o que some e de quem é o dinheiro a devolver. O outro botão é "Voltar", nunca "Cancelar" |
 | Lista vazia | `.empty-state` | Diz o que aparece ali e oferece o primeiro passo |
 | Confirmar o que foi feito | `toast()` | Uma frase curta, no passado: "Link do check-in salvo" |

@@ -154,7 +154,8 @@ export interface PlayerHistory {
   onTime: number
   first: number | null
   last: number | null
-  favourite: { game: string; count: number } | null
+  /** What they play, the most played first. */
+  games: { game: string; count: number; spent: number }[]
 }
 
 /** Every registration of a player, and what they add up to. */
@@ -172,9 +173,7 @@ export function playerHistory(state: AppState, id: string, now: number): PlayerH
   const played = items.filter((i) => i.status !== 'cancelled')
   const paid = played.filter((i) => i.status === 'paid')
   const sum = (list: Registration[]) => list.reduce((total, i) => total + (i.fee ?? 0), 0)
-  const games = new Map<string, number>()
-  for (const i of played) games.set(i.game, (games.get(i.game) ?? 0) + 1)
-  const [favourite] = [...games].sort((a, b) => b[1] - a[1])
+  const games = [...new Set(played.map((i) => i.game))].map((game) => ({ game, count: played.filter((i) => i.game === game).length, spent: sum(paid.filter((i) => i.game === game)) }))
   return {
     player,
     items,
@@ -185,7 +184,7 @@ export function playerHistory(state: AppState, id: string, now: number): PlayerH
     onTime: paid.filter((i) => localDate(i.paidAt!) <= localDate(i.date)).length,
     first: played.at(-1)?.date ?? null,
     last: played[0]?.date ?? null,
-    favourite: favourite ? { game: favourite[0], count: favourite[1] } : null
+    games: games.sort((a, b) => b.count - a.count || b.spent - a.spent)
   }
 }
 

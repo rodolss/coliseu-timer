@@ -170,6 +170,13 @@ export const LinkIcon = () => (
   </Svg>
 )
 
+export const UsersIcon = () => (
+  <Svg>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+  </Svg>
+)
+
 export const FlagIcon = () => (
   <Svg>
     <path d="M5 21V4M5 4h11l-2 4 2 4H5" />

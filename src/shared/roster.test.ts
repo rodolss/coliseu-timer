@@ -117,7 +117,7 @@ describe('the history of a player', () => {
     const s = { ...base, championships: [], players: [{ id: 'a', name: 'Ana', phone: '', aliases: [] }], rosters: [roster('1', 30, 20, NOW - 30 * DAY), roster('2', 20, 25, NOW - 5 * DAY), roster('3', 10, 30, null, 'Pokémon'), roster('4', 5, 0, null)] }
     const h = playerHistory(s, 'a', NOW)!
     expect(h.items.map((i) => [i.rosterId, i.status, i.players])).toEqual([['4', 'free', 2], ['3', 'due', 2], ['2', 'paid', 2], ['1', 'paid', 2]])
-    expect(h).toMatchObject({ due: 30, paid: 45, visits: 4, payments: 2, onTime: 1, first: NOW - 30 * DAY, last: NOW - 5 * DAY, favourite: { game: 'Magic', count: 3 } })
+    expect(h).toMatchObject({ due: 30, paid: 45, visits: 4, payments: 2, onTime: 1, first: NOW - 30 * DAY, last: NOW - 5 * DAY, games: [{ game: 'Magic', count: 3, spent: 45 }, { game: 'Pokémon', count: 1, spent: 0 }] })
     expect(playerHistory(s, 'x', NOW)).toBeNull()
   })
 })

@@ -359,7 +359,7 @@ export function ChampionshipCard({
               <strong>
                 Devolva a inscrição{roster?.fee ? ` (${prizeAmount(roster.fee, 'money')})` : ''} de {payers.join(', ')}.
               </strong>{' '}
-              Fica anotado em Pendências até você marcar como devolvido.
+              Fica anotado em Jogadores até você marcar que devolveu.
             </>
           )}
           {calendarDay && ` Ele vem do Calendário (${calendarDay}): só esse dia é cancelado, os outros continuam iguais.`}
