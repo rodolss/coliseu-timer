@@ -75,7 +75,7 @@ describe('defaultState', () => {
   test('starts with no championships, no TVs and default settings', () => {
     expect(s.championships).toEqual([])
     expect(s.tvs).toEqual([])
-    expect(s.settings).toEqual({ alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 2, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108, drawMs: 60_000, drawKind: 'battle', drawVolume: 0.7, liteMode: false })
+    expect(s.settings).toEqual({ alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: 3, ignoredDisplayIds: [], roundBreakMs: 600_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: 108, drawMs: 60_000, drawKind: 'battle', drawVolume: 0.7, liteMode: false })
     expect(s.version).toBe(1)
   })
 })
@@ -275,6 +275,21 @@ test("a TV shows today's and the next days' tournaments unless turned off (older
   const id = idGen()
   expect(parseState({ ...base, tvs: [tvRaw] }, 0, id).tvs[0]).toMatchObject({ showToday: true, showUpcoming: true, showFeatured: true })
   expect(parseState({ ...base, tvs: [{ ...tvRaw, showToday: false, showUpcoming: false }] }, 0, id).tvs[0]).toMatchObject({ showToday: false, showUpcoming: false })
+})
+
+test('the games take their new colours once, only where the store kept the old ones', () => {
+  const base = defaultState(idGen())
+  const old = {
+    ...base,
+    settings: { ...base.settings, presetRulesVersion: 2 },
+    presets: base.presets.map((p) => (p.name === 'MAGIC' ? { ...p, color: '#d97706' } : p.name === 'POKEMON' ? { ...p, color: '#123456' } : p.name === 'YU-GI-OH!' ? { ...p, color: '#CA8A04' } : p))
+  }
+  const color = (s: ReturnType<typeof parseState>, name: string) => s.presets.find((p) => p.name === name)!.color
+  const s = parseState(JSON.parse(JSON.stringify(old)), 0, idGen())
+  expect([color(s, 'MAGIC'), color(s, 'YU-GI-OH!'), color(s, 'POKEMON')]).toEqual(['#ffffff', '#572e00', '#123456'])
+  // Painted back by the store: it stays.
+  const back = { ...s, presets: s.presets.map((p) => (p.name === 'MAGIC' ? { ...p, color: '#d97706' } : p)) }
+  expect(color(parseState(JSON.parse(JSON.stringify(back)), 0, idGen()), 'MAGIC')).toBe('#d97706')
 })
 
 test('Riftbound rounds move to 60 minutes once, only where the store kept the old 55', () => {

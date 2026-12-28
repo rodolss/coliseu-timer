@@ -47,7 +47,7 @@ describe('presets follow the main format of each game', () => {
     expect(p['YU-GI-OH!']).toMatchObject({ durationMs: 50 * 60000, overtimeEnabled: false })
     expect(p['FLESH AND BLOOD']).toMatchObject({ durationMs: 55 * 60000, overtimeDurationMs: 3 * 60000 })
     expect(p['STAR WARS: UNLIMITED']).toMatchObject({ durationMs: 55 * 60000, overtimeDurationMs: 5 * 60000 })
-    expect(defaultState(newId).settings.presetRulesVersion).toBe(2)
+    expect(defaultState(newId).settings.presetRulesVersion).toBe(3)
   })
 
   test('presets saved before are corrected once; renamed or new presets are left alone', () => {
@@ -61,7 +61,7 @@ describe('presets follow the main format of each game', () => {
     const s = parseState(old, 0, newId)
     expect(s.presets[0]).toMatchObject({ durationMs: 50 * 60000, overtimeDurationMs: 10 * 60000, endMessage: 'TEMPO! 5 TURNOS EXTRAS' })
     expect(s.presets[2]!.durationMs).toBe(99 * 60000)
-    expect(s.settings.presetRulesVersion).toBe(2)
+    expect(s.settings.presetRulesVersion).toBe(3)
   })
 })
 

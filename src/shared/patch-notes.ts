@@ -27,41 +27,82 @@ export interface PatchNote {
 export const PATCH_NOTES: PatchNote[] = [
   {
     version: '1.12.0',
-    title: 'Inscritos, pagamentos e relatórios: adeus, papel',
+    title: 'Inscritos, premiação, sorteio no Coliseu e análises da loja',
     items: [
       {
-        heading: 'Lista de inscritos',
+        heading: 'Tudo do torneio, etapa por etapa',
         kind: 'novo',
-        text: 'Cada torneio agora tem a sua lista. Digite os nomes, cole a lista copiada do site do jogo ou leia o arquivo do TOM, e marque quem pagou com um toque. A premiação acompanha o número de inscritos.',
-        where: 'Painel › torneio › Inscritos',
+        text: 'O torneio que ainda não começou mostra só o logo do jogo e o formato. Clique nele e siga as etapas: taxa e premiação, mesas, inscritos e pagamentos, rodadas. O cronômetro aparece quando você finaliza as inscrições.',
+        where: 'Painel › clique no torneio',
+        media: '1.12.0/etapas.gif'
+      },
+      {
+        heading: 'Inscritos e pagamentos',
+        kind: 'novo',
+        text: 'Digite os nomes, cole a lista copiada do site do jogo ou leia o arquivo do TOM. A lista fica em ordem alfabética, uma chave marca quem pagou, e o pote e a premiação se atualizam ao lado. Se a pessoa deve de outro torneio, o aviso aparece no nome dela.',
+        where: 'Painel › torneio › Inscritos e pagamentos',
         media: '1.12.0/inscritos.gif'
       },
       {
-        heading: 'Finalizar as inscrições antes de começar',
+        heading: 'Premiação em boosters, pelo valor',
         kind: 'novo',
-        text: 'As inscrições agora aparecem em destaque no torneio, com quantos entraram e quantos pagaram. O torneio só começa depois que você finaliza as inscrições; se faltou alguém, é só reabrir.',
-        where: 'Painel › torneio › Finalizar inscrições',
-        media: '1.12.0/finalizar.gif'
+        text: 'Cadastre um ou mais tipos de booster, cada um com o seu preço, e o programa divide o pote entre os premiados. Se der quebrado, você escolhe arredondar para baixo ou para cima. Uma tabela mostra quantos jogadores levam a top 3, 4, 8, 16 e assim por diante, e cada opção tem um “?” que explica a diferença.',
+        where: 'Painel › torneio › Taxa e premiação',
+        media: '1.12.0/boosters.gif'
       },
       {
-        heading: 'Pendências',
+        heading: 'Lista de inscritos na TV',
         kind: 'novo',
-        text: 'Quem não pagou um torneio encerrado fica na lista de Pendências até pagar. Quando a pessoa se inscrever de novo, o programa avisa na hora quanto ela deve.',
-        where: 'Menu › Pendências',
-        media: '1.12.0/pendencias.gif'
+        text: 'Mostre na TV quem está inscrito, quem já pagou e as mesas do torneio, com o jogo e o QR code do check-in sempre à vista. Quando o cronômetro começa, a lista sai sozinha.',
+        where: 'Compartilhar Conteúdo › Lista de inscritos',
+        media: '1.12.0/lista-tv.gif'
       },
       {
-        heading: 'Relatórios',
+        heading: 'Sorteio no Coliseu',
         kind: 'novo',
-        text: 'Inscritos, média e entrada de inscrições por jogo, mês a mês. Em Jogadores, veja quem mais vem, quem mais gasta e quem sumiu há mais de 30 dias.',
-        where: 'Menu › Relatórios',
-        media: '1.12.0/relatorios.gif'
+        text: 'Sorteie um dos inscritos com uma batalha de gladiadores na TV: eles vão saindo um a um, até sobrar o sorteado. Você escolhe quanto tempo dura, de 20 segundos a uma hora, o que serve também para o intervalo. Tem música e sons, com volume próprio.',
+        where: 'Torneio em andamento › Sortear',
+        media: '1.12.0/batalha.gif'
       },
       {
-        heading: 'Inscritos na TV',
+        heading: 'Batalha naval e corrida de bigas',
         kind: 'novo',
-        text: 'Um botão mostra na TV os nomes e o total de inscritos, para cada um conferir se entrou. Os pagamentos nunca aparecem.',
-        where: 'Painel › torneio › Mostrar inscritos na TV'
+        text: 'O sorteio tem mais dois jeitos: navios na arena inundada, em que quem perde afunda, e bigas na pista, em que quem capota sai. Se o computador não der conta das animações, elas ficam mais leves sozinhas.',
+        where: 'Torneio em andamento › Sortear',
+        media: '1.12.0/naval-corrida.gif'
+      },
+      {
+        heading: 'Jogadores',
+        kind: 'novo',
+        text: 'Veja quem está devendo, quem mais gastou e o histórico de torneios de cada pessoa. A página abre nos últimos 30 dias, e dá para mudar o período.',
+        where: 'Menu › Jogadores',
+        media: '1.12.0/jogadores.gif'
+      },
+      {
+        heading: 'Análises',
+        kind: 'novo',
+        text: 'Descubra em quais jogos vale investir, quais estão caindo e quais pararam. O ano inteiro também aparece mês a mês, com um resumo.',
+        where: 'Menu › Análises',
+        media: '1.12.0/analises.gif'
+      },
+      {
+        heading: 'Calendário de cara nova',
+        kind: 'melhoria',
+        text: 'O próximo torneio vem em destaque, com os dias seguintes logo depois, e um filtro mostra só o jogo que você quer ver.',
+        where: 'Menu › Calendário',
+        media: '1.12.0/calendario.gif'
+      },
+      {
+        heading: 'Cancelar um torneio que não vai acontecer',
+        kind: 'novo',
+        text: 'Antes de começar, dá para cancelar o torneio. Ninguém fica devendo, e o programa lembra quem já tinha pago e precisa receber de volta.',
+        where: 'Painel › torneio › Cancelar'
+      },
+      {
+        heading: 'Cores dos jogos',
+        kind: 'melhoria',
+        text: 'Magic agora é branco, Pokémon amarelo, One Piece azul e Yu-Gi-Oh! marrom. Se você já tinha escolhido outra cor para um jogo, ela continua como estava.',
+        where: 'Menu › Modelos'
       }
     ]
   },

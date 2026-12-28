@@ -37,7 +37,7 @@ export const DEFAULT_ALARM_PLAYS_FINAL = 2
 export const MAX_ALARM_PLAYS = 10
 export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
-export const PRESET_RULES_VERSION = 2
+export const PRESET_RULES_VERSION = 3
 
 export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, drawMs: DEFAULT_DRAW_MS, drawKind: 'battle', drawVolume: 0.7, liteMode: false }
 
@@ -76,11 +76,11 @@ export function defaultPresets(newId: NewId): Preset[] {
     prize: defaultPrize(logo)
   })
   return [
-    game('MAGIC', 'magic', '#d97706'),
-    game('POKEMON', 'pokemon', '#2563eb'),
-    game('ONE PIECE', 'one-piece', '#e10613'),
+    game('MAGIC', 'magic', '#ffffff'),
+    game('POKEMON', 'pokemon', '#faf200'),
+    game('ONE PIECE', 'one-piece', '#2563eb'),
     game('RIFTBOUND', 'riftbound', '#ea580c'),
-    game('YU-GI-OH!', 'yu-gi-oh', '#ca8a04'),
+    game('YU-GI-OH!', 'yu-gi-oh', '#572e00'),
     game('LORCANA', 'lorcana', '#7c3aed'),
     game('FLESH AND BLOOD', 'flesh-and-blood', '#b91c1c'),
     game('STAR WARS: UNLIMITED', 'star-wars-unlimited', '#0891b2')
@@ -357,7 +357,21 @@ export function parseState(raw: unknown, now: number, newId: NewId, env: { lowMe
   // Version 1: the shipped presets take the official times once. Later versions only correct what
   // changed, and only where the store kept the old official value (its own choices stay).
   const upgraded = withLogos.settings.presetRulesVersion >= 1 ? withLogos : applyPresetRules(withLogos, newId)
-  return upgraded.settings.presetRulesVersion >= PRESET_RULES_VERSION ? upgraded : riftboundSixtyMinutes(upgraded)
+  if (upgraded.settings.presetRulesVersion >= PRESET_RULES_VERSION) return upgraded
+  return gameColors(upgraded.settings.presetRulesVersion >= 2 ? upgraded : riftboundSixtyMinutes(upgraded), newId)
+}
+
+/** The colours the games shipped with until version 3. */
+const OLD_COLORS: Record<string, string> = { MAGIC: '#d97706', POKEMON: '#2563eb', 'ONE PIECE': '#e10613', 'YU-GI-OH!': '#ca8a04' }
+
+/** Version 3: each game in its own colour; a preset the store painted stays as it is. */
+function gameColors(state: AppState, newId: NewId): AppState {
+  const shipped = new Map(defaultPresets(newId).map((p) => [p.name, p.color]))
+  const presets = state.presets.map((p) => {
+    const name = p.name.trim().toUpperCase()
+    return OLD_COLORS[name] !== undefined && p.color.toLowerCase() === OLD_COLORS[name] ? { ...p, color: shipped.get(name)! } : p
+  })
+  return { ...state, presets, settings: { ...state.settings, presetRulesVersion: PRESET_RULES_VERSION } }
 }
 
 /** Version 2 (Riot, March 2026): Riftbound rounds are 60 minutes; a preset still on the old 55 follows. */
@@ -365,7 +379,7 @@ function riftboundSixtyMinutes(state: AppState): AppState {
   const presets = state.presets.map((p) =>
     p.name.trim().toUpperCase() === 'RIFTBOUND' && p.durationMs === 55 * 60_000 ? { ...p, durationMs: 60 * 60_000 } : p
   )
-  return { ...state, presets, settings: { ...state.settings, presetRulesVersion: PRESET_RULES_VERSION } }
+  return { ...state, presets, settings: { ...state.settings, presetRulesVersion: 2 } }
 }
 
 /**
@@ -381,7 +395,7 @@ function applyPresetRules(state: AppState, newId: NewId): AppState {
     const { durationMs, overtimeEnabled, overtimeDurationMs, endMessage } = game
     return { ...p, durationMs, overtimeEnabled, overtimeDurationMs, endMessage }
   })
-  return { ...state, presets, settings: { ...state.settings, presetRulesVersion: PRESET_RULES_VERSION } }
+  return { ...state, presets, settings: { ...state.settings, presetRulesVersion: 2 } }
 }
 
 /**
