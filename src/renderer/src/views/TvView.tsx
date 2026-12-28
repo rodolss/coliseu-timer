@@ -8,7 +8,7 @@ import { layoutGrid } from '@shared/layout'
 import type { AppState, Championship, Tv, TvLayout } from '@shared/model'
 import { TvAudio } from '../audio/TvAudio'
 import { Crossfade } from '../components/Crossfade'
-import { DrawArena } from '../components/DrawArena'
+import { DrawShow } from '../components/DrawShow'
 import { GrowingSlots } from '../components/GrowingSlots'
 import { SharedContent } from '../components/SharedContent'
 import { Ticker } from '../components/Ticker'
@@ -74,7 +74,7 @@ export function TvScreen({ tv, championships, now, forecastAt, state }: ScreenPr
       <Crossfade id="draw" className="tv-mode">
         <main className="tv">
           <div className="draw-screen" data-testid="tv-draw">
-            <DrawArena key={draw.at} draw={draw} nameOf={nameOf} now={now} />
+            <DrawShow key={draw.at} draw={draw} nameOf={nameOf} now={now} />
             <div className="draw-screen__timers">
               {shown
                 .filter(({ championship }) => !championship.ended)

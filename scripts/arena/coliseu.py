@@ -6,7 +6,11 @@ The Coliseum of the draw (src/renderer/src/components/DrawArena.tsx), made in Bl
 "stills" renders the first and last pictures of the camera's flight and writes places.json (where the
 gate, the sand and the seats are on the 1600 x 900 scene); "flight" renders the entrance and the
 flight, picture by picture, "top" the wind in the trees seen from above, in a loop; "vulture" the
-bird that the scene moves over the fight; and "video" joins the pictures in flight.webm (scale 100) or top.webm (scale 1). With n/of, only one
+bird that the scene moves over the fight; and "pixel", "naval" and "race" are the other two draws, in pixel art: "pixel" the entrance they share,
+"naval-flight"/"race-flight" the flight down to the flooded arena or the track, "naval-loop"/"race-loop"
+what goes on behind the ships and the chariots, "naval-still"/"race-still" one picture of it, "race-spina"
+the middle of the track over nothing (the chariots pass behind it).
+"video" joins the pictures in flight.webm (scale 100) or top.webm (scale 1). With n/of, only one
 picture in every so many is rendered, to share the work: 0/3, 1/3 and 2/3 at the same time.
 """
 import json, math, os, random, sys
@@ -17,6 +21,8 @@ from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT, MODE, SCALE = args[0], args[1] if len(args) > 1 else "stills", int(args[2]) if len(args) > 2 else 100
+SHOW = MODE.split("-")[0] if MODE.split("-")[0] in ("pixel", "naval", "race") else None
+TEXEL = 0.085  # the side of a texture's pixel, in the scene's units
 SHARE, OF = map(int, args[3].split("/")) if len(args) > 3 else (0, 1)
 FPS, FRAMES = 30, 78
 # Everyone walks in for these many pictures before the camera leaves (FLIGHT_AT_MS).
@@ -36,7 +42,26 @@ def material(name, color, dark=None, scale=3.0, rough=0.9, emit=0.0, bump=0.15):
     n, l = m.node_tree.nodes, m.node_tree.links
     b = n["Principled BSDF"]
     b.inputs["Roughness"].default_value = rough
-    if dark:
+    if dark and SHOW:
+        # Pixel art: a few flat tones on a grid.
+        coord, snap, noise, ramp = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeVectorMath"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeValToRGB")
+        snap.operation = "SNAP"
+        snap.inputs[1].default_value = (TEXEL,) * 3
+        noise.inputs["Scale"].default_value = scale * 1.5
+        noise.inputs["Detail"].default_value = 10
+        noise.inputs["Roughness"].default_value = 0.72
+        ramp.color_ramp.interpolation = "CONSTANT"
+        tones = [(0.0, 0.0, 0.72), (0.36, 0.0, 1.0), (0.45, 0.5, 1.0), (0.53, 1.0, 1.0), (0.64, 1.0, 1.28)]
+        while len(ramp.color_ramp.elements) < len(tones):
+            ramp.color_ramp.elements.new(0.5)
+        for el, (at, mix, light) in zip(ramp.color_ramp.elements, tones):
+            el.position = at
+            el.color = (*(min(1, (d + (c - d) * mix) * light) for c, d in zip(color, dark)), 1)
+        l.new(coord.outputs["Object"], snap.inputs[0])
+        l.new(snap.outputs[0], noise.inputs["Vector"])
+        l.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+        l.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    elif dark:
         coord, noise, ramp = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeValToRGB")
         noise.inputs["Scale"].default_value = scale
         noise.inputs["Detail"].default_value = 8
@@ -59,7 +84,7 @@ def material(name, color, dark=None, scale=3.0, rough=0.9, emit=0.0, bump=0.15):
 
 STONE = material("stone", (0.62, 0.42, 0.25), (0.40, 0.25, 0.14), 2.2)
 SEATS = material("seats", (0.52, 0.36, 0.23), (0.36, 0.23, 0.14), 1.6)
-SAND = material("sand", (0.78, 0.55, 0.30), (0.62, 0.41, 0.21), 1.1, bump=0.3)
+SAND = material("sand", (0.78, 0.55, 0.30), (0.47, 0.28, 0.13) if SHOW else (0.62, 0.41, 0.21), 1.1, bump=0.3)
 EARTH = material("earth", (0.105, 0.045, 0.025), (0.06, 0.026, 0.015), 0.5)
 DARK = material("dark", (0.018, 0.008, 0.005))
 RED = material("red", (0.55, 0.012, 0.018), rough=0.7)
@@ -257,6 +282,160 @@ bpy.ops.mesh.primitive_plane_add(size=1, location=(0, front - 12, 0.01))
 bpy.context.object.scale = (2.6, 24, 1)
 bpy.context.object.data.materials.append(material("road", (0.36, 0.21, 0.12), (0.26, 0.14, 0.08), 1.5))
 
+# ---------------------------------------------------------------- the flooded arena, the track, and who watches
+WATER = None
+SEA = 0.34      # how high the water stands
+if SHOW == "naval":
+    m = bpy.data.materials.new("water")
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    b = n["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.16
+    coord, snap, split = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeVectorMath"), n.new("ShaderNodeSeparateXYZ")
+    snap.operation = "SNAP"
+    snap.inputs[1].default_value = (TEXEL * 0.8,) * 3
+    l.new(coord.outputs["Object"], snap.inputs[0])
+    l.new(snap.outputs[0], split.inputs[0])
+    # Two of the four dimensions of the noise go round in a circle: the waves come back to where they were.
+    TURN = []
+    def waves(scale, stretch, detail):
+        join, tex = n.new("ShaderNodeCombineXYZ"), n.new("ShaderNodeTexNoise")
+        tex.noise_dimensions = "4D"
+        tex.inputs["Scale"].default_value, tex.inputs["Detail"].default_value = scale, detail
+        wide = n.new("ShaderNodeMath")
+        wide.operation = "MULTIPLY"
+        wide.inputs[1].default_value = stretch
+        l.new(split.outputs["X"], join.inputs["X"])
+        l.new(split.outputs["Y"], wide.inputs[0])
+        l.new(wide.outputs[0], join.inputs["Y"])
+        l.new(join.outputs[0], tex.inputs["Vector"])
+        TURN.append((join.inputs["Z"], tex.inputs["W"], 0.75 / scale))
+        return tex
+    big, small = waves(0.9, 1.7, 3), waves(2.6, 2.2, 4)
+    mix = n.new("ShaderNodeMath")
+    mix.operation = "MULTIPLY_ADD"
+    mix.inputs[1].default_value = 0.5
+    half = n.new("ShaderNodeMath")
+    half.operation = "MULTIPLY"
+    half.inputs[1].default_value = 0.5
+    l.new(small.outputs["Fac"], half.inputs[0])
+    l.new(big.outputs["Fac"], mix.inputs[0])
+    l.new(half.outputs[0], mix.inputs[2])
+    # Foam where the water meets the wall.
+    edge = n.new("ShaderNodeVectorMath")
+    edge.operation = "MULTIPLY"
+    edge.inputs[1].default_value = (1 / SA, 1 / SB, 0)
+    far = n.new("ShaderNodeVectorMath")
+    far.operation = "LENGTH"
+    rise = n.new("ShaderNodeMapRange")
+    rise.inputs[1].default_value, rise.inputs[2].default_value, rise.inputs[3].default_value, rise.inputs[4].default_value = 0.90, 1.0, 0, 0.17
+    plus = n.new("ShaderNodeMath")
+    l.new(snap.outputs[0], edge.inputs[0])
+    l.new(edge.outputs[0], far.inputs[0])
+    l.new(far.outputs["Value"], rise.inputs[0])
+    l.new(mix.outputs[0], plus.inputs[0])
+    l.new(rise.outputs[0], plus.inputs[1])
+    ramp = n.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    tones = [(0, (0.004, 0.055, 0.085)), (0.42, (0.008, 0.10, 0.135)), (0.50, (0.018, 0.17, 0.20)), (0.565, (0.05, 0.29, 0.30)), (0.62, (0.62, 0.80, 0.74))]
+    while len(ramp.color_ramp.elements) < len(tones):
+        ramp.color_ramp.elements.new(0.5)
+    for el, (at, color) in zip(ramp.color_ramp.elements, tones):
+        el.position, el.color = at, (*color, 1)
+    l.new(plus.outputs[0], ramp.inputs["Fac"])
+    l.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    bm = n.new("ShaderNodeBump")
+    bm.inputs["Strength"].default_value, bm.inputs["Distance"].default_value = 0.35, 0.2
+    l.new(mix.outputs[0], bm.inputs["Height"])
+    l.new(bm.outputs["Normal"], b.inputs["Normal"])
+    bpy.ops.mesh.primitive_circle_add(vertices=128, radius=1, fill_type="NGON", location=(0, 0, SEA))
+    WATER = bpy.context.object
+    WATER.scale = (SA + 0.01, SB + 0.01, 1)
+    bpy.ops.object.transform_apply(scale=True, location=False)
+    WATER.data.materials.append(m)
+
+SPINA = []
+if SHOW == "race":
+    before = set(scene.objects)
+    MARBLE = material("marble", (0.80, 0.70, 0.56), (0.56, 0.44, 0.32), 2.4)
+    GRANITE = material("granite", (0.55, 0.20, 0.13), (0.36, 0.11, 0.07), 3.0)
+    L = 2.35
+    block((0, 0, 0.13), (2 * L, 0.56, 0.26), (0, 0, 0), MARBLE)
+    block((0, 0, 0.29), (2 * L - 0.14, 0.42, 0.07), (0, 0, 0), STONE)
+    for s in (-1, 1):
+        # The turning posts: three golden cones on a round base.
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.40, depth=0.34, location=(s * (L + 0.12), 0, 0.17))
+        bpy.context.object.data.materials.append(MARBLE)
+        for dx, dy in ((0.13, 0), (-0.09, 0.15), (-0.09, -0.15)):
+            bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.13, radius2=0.03, depth=0.72, location=(s * (L + 0.12 + dx), dy, 0.68))
+            bpy.context.object.data.materials.append(GOLD)
+        # A statue on a pedestal, and the eggs that count the laps.
+        x = s * 1.55
+        block((x, 0, 0.50), (0.26, 0.26, 0.40), (0, 0, 0), MARBLE)
+        block((x, 0, 0.88), (0.17, 0.12, 0.36), (0, 0, 0), GOLD)
+        block((x, 0, 1.13), (0.13, 0.13, 0.13), (0, 0, 0), GOLD)
+        block((x + s * 0.13, 0, 1.12), (0.05, 0.05, 0.34), (0, 0.5 * s, 0), GOLD)
+        for dx in (-0.16, 0.16):
+            block((s * 0.85 + dx, 0, 0.60), (0.07, 0.07, 0.60), (0, 0, 0), MARBLE)
+        block((s * 0.85, 0, 0.92), (0.56, 0.12, 0.06), (0, 0, 0), MARBLE)
+        for k in range(4):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.055, location=(s * 0.85 - 0.19 + k * 0.127, 0, 1.0))
+            bpy.context.object.scale.z = 1.35
+            bpy.context.object.data.materials.append(RED if k < 3 else GOLD)
+    block((0, 0, 0.50), (0.46, 0.40, 0.40), (0, 0, 0), MARBLE)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.21, radius2=0.12, depth=1.9, location=(0, 0, 1.62), rotation=(0, 0, math.pi / 4))
+    bpy.context.object.data.materials.append(GRANITE)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.125, radius2=0, depth=0.22, location=(0, 0, 2.68), rotation=(0, 0, math.pi / 4))
+    bpy.context.object.data.materials.append(GOLD)
+    SPINA = [o for o in scene.objects if o not in before]
+    # The finish line, and the ruts of the wheels.
+    LIME = material("lime", (0.85, 0.80, 0.70))
+    for i in range(9):
+        for j in range(2):
+            if (i + j) % 2 == 0:
+                block((0.09 + 0.18 * j - 0.18, -0.75 - i * 0.36, 0.03), (0.18, 0.36, 0.012), (0, 0, 0), LIME)
+    RUT = material("rut", (0.60, 0.39, 0.20), (0.50, 0.31, 0.15), 2.0)
+    for a, b in ((3.55, 1.45), (3.95, 1.95), (4.4, 2.5), (4.85, 3.05)):
+        v = [ring(a + d, b + d, i / 128 * math.tau, 0.024) for d in (0, 0.07) for i in range(128)]
+        mesh("rut", v, [(i, (i + 1) % 128, 128 + (i + 1) % 128, 128 + i) for i in range(128)], RUT)
+
+# Hundreds of little people of boxes, who jump: [mesh, where its points rest, when each one jumps]
+CROWD = []
+if SHOW in ("naval", "race"):
+    people = random.Random(5)
+    looks = [material(f"cloth{i}", c) for i, c in enumerate([(0.62, 0.05, 0.04), (0.75, 0.68, 0.55), (0.10, 0.22, 0.42), (0.72, 0.42, 0.06), (0.12, 0.30, 0.14), (0.36, 0.10, 0.30)])]
+    faces_ = [material(f"face{i}", c) for i, c in enumerate([(0.72, 0.42, 0.26), (0.45, 0.22, 0.12), (0.20, 0.09, 0.05)])]
+    hairs = [material(f"hair{i}", c) for i, c in enumerate([(0.05, 0.025, 0.02), (0.30, 0.14, 0.05), (0.62, 0.42, 0.14)])]
+    parts = {}
+    def bit(mat, x, y, z, sx, sy, sz, turn, jump):
+        pts, sides, when = parts.setdefault(mat.name, ([], [], []))
+        i = len(pts)
+        c, s = math.cos(turn), math.sin(turn)
+        for dz in (0, sz):
+            for dx, dy in ((-sx, -sy), (sx, -sy), (sx, sy), (-sx, sy)):
+                pts.append((x + dx / 2 * c - dy / 2 * s, y + dx / 2 * s + dy / 2 * c, z + dz))
+        sides += [tuple(i + k for k in f) for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]
+        when += [jump] * 8
+    for s in range(2, STEPS):
+        a, b = stand(s, 0.55)
+        z = LOW + (HIGH - LOW) * s / (STEPS - 1)
+        count = int(math.pi * (a + b) / 0.36)
+        for i in range(count):
+            t = (i + people.uniform(-0.25, 0.25)) / count * math.tau
+            # The first two rows wait for those who are out; nobody on the stairs.
+            if people.random() < 0.16 or abs(((t / math.tau * 12) % 1) - 0.5) < 0.05:
+                continue
+            x, y, _ = ring(a, b, t, 0)
+            size = people.uniform(0.9, 1.12)
+            jump = (people.random() * math.tau, people.choice((3, 4, 5)), people.choice((0.02, 0.05, 0.12)))
+            bit(people.choice(looks), x, y, z, 0.20 * size, 0.15 * size, 0.27 * size, t, jump)
+            bit(people.choice(faces_), x, y, z + 0.27 * size, 0.15 * size, 0.14 * size, 0.14 * size, t, jump)
+            bit(people.choice(hairs), x, y, z + 0.40 * size, 0.165 * size, 0.155 * size, 0.05 * size, t, jump)
+            if people.random() < 0.10:
+                bit(RED, x + 0.12 * math.cos(t), y + 0.12 * math.sin(t), z + 0.52, 0.2, 0.02, 0.14, t, jump)
+    for name, (pts, sides, when) in parts.items():
+        CROWD.append((mesh("crowd", pts, sides, bpy.data.materials[name]).data, np.array(pts), np.array(when)))
+
 # ---------------------------------------------------------------- trees in the wind, and vultures
 rnd = random.Random(21)
 PINE = material("pine", (0.10, 0.17, 0.045), (0.035, 0.075, 0.02), 2.6, bump=0.4)
@@ -379,7 +558,7 @@ def flap(bird, phase, strength=1.0):
     for side, inner, outer in wings:
         inner.rotation_euler.y, outer.rotation_euler.y = -side * up, -side * tip
 
-BIRDS = [] if MODE in ("top", "video", "vulture") else [(vulture(), 3.6 + i * 1.15, 7.0 + (i * 1.7) % 3.4, i * 2.1, 1.0 + (i % 3) * 0.16) for i in range(6)]
+BIRDS = [] if MODE in ("top", "video", "vulture") or (SHOW and SHOW != "pixel" and not MODE.endswith("flight")) else [(vulture(), 3.6 + i * 1.15, 7.0 + (i * 1.7) % 3.4, i * 2.1, 1.0 + (i % 3) * 0.16) for i in range(6)]
 
 def alive(t):
     """Everything that moves, at a time in seconds; the wind repeats every LOOP pictures."""
@@ -394,6 +573,14 @@ def alive(t):
         now = rest + np.stack([bend, 0.25 * bend * np.sin(ph), -np.abs(bend) * 0.12], axis=1)
         me.vertices.foreach_set("co", now.ravel())
         me.update()
+    for me, rest, when in CROWD:
+        now = rest.copy()
+        now[:, 2] += np.maximum(0, np.sin(w * when[:, 1] * t + when[:, 0])) * when[:, 2]
+        me.vertices.foreach_set("co", now.ravel())
+        me.update()
+    if WATER:
+        for z, fourth, radius in TURN:
+            z.default_value, fourth.default_value = math.cos(w * t) * radius, math.sin(w * t) * radius
     for i, (o, x, y) in enumerate(FLAGS):
         a = 0.28 * math.sin(w * 6 * t - i * 1.3) + 0.12 * math.sin(w * 9 * t - i)
         o.location.x, o.location.y = x + 0.24 * math.cos(a), y + 0.24 * math.sin(a)
@@ -435,12 +622,21 @@ bpy.ops.object.camera_add()
 cam = bpy.context.object
 scene.camera = cam
 cam.data.lens = 35
+# The other two draws are seen from closer: [angle, distance, looking at].
+CLOSE = (48, 13.6, (0, 0.15, 0.35))
 def pose(k):
     s = k * k * (3 - 2 * k)
     # Up first, then over: an arc from the front to above.
-    ang = math.radians(4.5 + (63 - 4.5) * s)
-    dist = 30.5 + (28.6 - 30.5) * s - 5.0 * math.sin(math.pi * s)
-    at = Vector((0, 0.0 + 0.35 * s, 3.4 + (0.6 - 3.4) * s))
+    end, near, look = CLOSE if SHOW else (63, 28.6, (0, 0.35, 0.6))
+    ang = math.radians(4.5 + (end - 4.5) * s)
+    dist = 30.5 + (near - 30.5) * s - (1.0 if SHOW else 5.0) * math.sin(math.pi * s)
+    at = Vector((0, look[1] * s, 3.4 + (look[2] - 3.4) * s))
+    if SHOW:
+        # What is far from the middle goes out of focus, as in a model.
+        cam.data.dof.use_dof = True
+        cam.data.dof.focus_distance, cam.data.dof.aperture_fstop = dist, 0.11
+    if WATER:
+        WATER.location.z = -0.2 + (SEA + 0.2) * min(1, max(0, (s - 0.35) / 0.5))
     pos = at + Vector((0, -math.cos(ang) * dist, math.sin(ang) * dist))
     cam.location = pos
     cam.rotation_euler = (at - pos).to_track_quat("-Z", "Y").to_euler()
@@ -487,7 +683,12 @@ END = 40.0
 if MODE == "video":
     # The pictures are finished: joined as they are, without the colours being worked out again.
     scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = "Standard", "None", 0
-    letter, count, name = ("f", BEFORE + FRAMES, "flight") if SCALE != 1 else ("t", LOOP, "top")
+    # The fourth argument says which, for the other two draws.
+    letter, count, name = {
+        "pixel": ("p", BEFORE, "pixel"),
+        "naval-flight": ("nf", FRAMES, "naval-flight"), "naval-loop": ("nl", LOOP, "naval"),
+        "race-flight": ("rf", FRAMES, "race-flight"), "race-loop": ("rl", LOOP, "race"),
+    }.get(args[4] if len(args) > 4 else "", ("f", BEFORE + FRAMES, "flight") if SCALE != 1 else ("t", LOOP, "top"))
     r.resolution_percentage = 100
     strip = scene.sequence_editor_create().strips.new_image(name, os.path.join(OUT, letter + "000.png"), 1, 1)
     for i in range(1, count):
@@ -539,6 +740,28 @@ elif MODE == "vulture":
         flap(bird, i / 8)
         r.filepath = os.path.join(OUT, f"v{i}.png")
         bpy.ops.render.render(write_still=True)
+elif MODE == "pixel":
+    for i in range(SHARE, BEFORE, OF):
+        shot(0, f"p{i:03d}.png", END + (i - BEFORE - FRAMES) / FPS)
+elif SHOW and MODE.endswith("flight"):
+    for i in range(SHARE, FRAMES, OF):
+        shot((i + 1) / FRAMES, f"{SHOW[0]}f{i:03d}.png", END + (i - FRAMES) / FPS)
+elif SHOW and MODE.endswith("loop"):
+    for i in range(SHARE, LOOP, OF):
+        shot(1, f"{SHOW[0]}l{i:03d}.png", END + i / FPS)
+elif SHOW and MODE.endswith("still"):
+    pose(1)
+    bpy.context.view_layer.update()
+    # What the program's own sums (components/arena-camera.ts) are checked against.
+    json.dump([[*p, *on_scene(p)] for p in ((0, 0, 0), (5, 0, 0), (-3, 3, 0.5), (2, -3, 1), (0, 5.5, 2))], open(os.path.join(OUT, "camera.json"), "w"))
+    shot(1, SHOW + ".png", END)
+elif MODE == "race-spina":
+    r.film_transparent = True
+    r.image_settings.color_mode = "RGBA"
+    for o in scene.objects:
+        if o.type == "MESH" and o not in SPINA:
+            o.visible_camera = False
+    shot(1, "spina.png", END)
 elif MODE == "top":
     for i in range(SHARE, LOOP, OF):
         shot(1, f"t{i:03d}.png", END + i / FPS)

@@ -60,8 +60,8 @@ test('every effect starts, ends, and never draws after that', () => {
   const g = { fillRect: vi.fn(), drawImage: vi.fn(), globalAlpha: 1, fillStyle: '' }
   const make = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ fillRect: vi.fn() } as never)
   const drawn = () => g.fillRect.mock.calls.length + g.drawImage.mock.calls.length
-  const all: Burst[] = [...thrownBursts({ x: 800, y: 500 }, { x: 200, y: 200, size: 0.5 }, 3), ...moveBursts(TRIUMPH, stage()), ...DUELS.flatMap((d) => duelBursts(d, pair())), { ...runBursts({ x: 0, y: 0 }, { x: 90, y: 0 }, 1, 1, 1)[0]!, kind: 'gold' }, { kind: 'gust', at: 0, x: 0, y: 400, size: 1, dir: 1, seed: 1 }]
-  expect(new Set(all.map((b) => b.kind)).size).toBe(9)
+  const all: Burst[] = [...thrownBursts({ x: 800, y: 500 }, { x: 200, y: 200, size: 0.5 }, 3), ...moveBursts(TRIUMPH, stage()), ...DUELS.flatMap((d) => duelBursts(d, pair())), { ...runBursts({ x: 0, y: 0 }, { x: 90, y: 0 }, 1, 1, 1)[0]!, kind: 'gold' }, { kind: 'gust', at: 0, x: 0, y: 400, size: 1, dir: 1, seed: 1 }, ...(['splash', 'wake', 'debris'] as const).map((kind) => ({ kind, at: 0, x: 300, y: 400, size: 1, dir: 1, seed: 1 }))]
+  expect(new Set(all.map((b) => b.kind)).size).toBe(12)
   for (const b of all) {
     const before = drawn()
     drawBurst(g as never, b, lifeOf(b) * 0.2)

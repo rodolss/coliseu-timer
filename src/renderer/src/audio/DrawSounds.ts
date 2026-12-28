@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { drawCues, drawOnTv, FINALE_MS, INTRO_MS, type Draw, type DrawCue, type DrawSound } from '@shared/draw'
+import { drawCues, drawOnTv, FINALE_MS, INTRO_MS, type Draw, type DrawCue, type DrawKind, type DrawSound } from '@shared/draw'
 import type { Championship } from '@shared/model'
 import type { AudioLike } from './AlarmPlayer'
 
@@ -8,7 +8,15 @@ const files = import.meta.glob<string>('../assets/arena/sounds/*.wav', { eager: 
 /** How many different duels there are. */
 const CLASHES = 5
 
-export const drawSoundUrl = (sound: DrawSound, n: number): string => files[`../assets/arena/sounds/${sound === 'clash' ? `clash${n % CLASHES}` : sound}.wav`]!
+/** The ships and the chariots meet, and leave, with sounds of their own. */
+const OWN: Partial<Record<DrawKind, { clash: string; out: string }>> = { naval: { clash: 'shot', out: 'sink' }, race: { clash: 'wheels', out: 'crash' } }
+const OWN_CLASHES = 3
+
+export const drawSoundUrl = (sound: DrawSound, n: number, kind: DrawKind = 'battle'): string => {
+  const own = OWN[kind]
+  const name = sound === 'clash' ? (own ? `${own.clash}${n % OWN_CLASHES}` : `clash${n % CLASHES}`) : sound === 'out' && own ? own.out : sound
+  return files[`../assets/arena/sounds/${name}.wav`]!
+}
 
 /** A tick comes every 250 ms: what falls before the next one is set now, to sound on time. */
 const AHEAD_MS = 400
@@ -68,7 +76,7 @@ export class DrawSoundPlayer {
       for (const cue of drawCues(d, from, to)) {
         const timer = setTimeout(() => {
           this.timers.delete(timer)
-          void this.play(cue, loudness(d, cue))
+          void this.play(cue, loudness(d, cue), d.kind)
         }, Math.max(0, cue.at - now))
         this.timers.add(timer)
       }
@@ -103,9 +111,9 @@ export class DrawSoundPlayer {
     void this.start(el, musicUrl(), loud, ((now - d.at - INTRO_MS) % MUSIC_MS) / 1000)
   }
 
-  private async play(cue: DrawCue, loud: number): Promise<void> {
+  private async play(cue: DrawCue, loud: number, kind?: DrawKind): Promise<void> {
     if (this.volume === 0) return
-    await this.start(this.createAudio(), drawSoundUrl(cue.sound, cue.n), loud)
+    await this.start(this.createAudio(), drawSoundUrl(cue.sound, cue.n, kind), loud)
   }
 
   private async start(el: AudioLike, src: string, loud: number, from = 0): Promise<void> {

@@ -17,7 +17,7 @@ import type {
   TournamentRecord,
   TvLayout
 } from './model'
-import { DEFAULT_DRAW_MS, validDrawMs, type Draw } from './draw'
+import { DEFAULT_DRAW_MS, validDrawKind, validDrawMs, type Draw } from './draw'
 import { DEFAULT_COLOR, isHexColor } from './palette'
 import { FORMAT_RULES, MAIN_FORMAT, sanitizeRule, type FormatRule } from './format-rules'
 import { logoRef, type GameLogoId } from './game-logos'
@@ -39,7 +39,7 @@ export const DEFAULT_SOUND: SoundRef = { kind: 'builtin', id: 'classic' }
 /** Bump when the round rules of the shipped presets change, so saved presets are corrected once. */
 export const PRESET_RULES_VERSION = 2
 
-export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, drawMs: DEFAULT_DRAW_MS, drawVolume: 0.7, liteMode: false }
+export const DEFAULT_SETTINGS: Settings = { alarmPlaysTimeUp: 1, alarmPlaysFinal: 2, alarmSound: { kind: 'builtin', id: 'classic' }, alarmVolume: 1, openAtLogin: true, panelAudioDeviceId: '', testMode: false, gameLogosAdded: true, presetRulesVersion: PRESET_RULES_VERSION, ignoredDisplayIds: [], roundBreakMs: 10 * 60_000, storeName: 'ColiseuTCG', storeLogo: null, checkinUrl: '', voiceAnnouncements: true, hideMainTv: false, lockMouse: true, showWidget: true, widgetPlace: null, lastSeenVersion: '', storeCapacity: DEFAULT_CAPACITY, drawMs: DEFAULT_DRAW_MS, drawKind: 'battle', drawVolume: 0.7, liteMode: false }
 
 const BUILTIN_SOUND_IDS: BuiltinSoundId[] = ['classic', 'beep', 'bell', 'siren']
 const TIMER_STATUSES: TimerStatus[] = ['ready', 'running', 'paused', 'finished']
@@ -197,7 +197,7 @@ function parsePrints(raw: unknown, now: number, onScreen: boolean): Share[] {
 /** A break's draw goes on after the program restarts. */
 function parseDraw(raw: unknown): { draw?: Draw } {
   if (!isObj(raw) || !isNonEmptyString(raw.winner) || !isNum(raw.at) || !isNum(raw.lengthMs) || !isNum(raw.until) || !Array.isArray(raw.out)) return {}
-  return { draw: { winner: raw.winner, at: raw.at, lengthMs: raw.lengthMs, out: raw.out.filter(isNonEmptyString), until: raw.until } }
+  return { draw: { winner: raw.winner, at: raw.at, lengthMs: raw.lengthMs, out: raw.out.filter(isNonEmptyString), until: raw.until, ...(validDrawKind(raw.kind) === 'battle' ? {} : { kind: validDrawKind(raw.kind) }) } }
 }
 
 function parseChampionship(raw: unknown, now: number): Championship | null {
@@ -315,6 +315,7 @@ function parseSettings(raw: unknown, lowMemory: boolean): Settings {
     lastSeenVersion: strOr(raw.lastSeenVersion, ''),
     storeCapacity: validCapacity(raw.storeCapacity) ?? DEFAULT_CAPACITY,
     drawMs: validDrawMs(raw.drawMs) ?? DEFAULT_DRAW_MS,
+    drawKind: validDrawKind(raw.drawKind),
     drawVolume: isNum(raw.drawVolume) ? Math.min(1, Math.max(0, raw.drawVolume)) : DEFAULT_SETTINGS.drawVolume,
     // Missing until the user (or this computer's memory, the first time) decides it.
     liteMode: boolOr(raw.liteMode, lowMemory)

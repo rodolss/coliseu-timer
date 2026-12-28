@@ -6,7 +6,7 @@ import type { Move } from './arena-moves'
  * is thrown out. They come from the moves themselves, so each falls on its blow. A burst is drawn
  * from its age alone: nothing is kept between frames.
  */
-export type BurstKind = 'dust' | 'land' | 'swirl' | 'boom' | 'clang' | 'hit' | 'slash' | 'gold' | 'gust'
+export type BurstKind = 'dust' | 'land' | 'swirl' | 'boom' | 'clang' | 'hit' | 'slash' | 'gold' | 'gust' | 'splash' | 'wake' | 'debris'
 
 export interface Burst {
   kind: BurstKind
@@ -21,7 +21,7 @@ export interface Burst {
   seed: number
 }
 
-const LIFE: Record<BurstKind, number> = { dust: 700, land: 650, swirl: 750, boom: 1300, clang: 520, hit: 420, slash: 230, gold: 1500, gust: 2600 }
+const LIFE: Record<BurstKind, number> = { dust: 700, land: 650, swirl: 750, boom: 1300, clang: 520, hit: 420, slash: 230, gold: 1500, gust: 2600, splash: 900, wake: 1300, debris: 1500 }
 export const lifeOf = (b: Burst): number => LIFE[b.kind]
 
 /** Where a fighter stands and how its moves are played. */
@@ -261,6 +261,37 @@ export function drawBurst(g: CanvasRenderingContext2D, b: Burst, age: number): v
         dot(g, x + b.dir * Math.cos(turn) * r, y + Math.sin(turn) * r, Math.max(1, Math.round((1 - i / 26) * 5 * Math.min(1.5, b.size))), i < 6 ? '#ffffff' : i < 15 ? '#fff0c2' : '#ffc76b')
       }
       break
+    case 'splash':
+      // A column of water that opens and falls back, and the ring it leaves.
+      for (let i = 0; i < 26; i++) {
+        const turn = noise(b.seed, i) * Math.PI * 2
+        const far = p * (6 + noise(b.seed, i + 30) * 26) * b.size
+        const rise = Math.sin(Math.min(1, p * 1.15) * Math.PI) * (12 + noise(b.seed, i + 60) * 40) * b.size
+        g.globalAlpha = Math.min(1, 1.6 * (1 - p))
+        dot(g, x + Math.cos(turn) * far, y + Math.sin(turn) * far * 0.6 - rise, i % 3 ? 2 : 3, ['#ffffff', '#c9f2ea', '#5cc0b8'][i % 3]!)
+      }
+      ring(g, b, p, 34, '#e4fbf4', 0.6)
+      break
+    case 'wake':
+      // Foam behind a ship, opening to both sides.
+      for (let i = 0; i < 5; i++) {
+        g.globalAlpha = 0.55 * (1 - p) ** 1.2
+        dot(g, x + (noise(b.seed, i) - 0.5) * (6 + out * 22) * b.size, y + (noise(b.seed, i + 9) - 0.5) * (4 + out * 14) * b.size, noise(b.seed, i + 20) < 0.5 ? 1 : 2, '#dff7ef')
+      }
+      break
+    case 'debris':
+      // Planks thrown all around, that bounce once.
+      for (let i = 0; i < 16; i++) {
+        const turn = noise(b.seed, i) * Math.PI * 2
+        const far = out * (16 + noise(b.seed, i + 30) * 44) * b.size
+        const rise = Math.abs(Math.cos(p * Math.PI * 1.5)) * (1 - p) * (10 + noise(b.seed, i + 60) * 34) * b.size * (p < 0.04 ? p / 0.04 : 1)
+        const [px, py] = [x + Math.cos(turn) * far, y + Math.sin(turn) * far * 0.6 - rise]
+        g.globalAlpha = Math.min(1, 3 * (1 - p))
+        const flat = Math.sin(p * 22 + i) > 0
+        dot(g, px, py, 2, i % 3 ? '#7a4a26' : '#c8a060')
+        dot(g, px + (flat ? 2 : 0), py + (flat ? 0 : 2), 2, i % 3 ? '#9a6434' : '#e8b83a')
+      }
+      break
     case 'gust':
       // Wind: long curls of sand, and leaves that tumble along.
       for (let k = 0; k < 4; k++) {
@@ -337,7 +368,7 @@ export class FxPlayer {
     const now = performance.now()
     // The light mode keeps the blows and drops the dust.
     const lite = document.documentElement.classList.contains('lite')
-    for (const b of bursts) if (b.at >= 0 && !(lite && (b.kind === 'dust' || b.kind === 'swirl' || b.kind === 'gust'))) this.live.push({ ...b, start: now + b.at })
+    for (const b of bursts) if (b.at >= 0 && !(lite && (b.kind === 'dust' || b.kind === 'swirl' || b.kind === 'gust' || b.kind === 'wake'))) this.live.push({ ...b, start: now + b.at })
     if (!this.frame && this.live.length > 0) this.frame = requestAnimationFrame(this.draw)
   }
 

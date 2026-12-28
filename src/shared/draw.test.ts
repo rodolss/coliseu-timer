@@ -166,3 +166,16 @@ describe('the sounds of the fight', () => {
     expect(heard(newDraw(['a'], 'a', 20_000, NOW)).map((c) => c.sound)).toEqual(['march', 'horns', 'drums', 'winner'])
   })
 })
+
+test('how the draw looks is kept with it and for the next one; an unknown look is the battle', () => {
+  const s = defaultState(newId)
+  expect(s.settings.drawKind).toBe('battle')
+  expect(newDraw(['a', 'b'], 'a', MIN, NOW)).not.toHaveProperty('kind')
+  const d = newDraw(['a', 'b'], 'a', MIN, NOW, 'race')
+  expect(d.kind).toBe('race')
+  // The same ones leave, in the same order, whatever it looks like.
+  expect(d.out).toEqual(newDraw(['a', 'b'], 'a', MIN, NOW).out)
+  const back = parseState({ ...s, settings: { ...s.settings, drawKind: 'naval' } }, NOW, newId)
+  expect(back.settings.drawKind).toBe('naval')
+  expect(parseState({ ...s, settings: { ...s.settings, drawKind: 'chess' } }, NOW, newId).settings.drawKind).toBe('battle')
+})

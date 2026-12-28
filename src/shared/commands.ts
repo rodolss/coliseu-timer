@@ -1,6 +1,6 @@
 import type { Roster } from './model'
 import type { SoundRef } from './model'
-import { drawOnTv, drawPool, finishDraw, isFighting, newDraw } from './draw'
+import { type DrawKind, drawOnTv, drawPool, finishDraw, isFighting, newDraw, validDrawKind } from './draw'
 import { sanitizeRule, type FormatRule } from './format-rules'
 import { gameOf, hasFormat } from './game-formats'
 import { isTvLayout, resizeSlots } from './layout'
@@ -77,7 +77,7 @@ export type Command =
    * Draws one of the players (picked by whoever asks), told after `lengthMs`; tells it right away; takes
    * it off the TVs (before the winner is told, it never happened); or puts everyone back in.
    */
-  | { type: 'draw/start'; id: string; winner: string; lengthMs: number }
+  | { type: 'draw/start'; id: string; winner: string; lengthMs: number; kind?: DrawKind }
   | { type: 'draw/finish'; id: string }
   | { type: 'draw/stop'; id: string }
   | { type: 'draw/reset'; id: string }
@@ -420,11 +420,11 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       const next = mapChampionship(state, cmd.id, (c) => {
         const pool = drawPool(c, state.rosters.find((r) => r.id === c.id))
         if (c.startedAt === null || !pool.includes(cmd.winner) || (c.draw && isFighting(c.draw, now))) return null
-        return { ...c, draw: newDraw(pool, cmd.winner, cmd.lengthMs, now), drawn: [...(c.drawn ?? []), cmd.winner] }
+        return { ...c, draw: newDraw(pool, cmd.winner, cmd.lengthMs, now, validDrawKind(cmd.kind)), drawn: [...(c.drawn ?? []), cmd.winner] }
       })
-      const lengthMs = next.championships.find((c) => c.id === cmd.id)?.draw?.lengthMs
-      // The next draw starts with the time chosen for this one.
-      return next === state || lengthMs === undefined ? state : { ...next, settings: { ...next.settings, drawMs: lengthMs } }
+      const draw = next.championships.find((c) => c.id === cmd.id)?.draw
+      // The next draw starts with the time and the look chosen for this one.
+      return next === state || !draw ? state : { ...next, settings: { ...next.settings, drawMs: draw.lengthMs, drawKind: draw.kind ?? 'battle' } }
     }
     case 'draw/finish':
       return mapChampionship(state, cmd.id, (c) => {

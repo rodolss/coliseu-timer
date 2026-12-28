@@ -95,4 +95,9 @@ test('every sound has its file', () => {
   for (const url of urls) expect(url).toMatch(/\.wav/)
   expect(new Set(urls).size).toBe(10)
   expect(drawSoundUrl('clash', 7)).toBe(drawSoundUrl('clash', 2))
+  // The ships and the chariots have their own; the horns are the same.
+  const own = (['naval', 'race'] as const).flatMap((k) => [drawSoundUrl('out', 0, k), ...[0, 1, 2].map((n) => drawSoundUrl('clash', n, k))])
+  expect(new Set([...urls, ...own]).size).toBe(urls.length + 8)
+  expect(own.every(Boolean)).toBe(true)
+  expect(drawSoundUrl('horns', 0, 'race')).toBe(drawSoundUrl('horns', 0))
 })

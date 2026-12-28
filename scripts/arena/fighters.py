@@ -399,83 +399,86 @@ def sin(i, n, phase=0.0):
     return math.sin((i / n + phase) * 2 * math.pi)
 
 
-FRAMES = []
-for i in range(4):  # stand, 0-3
-    FRAMES.append(dict(lift=0.35 * sin(i, 4), arm_r=-48 + 5 * sin(i, 4), arm_l=-10 - 5 * sin(i, 4), head=2 * sin(i, 4), cape=10 + 3 * sin(i, 4)))
-for i in range(6):  # run, 4-9
-    s = sin(i, 6)
-    FRAMES.append(dict(lean=14, lift=0.9 * abs(sin(i, 12, 0.25)), leg_r=48 * s, leg_l=-48 * s, arm_r=-35 - 32 * s, arm_l=45 * s, cape=42 + 6 * s))
-for arm, lean, twist, back, front in [(-120, -8, -20, 14, -14), (-175, -14, -30, 20, -18), (-110, 10, 5, 26, -34), (-45, 24, 28, 34, -44), (-15, 26, 34, 34, -44), (-40, 8, 10, 16, -20)]:  # strike, 10-15
-    FRAMES.append(dict(arm_r=arm, spread=-10 if arm < -100 else 6, lean=lean, twist=twist, leg_r=back, leg_l=front, arm_l=20 + lean, cape=20 + lean))
-for i in range(8):  # somersault, 16-23
-    tuck = 0 if i == 0 else 1 if 2 <= i <= 6 else 0.6
-    FRAMES.append(dict(flip=45 * i, lift=9 * math.sin(math.pi * i / 8), lean=26 * tuck, leg_r=-95 * tuck, leg_l=-80 * tuck, arm_r=-28 - 50 * tuck, arm_l=-10 - 60 * tuck, cape=12 + 40 * tuck))
-for i in range(8):  # pirouette, 24-31
-    FRAMES.append(dict(yaw=YAW + 45 * i, arm_r=-80, arm_l=-60, spread=48, leg_l=-38, lift=0.6, cape=46))
-for i in range(4):  # cheer, 32-35
-    up = [0, 1.6, 2.6, 1.2][i]
-    FRAMES.append(dict(lift=up, arm_r=-165 + 12 * sin(i, 4), arm_l=-165 - 12 * sin(i, 4), spread=-30, leg_r=-6 * up, leg_l=8 * up, head=-8, cape=10 + 8 * up))
-for i in range(2):  # hit, 36-37
-    FRAMES.append(dict(lean=-24 - 8 * i, head=-16, arm_r=30, arm_l=-60, spread=26, leg_r=-20, leg_l=-34, lift=0.8 * i, cape=0))
 
-view = Vector((0, -math.cos(TILT), math.sin(TILT)))
-up = Vector((0, math.sin(TILT), math.cos(TILT)))
-cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-cam.data.type = "ORTHO"
-cam.data.clip_end = 2000
-scene.collection.objects.link(cam)
-cam.rotation_euler = (math.pi / 2 - TILT, 0, 0)
-scene.camera = cam
+# racers.py borrows the models from here.
+if __name__ == "__main__":
+    FRAMES = []
+    for i in range(4):  # stand, 0-3
+        FRAMES.append(dict(lift=0.35 * sin(i, 4), arm_r=-48 + 5 * sin(i, 4), arm_l=-10 - 5 * sin(i, 4), head=2 * sin(i, 4), cape=10 + 3 * sin(i, 4)))
+    for i in range(6):  # run, 4-9
+        s = sin(i, 6)
+        FRAMES.append(dict(lean=14, lift=0.9 * abs(sin(i, 12, 0.25)), leg_r=48 * s, leg_l=-48 * s, arm_r=-35 - 32 * s, arm_l=45 * s, cape=42 + 6 * s))
+    for arm, lean, twist, back, front in [(-120, -8, -20, 14, -14), (-175, -14, -30, 20, -18), (-110, 10, 5, 26, -34), (-45, 24, 28, 34, -44), (-15, 26, 34, 34, -44), (-40, 8, 10, 16, -20)]:  # strike, 10-15
+        FRAMES.append(dict(arm_r=arm, spread=-10 if arm < -100 else 6, lean=lean, twist=twist, leg_r=back, leg_l=front, arm_l=20 + lean, cape=20 + lean))
+    for i in range(8):  # somersault, 16-23
+        tuck = 0 if i == 0 else 1 if 2 <= i <= 6 else 0.6
+        FRAMES.append(dict(flip=45 * i, lift=9 * math.sin(math.pi * i / 8), lean=26 * tuck, leg_r=-95 * tuck, leg_l=-80 * tuck, arm_r=-28 - 50 * tuck, arm_l=-10 - 60 * tuck, cape=12 + 40 * tuck))
+    for i in range(8):  # pirouette, 24-31
+        FRAMES.append(dict(yaw=YAW + 45 * i, arm_r=-80, arm_l=-60, spread=48, leg_l=-38, lift=0.6, cape=46))
+    for i in range(4):  # cheer, 32-35
+        up = [0, 1.6, 2.6, 1.2][i]
+        FRAMES.append(dict(lift=up, arm_r=-165 + 12 * sin(i, 4), arm_l=-165 - 12 * sin(i, 4), spread=-30, leg_r=-6 * up, leg_l=8 * up, head=-8, cape=10 + 8 * up))
+    for i in range(2):  # hit, 36-37
+        FRAMES.append(dict(lean=-24 - 8 * i, head=-16, arm_r=30, arm_l=-60, spread=26, leg_r=-20, leg_l=-34, lift=0.8 * i, cape=0))
 
-for energy, turn, tint in ((2.9, (40, -30, 0), (1, 0.93, 0.82)), (1.2, (60, 50, 0), (0.75, 0.82, 1))):
-    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy = energy
-    sun.data.color = tint
-    sun.data.angle = 0.1
-    sun.rotation_euler = [d(a) for a in turn]
-    scene.collection.objects.link(sun)
-world = bpy.data.worlds.new("w")
-scene.world = world
-world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.8, 0.85, 1, 1)
-world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
+    view = Vector((0, -math.cos(TILT), math.sin(TILT)))
+    up = Vector((0, math.sin(TILT), math.cos(TILT)))
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.type = "ORTHO"
+    cam.data.clip_end = 2000
+    scene.collection.objects.link(cam)
+    cam.rotation_euler = (math.pi / 2 - TILT, 0, 0)
+    scene.camera = cam
 
-r = scene.render
-r.engine = "BLENDER_EEVEE"
-r.film_transparent = True
-r.image_settings.file_format = "PNG"
-r.image_settings.color_mode = "RGBA"
-r.resolution_percentage = 100
-scene.view_settings.view_transform = "Standard"
-scene.eevee.taa_render_samples = 16
+    for energy, turn, tint in ((2.9, (40, -30, 0), (1, 0.93, 0.82)), (1.2, (60, 50, 0), (0.75, 0.82, 1))):
+        sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+        sun.data.energy = energy
+        sun.data.color = tint
+        sun.data.angle = 0.1
+        sun.rotation_euler = [d(a) for a in turn]
+        scene.collection.objects.link(sun)
+    world = bpy.data.worlds.new("w")
+    scene.world = world
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.8, 0.85, 1, 1)
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
 
-
-def shoot(path, columns, rows, middle):
-    r.resolution_x, r.resolution_y = CELL * columns, CELL * rows
-    cam.data.ortho_scale = UNITS * max(columns, rows)
-    cam.location = middle + view * 600
-    r.filepath = path
-    bpy.ops.render.render(write_still=True)
+    r = scene.render
+    r.engine = "BLENDER_EEVEE"
+    r.film_transparent = True
+    r.image_settings.file_format = "PNG"
+    r.image_settings.color_mode = "RGBA"
+    r.resolution_percentage = 100
+    scene.view_settings.view_transform = "Standard"
+    scene.eevee.taa_render_samples = 16
 
 
-# One below the other as the camera sees them: the feet 5 units above each cell's lower edge.
-cast = [make(up * (-i * UNITS)) for i, make in enumerate(CAST)]
-middle = up * (-(len(cast) - 1) * UNITS / 2 + UNITS / 2 - 5)
-for n, frame in enumerate(FRAMES):
-    for f in cast:
-        pose(f, **frame)
-    shoot(f"{OUT}/f{n:02d}.png", 1, len(cast), middle)
+    def shoot(path, columns, rows, middle):
+        r.resolution_x, r.resolution_y = CELL * columns, CELL * rows
+        cam.data.ortho_scale = UNITS * max(columns, rows)
+        cam.location = middle + view * 600
+        r.filepath = path
+        bpy.ops.render.render(write_still=True)
 
-for ob in list(scene.collection.objects):
-    if ob.type in ("MESH", "EMPTY"):
-        bpy.data.objects.remove(ob)
-KINDS = ["light", "axe", "bow", "sword", "fire", "wand"]
-for i, kind in enumerate(KINDS):
-    holder = joint(None, (i * UNITS, 0, 0))
-    holder.scale = (2, 2, 2)
-    inner = joint(holder, (0, 0, 0))
-    inner.rotation_euler = (0, 0, d(90))
-    w = weapon(kind, inner)
-    w.location = (0, 0 if kind == "bow" else 4.5, 0)
-shoot(f"{OUT}/items.png", len(KINDS), 1, Vector(((len(KINDS) - 1) * UNITS / 2, 0, 0)))
-print("FRAMES", len(FRAMES))
+
+    # One below the other as the camera sees them: the feet 5 units above each cell's lower edge.
+    cast = [make(up * (-i * UNITS)) for i, make in enumerate(CAST)]
+    middle = up * (-(len(cast) - 1) * UNITS / 2 + UNITS / 2 - 5)
+    for n, frame in enumerate(FRAMES):
+        for f in cast:
+            pose(f, **frame)
+        shoot(f"{OUT}/f{n:02d}.png", 1, len(cast), middle)
+
+    for ob in list(scene.collection.objects):
+        if ob.type in ("MESH", "EMPTY"):
+            bpy.data.objects.remove(ob)
+    KINDS = ["light", "axe", "bow", "sword", "fire", "wand"]
+    for i, kind in enumerate(KINDS):
+        holder = joint(None, (i * UNITS, 0, 0))
+        holder.scale = (2, 2, 2)
+        inner = joint(holder, (0, 0, 0))
+        inner.rotation_euler = (0, 0, d(90))
+        w = weapon(kind, inner)
+        w.location = (0, 0 if kind == "bow" else 4.5, 0)
+    shoot(f"{OUT}/items.png", len(KINDS), 1, Vector(((len(KINDS) - 1) * UNITS / 2, 0, 0)))
+    print("FRAMES", len(FRAMES))

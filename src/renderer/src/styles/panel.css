@@ -2885,6 +2885,53 @@
   gap: var(--space-4);
 }
 
+/* What the draw looks like: its own scenery on each choice. */
+.draw-dialog__kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+
+.draw-dialog__kinds button {
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  padding: 0 0 var(--space-3);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--fast) ease,
+    transform var(--fast) ease;
+}
+
+.draw-dialog__kinds button:hover {
+  transform: translateY(-2px);
+}
+
+.draw-dialog__kinds button[aria-checked='true'] {
+  border-color: var(--red);
+}
+
+.draw-dialog__kinds img {
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  object-fit: cover;
+}
+
+.draw-dialog__kinds strong {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+.draw-dialog__kinds span {
+  margin: 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .draw-dialog__arena {
   aspect-ratio: 16 / 9;
   max-height: 52vh;

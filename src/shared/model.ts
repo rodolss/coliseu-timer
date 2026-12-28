@@ -1,4 +1,4 @@
-import type { Draw } from './draw'
+import type { Draw, DrawKind } from './draw'
 import type { Share } from './share'
 
 import type { FormatRule } from './format-rules'
@@ -217,6 +217,8 @@ export interface Settings {
   showWidget: boolean
   /** How long the last draw among the players took, for the next one (ms). */
   drawMs: number
+  /** What the last draw looked like, for the next one. */
+  drawKind: DrawKind
   /** How loud its sounds are, from 0 (silent) to 1. */
   drawVolume: number
   /** Where the organizer dragged the widget to (null = its usual corner, above the clock). */

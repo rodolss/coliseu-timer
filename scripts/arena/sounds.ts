@@ -150,6 +150,84 @@ function clash(n: number): Float32Array {
   return out
 }
 
+/** Wind, water or sand: noise around a pitch that slides from one to another. */
+function rush(out: Float32Array, start: number, length: number, from: number, to: number, loud: number, env: (t: number) => number, seed: number): void {
+  const noise = noiseSource(seed)
+  // The band moves in steps, too small to be heard as such.
+  let [f, at] = [band(from, 1.1), -1]
+  mix(out, start, length, (t) => {
+    const step = Math.floor((t / length) * 24)
+    if (step !== at) [f, at] = [band(from * (to / from) ** (step / 24), 1.1), step]
+    return loud * env(t) * f(noise()) * 2.4
+  })
+}
+
+/** Wood that breaks: short cracks, one on top of the other. */
+function crack(out: Float32Array, start: number, loud: number, seed: number): void {
+  const noise = noiseSource(seed)
+  const wood = [band(640, 3), band(1350, 4), band(2700, 3)]
+  for (const [i, at] of [0, 0.045, 0.11, 0.2].entries())
+    mix(out, start + at, 0.3, (t) => {
+      const x = noise()
+      return (loud / (1 + i * 0.5)) * wood.reduce((v, f) => v + f(x), 0) * 2.2 * Math.exp(-t * (26 + i * 9)) * Math.min(1, t * 3000)
+    })
+}
+
+/** Ships: a burning shot leaves, crosses, and hits wood or water. */
+function shot(n: number): Float32Array {
+  const out = seconds(2)
+  drum(out, 0, 0.7, 74 + n * 6)
+  rush(out, 0.03, 0.55, 1900, 700, 0.7, swell(0.12, 0.55), 40 + n)
+  if (n % 2 === 0) crack(out, 0.55, 0.9, 60 + n)
+  rush(out, 0.55, 1.3, 1500 + n * 150, 420, n % 2 ? 1 : 0.5, swell(0.05, 1.3), 80 + n)
+  return out
+}
+
+/** Chariots: hooves at a gallop, and wheel against wheel. */
+function wheels(n: number): Float32Array {
+  const out = seconds(2)
+  const noise = noiseSource(90 + n)
+  const hoof = band(310 + n * 20, 1.6)
+  for (let t = 0, i = 0; t < 1.8; i++) {
+    mix(out, t, 0.12, (u) => 1.5 * hoof(noise()) * Math.exp(-u * 48) * Math.min(1, u * 1500) * (0.7 + 0.3 * Math.sin(i)))
+    t += [0.075, 0.075, 0.13][i % 3]!
+  }
+  sword(out, 0.35, 720 + n * 90, 0.3)
+  crack(out, 0.37, 0.7, 100 + n)
+  sword(out, 1.02 + (n % 3) * 0.06, 860 - n * 60, 0.24)
+  return out
+}
+
+Object.assign(MAKE, {
+  // A ship breaks and goes under.
+  sink() {
+    const out = seconds(3)
+    drum(out, 0, 1, 44)
+    crack(out, 0.02, 1, 7)
+    crack(out, 0.5, 0.6, 8)
+    rush(out, 0.1, 2.6, 1600, 210, 1.1, swell(0.35, 2.6), 9)
+    // Bubbles.
+    for (let i = 0; i < 14; i++) {
+      const freq = 260 + ((i * 97) % 340)
+      mix(out, 1 + i * 0.11, 0.1, (t) => 0.2 * Math.sin(TAU * freq * (1 + t * 5) * t) * Math.sin((Math.PI * t) / 0.1))
+    }
+    crowd(out, 0.2, 2.6, 0.7, swell(0.5, 2.6), 23)
+    return out
+  },
+  // A chariot turns over.
+  crash() {
+    const out = seconds(2.6)
+    drum(out, 0, 1, 52)
+    for (const [i, at] of [0, 0.34, 0.62, 0.95].entries()) {
+      crack(out, at, 1 - i * 0.2, 30 + i)
+      drum(out, at + 0.02, 0.6 - i * 0.12, 66)
+    }
+    rush(out, 0.05, 1.6, 900, 260, 0.6, swell(0.2, 1.6), 37)
+    crowd(out, 0.1, 2.4, 0.95, swell(0.4, 2.4), 24)
+    return out
+  }
+} satisfies typeof MAKE)
+
 /** How many different duels are heard (DrawSounds.ts knows it too). */
 const CLASHES = 5
 
@@ -168,6 +246,10 @@ function finish(out: Float32Array): Float32Array {
 const folder = new URL('../../src/renderer/src/assets/arena/sounds/', import.meta.url)
 mkdirSync(folder, { recursive: true })
 for (let n = 0; n < CLASHES; n++) MAKE[`clash${n}`] = () => clash(n)
+for (let n = 0; n < 3; n++) {
+  MAKE[`shot${n}`] = () => shot(n)
+  MAKE[`wheels${n}`] = () => wheels(n)
+}
 for (const [name, make] of Object.entries(MAKE)) {
   const samples = finish(make())
   writeFileSync(new URL(`${name}.wav`, folder), encodeWav(samples, SAMPLE_RATE))

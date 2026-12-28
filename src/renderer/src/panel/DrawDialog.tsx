@@ -1,12 +1,20 @@
 import { useState } from 'react'
-import { drawOnTv, drawPool, isFighting, MAX_DRAW_MS, pickOne, validDrawMs } from '@shared/draw'
+import navalUrl from '../assets/arena/choice-naval.webp'
+import raceUrl from '../assets/arena/choice-race.webp'
+import battleUrl from '../assets/arena/choice-battle.webp'
+import { type DrawKind, drawOnTv, drawPool, isFighting, MAX_DRAW_MS, pickOne, validDrawMs } from '@shared/draw'
 import type { AppState, Championship } from '@shared/model'
 import { dispatch } from '../api'
 import { Dialog } from '../components/Dialog'
-import { DrawArena } from '../components/DrawArena'
+import { DrawShow } from '../components/DrawShow'
 
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0]!
 const MINUTE = 60_000
+const KINDS: { kind: DrawKind; label: string; hint: string; picture: string; finish: string }[] = [
+  { kind: 'battle', label: 'Batalha', hint: 'Gladiadores na areia', picture: battleUrl, finish: 'A batalha termina em poucos segundos' },
+  { kind: 'naval', label: 'Batalha naval', hint: 'Quem perde afunda', picture: navalUrl, finish: 'A batalha termina em poucos segundos' },
+  { kind: 'race', label: 'Corrida de bigas', hint: 'Quem capota sai da pista', picture: raceUrl, finish: 'A corrida termina em poucos segundos' }
+]
 const LENGTHS = [
   { ms: 30_000, label: '30 s' },
   { ms: MINUTE, label: '1 min' },
@@ -28,6 +36,7 @@ interface Props {
 /** Draws one of the tournament's players, over some seconds or a whole break: the same fight here and on its TVs. */
 export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props) {
   const [lengthMs, setLengthMs] = useState(state.settings.drawMs)
+  const [kind, setKind] = useState(state.settings.drawKind)
   const [typed, setTyped] = useState(() => (LENGTHS.some((l) => l.ms === lengthMs) ? '' : String(lengthMs / MINUTE)))
   const volume = Math.round(state.settings.drawVolume * 100)
   const nameOf = new Map(state.players.map((p) => [p.id, p.name]))
@@ -40,7 +49,7 @@ export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props
   const told = (c.drawn ?? []).filter((id) => !(fighting && id === c.draw?.winner)).flatMap((id) => nameOf.get(id) ?? [])
   const start = () => {
     const winner = pickOne(pool, random)
-    if (winner) dispatch({ type: 'draw/start', id: c.id, winner, lengthMs })
+    if (winner) dispatch({ type: 'draw/start', id: c.id, winner, lengthMs, kind })
   }
   const type = (raw: string) => {
     setTyped(raw)
@@ -71,7 +80,7 @@ export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props
             Fechar
           </button>
           {fighting ? (
-            <button type="button" className="btn btn--primary" title="A batalha termina em poucos segundos" onClick={() => dispatch({ type: 'draw/finish', id: c.id })}>
+            <button type="button" className="btn btn--primary" title={KINDS.find((k) => k.kind === (c.draw?.kind ?? 'battle'))!.finish} onClick={() => dispatch({ type: 'draw/finish', id: c.id })}>
               Terminar agora
             </button>
           ) : (
@@ -87,6 +96,15 @@ export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props
           <p className="dialog__hint">Pode fechar esta janela: o sorteio continua {onTv ? 'nas TVs' : 'e o resultado fica aqui'}.</p>
         ) : (
           <>
+            <div className="draw-dialog__kinds" role="radiogroup" aria-label="Tipo de sorteio">
+              {KINDS.map((k) => (
+                <button key={k.kind} type="button" role="radio" aria-checked={kind === k.kind} onClick={() => setKind(k.kind)}>
+                  <img src={k.picture} alt="" />
+                  <strong>{k.label}</strong>
+                  <span>{k.hint}</span>
+                </button>
+              ))}
+            </div>
             <div className="draw-dialog__length">
               <strong>Tempo até sair o sorteado</strong>
               <div className="segmented" role="radiogroup" aria-label="Tempo até sair o sorteado">
@@ -119,12 +137,12 @@ export function DrawDialog({ championship: c, state, now, onTv, onClose }: Props
         )}
         {c.draw && (
           <div className="draw-dialog__arena">
-            <DrawArena key={c.draw.at} draw={c.draw} nameOf={nameOf} now={now} />
+            <DrawShow key={c.draw.at} draw={c.draw} nameOf={nameOf} now={now} />
           </div>
         )}
         <div className="volume-row">
           <label className="field form-row__grow">
-            {volume === 0 ? 'Sons da batalha: desligados' : `Sons da batalha: ${volume}%`}
+            {volume === 0 ? 'Sons do sorteio: desligados' : `Sons do sorteio: ${volume}%`}
             <input className="range" type="range" min={0} max={100} step={5} value={volume} onChange={(e) => dispatch({ type: 'settings/update', patch: { drawVolume: Number(e.target.value) / 100 } })} />
           </label>
         </div>

@@ -39,16 +39,41 @@ test('the time until the winner is told is chosen: one of the usual, or any othe
   fireEvent.click(dialog.getByRole('button', { name: 'Sortear' }))
   expect(s.fake.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ lengthMs: 30 * MIN }))
   fireEvent.change(dialog.getByLabelText('Outro tempo, em minutos'), { target: { value: '25' } })
-  expect(dialog.queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+  expect(within(dialog.getByRole('radiogroup', { name: 'Tempo até sair o sorteado' })).queryByRole('radio', { checked: true })).not.toBeInTheDocument()
   fireEvent.click(dialog.getByRole('button', { name: 'Sortear' }))
   expect(s.fake.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ lengthMs: 25 * MIN }))
+})
+
+test('the draw is a battle, ships or chariots, as chosen; the TV shows it and says who won in its own words', () => {
+  const s = setup()
+  render(card(s))
+  fireEvent.click(screen.getByRole('button', { name: 'Sortear' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Sorteio entre os inscritos' }))
+  expect(dialog.getByRole('radio', { name: /Gladiadores/ })).toBeChecked()
+  fireEvent.click(dialog.getByRole('radio', { name: /Batalha naval/ }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Sortear' }))
+  expect(s.fake.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'draw/start', kind: 'naval' }))
+})
+
+test.each([
+  ['naval', 'Naufragados', 'O capitão vencedor éBruno Lima'],
+  ['race', 'Fora da corrida', 'O campeão da corrida éBruno Lima']
+] as const)('%s on the TV: who is out, and the winner only at the end', (kind, out, told) => {
+  const d = newDraw(['p0', 'p1', 'p2'], 'p1', MIN, NOW, kind)
+  const s = setup({ draw: d, drawn: ['p1'] })
+  const show = (now: number) => <TvScreen tv={makeTv({ slots: ['c'], shares: [{ kind: 'print', file: 'a.png', until: null }] })} championships={[s.c]} now={now} state={s.state} />
+  const { rerender } = render(show(NOW + 40_000))
+  expect(screen.getByTestId(`draw-${kind}`)).toHaveTextContent(out)
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  rerender(show(NOW + MIN + 1000))
+  expect(screen.getByRole('status')).toHaveTextContent(told)
 })
 
 test('the sounds have their own volume, also during the fight', () => {
   const s = setup({ draw, drawn: ['p1'] })
   render(card(s, NOW + MIN))
   fireEvent.click(screen.getByRole('button', { name: /^Sorteio/ }))
-  fireEvent.change(screen.getByLabelText('Sons da batalha: 70%'), { target: { value: '0' } })
+  fireEvent.change(screen.getByLabelText('Sons do sorteio: 70%'), { target: { value: '0' } })
   expect(s.fake.dispatch).toHaveBeenLastCalledWith({ type: 'settings/update', patch: { drawVolume: 0 } })
 })
 

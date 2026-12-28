@@ -1,5 +1,10 @@
 import type { Championship, Roster } from './model'
 
+/** What the draw looks like: gladiators, ships in the flooded arena, or a chariot race. Who is drawn is the same in all. */
+export const DRAW_KINDS = ['battle', 'naval', 'race'] as const
+export type DrawKind = (typeof DRAW_KINDS)[number]
+export const validDrawKind = (raw: unknown): DrawKind => DRAW_KINDS.find((k) => k === raw) ?? 'battle'
+
 /** A name drawn among a tournament's players, shown on its TVs in front of everything until it is told. */
 export interface Draw {
   /** The player's id. */
@@ -12,6 +17,8 @@ export interface Draw {
   out: string[]
   /** Until when the TVs show it, the winner included. */
   until: number
+  /** None: the battle, the only one there was. */
+  kind?: DrawKind
 }
 
 export const MIN_DRAW_MS = 20_000
@@ -58,14 +65,14 @@ export function noise(a: number, b: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32
 }
 
-export function newDraw(pool: string[], winner: string, lengthMs: number, now: number): Draw {
+export function newDraw(pool: string[], winner: string, lengthMs: number, now: number, kind: DrawKind = 'battle'): Draw {
   const length = validDrawMs(lengthMs) ?? DEFAULT_DRAW_MS
   const out = pool
     .filter((id) => id !== winner)
     .map((id, i) => ({ id, at: noise(now, i) }))
     .sort((a, b) => a.at - b.at)
     .map((x) => x.id)
-  return { winner, at: now, lengthMs: length, out, until: now + length + winnerMs(length) }
+  return { winner, at: now, lengthMs: length, out, until: now + length + winnerMs(length), ...(kind === 'battle' ? {} : { kind }) }
 }
 
 /** The same draw, told in a few seconds: the break is over sooner. */

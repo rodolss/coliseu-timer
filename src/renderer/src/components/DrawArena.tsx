@@ -1,12 +1,12 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { beatMs, FINALE_MS, fightAt, FLIGHT_AT_MS, INTRO_MS, isFighting, noise, outAt, type Draw } from '@shared/draw'
-import { formatTime } from '@shared/format'
 import flightUrl from '../assets/arena/flight.webm'
 import frontUrl from '../assets/arena/front.webp'
 import topUrl from '../assets/arena/top.webp'
 import windUrl from '../assets/arena/top.webm'
 import '../styles/draw.css'
 import { type Burst, duelBursts, FxPlayer, moveBursts, PIXEL, runBursts, type Stage, thrownBursts } from './arena-fx'
+import { DrawHud, Light, shortNames } from './DrawHud'
 import { GATE, ROWS, SAND } from './arena-places'
 import { DUELS, frameKeys, pathKeys, SKINS, THROWN, TRICKS, TRIUMPH, type Move } from './arena-moves'
 
@@ -24,7 +24,6 @@ const FLIGHT_MS = 2_600
 const MAX_WALKERS = 24
 /** With more than this fighting, names would cover each other: only the duel's and those out are written. */
 const MAX_NAMES = 26
-const FEED = 6
 /** In crowded stands only the last ones out keep their names. */
 const MAX_SEATED_NAMES = 44
 const LAST_SEATED_NAMES = 12
@@ -41,19 +40,6 @@ const TRIUMPH_DELAY = 1_300
 const TRIUMPH_TIMES = 10
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties
-
-/** First names, with the next initial where two would read the same. */
-function shortNames(nameOf: Map<string, string>, ids: string[]): Map<string, string> {
-  const first = (id: string) => (nameOf.get(id) ?? '').split(' ')[0]!
-  const count = new Map<string, number>()
-  for (const id of ids) count.set(first(id), (count.get(first(id)) ?? 0) + 1)
-  return new Map(
-    ids.map((id) => {
-      const next = (nameOf.get(id) ?? '').split(' ')[1]
-      return [id, `${first(id).slice(0, 12)}${next && count.get(first(id))! > 1 ? ` ${next[0]}.` : ''}`]
-    })
-  )
-}
 
 /** A seat of its own for each one out, around the stands, on as many rows as they need. */
 function seat(n: number, total: number): { x: number; y: number; size: number } {
@@ -147,7 +133,7 @@ const walkAt = (i: number, walkers: number) => 200 + (i * 2700) / Math.max(1, wa
 const WALK_MS = 1_900 * 0.8
 
 /** Dust behind the feet of those who walk in. */
-function entranceBursts(players: number, elapsed: number): Burst[] {
+export function entranceBursts(players: number, elapsed: number): Burst[] {
   const walkers = Math.min(players, MAX_WALKERS)
   return Array.from({ length: walkers }, (_, i) => {
     const from = i % 2 === 0 ? -1000 : 1000
@@ -176,26 +162,10 @@ const Vultures = memo(() => (
 ))
 Vultures.displayName = 'Vultures'
 
-/** Shafts of the low sun through the dust, and the specks that shine in them. */
-const Light = memo(() => (
-  <>
-    <div className="arena__light arena__light--ground" aria-hidden="true">
-      <div className="arena__rays" />
-    </div>
-    <div className="arena__light" aria-hidden="true">
-      <div className="arena__rays arena__rays--late" />
-      {Array.from({ length: 18 }, (_, i) => (
-      <i key={i} style={{ left: `${8 + noise(i, 51) * 80}%`, top: `${10 + noise(i, 52) * 70}%`, animationDelay: `${-noise(i, 53) * 9}s`, animationDuration: `${7 + noise(i, 54) * 6}s` }} />
-      ))}
-    </div>
-  </>
-))
-Light.displayName = 'Light'
-
-const gust = (at: number, y: number, seed: number): Burst => ({ kind: 'gust', at, x: 0, y, size: 1, dir: 1, seed })
+export const gust = (at: number, y: number, seed: number): Burst => ({ kind: 'gust', at, x: 0, y, size: 1, dir: 1, seed })
 
 /** Everyone walking to the gate from both sides, seen from the front. */
-const Entrance = memo(({ names }: { names: string[] }) => {
+export const Entrance = memo(({ names }: { names: string[] }) => {
   const step = Math.max(1, names.length / MAX_WALKERS)
   const walkers = Array.from({ length: Math.min(names.length, MAX_WALKERS) }, (_, i) => names[Math.floor(i * step)]!)
   return (
@@ -236,7 +206,6 @@ export function DrawArena({ draw, nameOf, now }: Props) {
   const names = shortNames(nameOf, everyone)
   const inside = everyone.filter((id) => id === draw.winner || draw.out.indexOf(id) >= gone)
   const left = draw.out.slice(0, gone)
-  const winner = nameOf.get(draw.winner) ?? ''
 
   const seed = draw.at % 100_000
   const beatLength = beatMs(draw)
@@ -377,46 +346,7 @@ export function DrawArena({ draw, nameOf, now }: Props) {
         </div>
       </div>
 
-      {over && (
-        <div className="arena__confetti" aria-hidden="true">
-          {Array.from({ length: 40 }, (_, i) => (
-            <i key={i} style={{ left: `${noise(i, 21) * 100}%`, background: ['#e10613', '#facc15', '#f7f4ef', '#22c55e'][i % 4], animationDelay: `${noise(i, 22) * 4000}ms` }} />
-          ))}
-        </div>
-      )}
-
-      {over ? (
-        <div className="arena__told" role="status">
-          <span>O gladiador vencedor é</span>
-          <strong style={css({ '--chars': Math.max(8, winner.length) })}>{winner}</strong>
-        </div>
-      ) : (
-        <>
-          <div className="arena__head">
-            <span>Sorteio · {inside.length === 1 ? 'resta 1' : gone > 0 ? `restam ${inside.length}` : `${inside.length} na arena`}</span>
-            <time>{formatTime(Math.max(0, draw.at + draw.lengthMs - now))}</time>
-          </div>
-          {left.length > 0 && (
-            <div className="arena__feed">
-              <span>Eliminados</span>
-              <ul>
-                {left
-                  .map((id, n) => ({ id, n }))
-                  .slice(-FEED)
-                  .reverse()
-                  .map(({ id }) => (
-                    <li key={id}>{nameOf.get(id) ?? ''}</li>
-                  ))}
-              </ul>
-            </div>
-          )}
-          {above && duel && (
-            <p key={beat} className="arena__versus">
-              {names.get(duel[0])} <b>×</b> {names.get(duel[1])}
-            </p>
-          )}
-        </>
-      )}
+      <DrawHud draw={draw} nameOf={nameOf} names={names} now={now} alive={inside.length} left={left} duel={above ? duel : null} beat={beat} />
     </div>
   )
 }
