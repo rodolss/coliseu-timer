@@ -1,5 +1,6 @@
 import { noise } from '@shared/draw'
 import type { Move } from './arena-moves'
+import { isLight } from './arena-pace'
 
 /**
  * The effects of the draw's fight: dust at the feet, sparks where weapons meet, smoke behind whoever
@@ -354,6 +355,7 @@ export function cameraAt(live: readonly (Burst & { start: number })[], now: numb
 export class FxPlayer {
   private live: (Burst & { start: number })[] = []
   private frame = 0
+  private odd = false
   private readonly g: CanvasRenderingContext2D | null
 
   constructor(
@@ -367,7 +369,7 @@ export class FxPlayer {
   add(bursts: Burst[]): void {
     const now = performance.now()
     // The light mode keeps the blows and drops the dust.
-    const lite = document.documentElement.classList.contains('lite')
+    const lite = isLight(this.canvas)
     for (const b of bursts) if (b.at >= 0 && !(lite && (b.kind === 'dust' || b.kind === 'swirl' || b.kind === 'gust' || b.kind === 'wake'))) this.live.push({ ...b, start: now + b.at })
     if (!this.frame && this.live.length > 0) this.frame = requestAnimationFrame(this.draw)
   }
@@ -381,6 +383,12 @@ export class FxPlayer {
   private readonly draw = (): void => {
     const g = this.g
     if (!g) return
+    // The light mode draws every other picture.
+    this.odd = !this.odd
+    if (this.odd && this.live.length > 0 && isLight(this.canvas)) {
+      this.frame = requestAnimationFrame(this.draw)
+      return
+    }
     const now = performance.now()
     g.globalAlpha = 1
     g.clearRect(0, 0, this.canvas.width, this.canvas.height)

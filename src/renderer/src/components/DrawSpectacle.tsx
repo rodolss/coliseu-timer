@@ -14,6 +14,7 @@ import spinaUrl from '../assets/arena/spina.webp'
 import '../styles/draw.css'
 import { FLIGHT_MS, flightAt, project, SEA, seatAt } from './arena-camera'
 import { type Burst, type BurstKind, FxPlayer, PIXEL } from './arena-fx'
+import { isLight, useLight } from './arena-pace'
 import { type Craft, FRONT, LOST_MS, type Show, ShowMotion } from './arena-shows'
 import { Entrance, entranceBursts } from './DrawArena'
 import { DrawHud, Light, shortNames } from './DrawHud'
@@ -40,20 +41,43 @@ const MAX_SEATED_NAMES = 24
 
 export const headingColumn = (heading: number): number => ((Math.round((heading + 90) / (360 / HEADINGS)) % HEADINGS) + HEADINGS) % HEADINGS
 
-const picture = (src: string): HTMLImageElement => {
-  const i = new Image()
-  i.src = src
-  return i
+/** A picture opened away from the page's own work, before it is needed: opening the big ones while they are drawn would stop everything for a moment. */
+class Sheet {
+  bitmap: ImageBitmap | null = null
+  private closed = false
+
+  constructor(src: string) {
+    const i = new Image()
+    i.src = src
+    void i
+      .decode()
+      .then(() => createImageBitmap(i))
+      .then((b) => (this.closed ? b.close() : (this.bitmap = b)))
+      .catch(() => undefined)
+  }
+
+  /** They are big: given back at once, not when the browser remembers to. */
+  close(): void {
+    this.closed = true
+    this.bitmap?.close()
+    this.bitmap = null
+  }
 }
+
+/** The light mode draws on a canvas this wide; otherwise as wide as a Full HD TV. */
+const LIGHT_WIDTH = 1280
+const FULL_WIDTH = 1920
 
 /** Everything that moves on the sand or the water, drawn picture by picture from the draw and the time. */
 class Player {
   private frame = 0
   private last = 0
   private odd = false
-  private readonly crafts: HTMLImageElement
-  private readonly spina: HTMLImageElement | null
-  private readonly people = picture(fightersUrl)
+  private readonly crafts: Sheet
+  private readonly spina: Sheet | null
+  private readonly people = new Sheet(fightersUrl)
+  /** The written names, each drawn once. */
+  private readonly labels = new Map<string, HTMLCanvasElement>()
   private readonly g: CanvasRenderingContext2D | null
   private readonly font: string
   private readonly trail = new Map<string, number>()
@@ -65,8 +89,8 @@ class Player {
     private readonly names: Map<string, string>
   ) {
     this.g = canvas.getContext('2d')
-    this.crafts = picture(PICTURES[motion.show].crafts)
-    this.spina = motion.show === 'race' ? picture(spinaUrl) : null
+    this.crafts = new Sheet(PICTURES[motion.show].crafts)
+    this.spina = motion.show === 'race' ? new Sheet(spinaUrl) : null
     this.font = getComputedStyle(canvas).fontFamily
     this.last = Date.now()
     this.frame = requestAnimationFrame(this.draw)
@@ -74,6 +98,7 @@ class Player {
 
   stop(): void {
     cancelAnimationFrame(this.frame)
+    for (const s of [this.crafts, this.spina, this.people]) s?.close()
   }
 
   private get floor(): number {
@@ -139,12 +164,19 @@ class Player {
     const bob = show === 'naval' && !c.lost ? 0.03 * Math.sin(now / 420 + c.index * 1.7) : 0
     const p = project(c.x, c.y, this.floor + c.z + bob, k)
     const size = c.long * CELL[show] * p.scale
-    const cell = this.crafts.naturalWidth / HEADINGS
+    const sheet = this.crafts.bitmap!
+    const cell = sheet.width / HEADINGS
     const still = c.winner && now > this.motion.aloneAt + 2600 && show === 'race'
     const step = still ? 0 : Math.floor(now / STEP_MS[show] + c.index) % STEPS
+    const [sx, sy] = [headingColumn(c.heading) * cell, ((c.index % SKINS) * STEPS + step) * cell]
+    // Nearly all of them: nothing to turn, to cut or to put back.
+    if (!c.lost) {
+      g.drawImage(sheet, sx, sy, cell, cell, p.x - size * MIDDLE[0], p.y - size * MIDDLE[1], size, size)
+      return
+    }
     g.save()
     g.translate(p.x, p.y)
-    if (c.lost) {
+    {
       if (show === 'naval') {
         // It leans and goes under: nothing shows below the water.
         g.globalAlpha *= Math.min(1, (1 - c.lost) * 5)
@@ -158,28 +190,50 @@ class Player {
         g.rotate((c.index % 2 ? 1 : -1) * Math.sin(Math.min(1, c.lost * 1.7) * Math.PI) * 0.9)
       }
     }
-    g.drawImage(this.crafts, headingColumn(c.heading) * cell, ((c.index % SKINS) * STEPS + step) * cell, cell, cell, -size * MIDDLE[0], -size * MIDDLE[1], size, size)
+    g.drawImage(sheet, sx, sy, cell, cell, -size * MIDDLE[0], -size * MIDDLE[1], size, size)
     g.restore()
   }
 
   private name(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, red: boolean): void {
-    g.font = `700 ${size}px ${this.font}`
-    const wide = g.measureText(text).width + size * 0.55
-    g.fillStyle = red ? '#e10613' : 'rgba(20, 6, 2, 0.72)'
-    g.beginPath()
-    g.roundRect(x - wide / 2, y - size * 1.3, wide, size * 1.3, size * 0.25)
-    g.fill()
-    g.fillStyle = '#fff'
-    g.fillText(text, x, y - size * 0.32)
+    const key = `${text}|${size}|${red}`
+    let label = this.labels.get(key)
+    // Twice the size it is seen at, so that it stays sharp when the camera comes closer.
+    const k = 2
+    if (!label) {
+      label = document.createElement('canvas')
+      const w = label.getContext('2d')!
+      const font = `700 ${size * k}px ${this.font}`
+      w.font = font
+      label.width = Math.ceil(w.measureText(text).width + size * k * 0.55)
+      label.height = Math.ceil(size * k * 1.3)
+      w.font = font
+      w.textAlign = 'center'
+      w.fillStyle = red ? '#e10613' : 'rgba(20, 6, 2, 0.72)'
+      w.beginPath()
+      w.roundRect(0, 0, label.width, label.height, size * k * 0.25)
+      w.fill()
+      w.fillStyle = '#fff'
+      w.fillText(text, label.width / 2, size * k * 0.98)
+      this.labels.set(key, label)
+    }
+    g.imageSmoothingEnabled = true
+    g.drawImage(label, x - label.width / k / 2, y - label.height / k, label.width / k, label.height / k)
+    g.imageSmoothingEnabled = false
   }
 
   private readonly draw = (): void => {
     this.frame = requestAnimationFrame(this.draw)
     const g = this.g
-    if (!g || !this.crafts.complete || !this.crafts.naturalWidth) return
+    if (!g || !this.crafts.bitmap) return
     // The light mode draws every other picture.
     this.odd = !this.odd
-    if (this.odd && document.documentElement.classList.contains('lite')) return
+    const light = isLight(this.canvas)
+    if (this.odd && light) return
+    const wide = light ? LIGHT_WIDTH : FULL_WIDTH
+    if (this.canvas.width !== wide) {
+      this.canvas.width = wide
+      this.canvas.height = (wide * 9) / 16
+    }
     const now = Date.now()
     const { motion } = this
     const { draw, everyone } = motion
@@ -191,7 +245,6 @@ class Player {
     if (k < 0.78) return
     g.setTransform(this.canvas.width / 1600, 0, 0, this.canvas.height / 900, 0, 0)
     g.imageSmoothingEnabled = false
-    g.textAlign = 'center'
     const shown = Math.min(1, (k - 0.78) / 0.18)
     g.globalAlpha = shown
     const seen = everyone.flatMap((id) => motion.craftAt(id, now) ?? [])
@@ -200,22 +253,23 @@ class Player {
 
     // Those who are out, in the stands.
     const gone = draw.out.filter((_, n) => now >= outAt(draw, n) + LOST_MS[motion.show])
-    const cell = this.people.naturalHeight / SKINS
+    const people = this.people.bitmap
+    const cell = people ? people.height / SKINS : 0
     gone.forEach((id, n) => {
       const seat = seatAt(n, draw.out.length)
       const p = project(seat.x, seat.y, seat.z)
       const size = p.scale * (draw.out.length <= 24 ? 0.98 : 0.72)
       const i = everyone.indexOf(id)
-      if (cell) g.drawImage(this.people, (CHEER + (Math.floor(now / 170 + i) % 4)) * (this.people.naturalWidth / FRAMES), (i % SKINS) * cell, cell, cell, p.x - size / 2, p.y - size * 0.875, size, size)
+      if (people) g.drawImage(people, (CHEER + (Math.floor(now / 170 + i) % 4)) * (people.width / FRAMES), (i % SKINS) * cell, cell, cell, p.x - size / 2, p.y - size * 0.875, size, size)
       if (!over && draw.out.length <= MAX_SEATED_NAMES) this.name(g, this.names.get(id) ?? '', p.x, p.y - size * 0.78, 15, false)
     })
 
     // From the far side to the near one, the middle of the track among them.
     seen.sort((a, b) => b.y - a.y)
-    let wall = this.spina
+    let wall = this.spina?.bitmap
     const middle = () => {
-      if (wall?.complete && k === 1) g.drawImage(wall, 0, 0, 1600, 900)
-      wall = null
+      if (wall && k === 1) g.drawImage(wall, 0, 0, 1600, 900)
+      wall = undefined
     }
     for (const c of seen) {
       if (c.y < 0) middle()
@@ -289,6 +343,7 @@ function Scene({ src, from, playing, loop = false }: { src: string; from: number
  * is comes from the draw and the time (arena-shows.ts).
  */
 export function DrawSpectacle({ draw, nameOf, now }: Props) {
+  const light = useLight()
   const show: Show = draw.kind === 'race' ? 'race' : 'naval'
   const pictures = PICTURES[show]
   const [elapsed] = useState(() => Math.max(0, now - draw.at))
@@ -318,11 +373,11 @@ export function DrawSpectacle({ draw, nameOf, now }: Props) {
   }, [draw.at, draw.lengthMs])
 
   return (
-    <div className={`arena arena--${show}${isFighting(draw, now) ? '' : ' arena--over'}`} style={{ '--elapsed': `${elapsed}ms` } as CSSProperties} data-testid={`draw-${show}`}>
+    <div className={`arena arena--${show}${isFighting(draw, now) ? '' : ' arena--over'}${light ? ' arena--light' : ''}`} style={{ '--elapsed': `${elapsed}ms` } as CSSProperties} data-testid={`draw-${show}`}>
       <div ref={camera} className="arena__camera">
         <div className={`arena__stage${alone ? ' arena__stage--close' : above ? ' arena__stage--drift' : ''}`}>
           <img className="arena__picture" src={pictures.still} alt="" />
-          <Scene src={pictures.loop} from={0} playing={above} loop />
+          {!light && <Scene src={pictures.loop} from={0} playing={above} loop />}
           {!above && <Scene src={pictures.flight} from={elapsed - FLIGHT_AT_MS} playing={flying} />}
           {!flying && <Scene src={pixelUrl} from={elapsed} playing />}
           {since < INTRO_MS && !above && <Entrance names={everyone.map((id) => names.get(id)!)} />}

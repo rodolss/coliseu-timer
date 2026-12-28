@@ -6,6 +6,7 @@ import topUrl from '../assets/arena/top.webp'
 import windUrl from '../assets/arena/top.webm'
 import '../styles/draw.css'
 import { type Burst, duelBursts, FxPlayer, moveBursts, PIXEL, runBursts, type Stage, thrownBursts } from './arena-fx'
+import { useLight } from './arena-pace'
 import { DrawHud, Light, shortNames } from './DrawHud'
 import { GATE, ROWS, SAND } from './arena-places'
 import { DUELS, frameKeys, pathKeys, SKINS, THROWN, TRICKS, TRIUMPH, type Move } from './arena-moves'
@@ -195,6 +196,7 @@ Entrance.displayName = 'Entrance'
  */
 export function DrawArena({ draw, nameOf, now }: Props) {
   // Taken once: from here on the entrance and the flight run by themselves.
+  const light = useLight()
   const [elapsed] = useState(() => Math.max(0, now - draw.at))
   const since = now - draw.at
   const over = !isFighting(draw, now)
@@ -285,7 +287,7 @@ export function DrawArena({ draw, nameOf, now }: Props) {
       if (duel && a && b) bursts.push(...duelBursts([a.move, b.move], [stageOf(duel[0], a), stageOf(duel[1], b)]))
       if (noise(seed + beat, 61) < 0.7) bursts.push(gust(noise(seed + beat, 62) * 1500, 120 + noise(seed + beat, 63) * 660, seed + beat))
       // The light mode has no flying weapons.
-      if (!document.documentElement.classList.contains('lite')) {
+      if (!light) {
         const meet = weaponsMeet(beat, seed, beatLength)
         bursts.push({ kind: 'clang', at: meet.delay + WEAPON_MS * 0.45, x: meet.x, y: meet.y, size: 2, dir: 1, seed: seed + beat })
       }
@@ -296,13 +298,13 @@ export function DrawArena({ draw, nameOf, now }: Props) {
   }, [above, beat, gone, alone])
 
   return (
-    <div className={`arena${over ? ' arena--over' : ''}`} style={css({ '--elapsed': `${elapsed}ms` })} data-testid="draw-arena">
+    <div className={`arena${over ? ' arena--over' : ''}${light ? ' arena--light' : ''}`} style={css({ '--elapsed': `${elapsed}ms` })} data-testid="draw-arena">
       <div ref={camera} className="arena__camera">
         <div className={`arena__stage${alone ? ' arena__stage--close' : above ? ' arena__stage--drift' : ''}`}>
           <img className="arena__picture" src={frontUrl} alt="" />
           {elapsed < FLIGHT_AT + FLIGHT_MS && <Flight elapsed={elapsed} />}
           <img className={`arena__picture arena__top${above ? ' arena__top--on' : ''}`} src={topUrl} alt="" />
-          {above && <Wind />}
+          {above && !light && <Wind />}
           {since < INTRO_MS && <Entrance names={everyone.map((id) => names.get(id)!)} />}
           {above && (
             <>
@@ -340,7 +342,7 @@ export function DrawArena({ draw, nameOf, now }: Props) {
               )}
             </>
           )}
-          {above && <Vultures />}
+          {above && !light && <Vultures />}
           <Light />
           <canvas ref={canvas} className="arena__fx" width={1600 / PIXEL} height={900 / PIXEL} aria-hidden="true" />
         </div>

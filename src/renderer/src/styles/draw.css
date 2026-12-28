@@ -70,7 +70,7 @@
   height: 100%;
 }
 
-html.lite .arena__scene[loop] {
+:is(html.lite, .arena--light) .arena__scene[loop] {
   display: none;
 }
 
@@ -739,15 +739,15 @@ html.lite .arena__scene[loop] {
 }
 
 /* Modo leve: what never stops is dropped; the duels and whoever leaves are still seen. */
-html.lite :is(.arena__dust, .arena__weapon, .arena__wind, .arena__birds, .arena__light i, .arena__rays--late) {
+:is(html.lite, .arena--light) :is(.arena__dust, .arena__weapon, .arena__wind, .arena__birds, .arena__light i, .arena__rays--late) {
   display: none;
 }
 
-html.lite :is(.arena__rays, .arena__stage--drift, .fighter--out .fighter__body) {
+:is(html.lite, .arena--light) :is(.arena__rays, .arena__stage--drift, .fighter--out .fighter__body) {
   animation: none;
 }
 
-html.lite .fighter:not(.fighter--duel, .fighter--winner) :is(.fighter__body, .sprite__picture) {
+:is(html.lite, .arena--light) .fighter:not(.fighter--duel, .fighter--winner) :is(.fighter__body, .sprite__picture) {
   animation: none;
 }
 
