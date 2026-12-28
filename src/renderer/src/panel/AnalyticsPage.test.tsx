@@ -31,12 +31,21 @@ test('the details of a game: its formats and days of the week', () => {
   expect(within(dialog).getByRole('region', { name: 'Melhores dias da semana' })).toHaveTextContent('Segunda')
 })
 
-test('the month by game, and the month before', () => {
+test('the year in twelve squares, and its summary below; a month picked is summed up instead', () => {
   render(<AnalyticsPage state={state} now={NOW} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Mês a mês' }))
-  expect(screen.getByRole('row', { name: /Magic/ })).toHaveTextContent('Magic2412R$ 480')
-  fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }))
-  expect(screen.queryByRole('row', { name: /Lorcana/ })).not.toBeInTheDocument()
+  const months = within(screen.getByRole('group', { name: 'Meses de 2026' })).getAllByRole('button')
+  expect(months).toHaveLength(12)
+  expect(months[11]).toHaveTextContent('Dezembro3 torneiosMagic24Lorcana4')
+  expect(months[0]).toHaveTextContent('Sem torneios')
+  const year = screen.getByRole('region', { name: 'Resumo de 2026' })
+  expect(within(year).getByRole('row', { name: /Magic/ })).toHaveTextContent('Magic440102 de 12R$ 800')
+  fireEvent.click(months[11]!)
+  const december = screen.getByRole('region', { name: 'Resumo de dezembro de 2026' })
+  expect(within(december).getByRole('row', { name: /Magic/ })).toHaveTextContent('Magic22412R$ 480')
+  fireEvent.click(screen.getByRole('button', { name: 'Ver o ano todo' }))
+  expect(screen.getByRole('region', { name: 'Resumo de 2026' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Ano anterior' })).toBeDisabled()
 })
 
 test('with nothing played yet it says how it fills up', () => {

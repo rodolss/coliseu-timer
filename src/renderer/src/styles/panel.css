@@ -3515,14 +3515,6 @@
   font-size: var(--text-xs);
 }
 
-.reports__bar {
-  display: block;
-  height: 3px;
-  margin-top: var(--space-1);
-  border-radius: 2px;
-  background: var(--red);
-}
-
 .reports__total td {
   font-weight: 800;
 }
@@ -3613,4 +3605,100 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
+}
+
+/* The year, a square for each month. */
+.year {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-4) 0 var(--space-5);
+}
+
+@media (min-width: 1200px) {
+  .year {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.year__month {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 9.5rem;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.year__month:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.year__month:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.year__month--now .year__head strong {
+  color: var(--red-soft);
+}
+
+.year__month[aria-pressed='true'] {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, var(--surface-1));
+}
+
+.year__month small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.year__month:disabled small {
+  color: var(--faint);
+}
+
+.year__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.year__head strong {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
+.year__game {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.year__game img {
+  width: 100%;
+  height: 1.2rem;
+  object-fit: contain;
+}
+
+.year__game span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.year__stats {
+  margin-bottom: 0;
 }

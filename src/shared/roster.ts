@@ -188,28 +188,6 @@ export function playerHistory(state: AppState, id: string, now: number): PlayerH
   }
 }
 
-export interface GameRow {
-  game: string
-  tournaments: number
-  players: number
-  average: number
-  /** Paid registrations, in reais. */
-  income: number
-}
-
-const paidIncome = (r: Roster): number => (r.fee ?? 0) * r.entries.filter((e) => e.paidAt !== null).length
-
-/** A month (YYYY-MM) by game, the biggest income first. */
-export function monthReport(state: AppState, month: string): { games: GameRow[]; total: GameRow } {
-  const rosters = state.rosters.filter((r) => !r.cancelledAt && r.entries.length > 0 && localDate(r.createdAt).startsWith(month))
-  const row = (game: string, list: Roster[]): GameRow => {
-    const players = list.reduce((sum, r) => sum + r.entries.length, 0)
-    return { game, tournaments: list.length, players, average: list.length ? Math.round(players / list.length) : 0, income: list.reduce((sum, r) => sum + paidIncome(r), 0) }
-  }
-  const games = [...new Set(rosters.map((r) => r.game))].map((game) => row(game, rosters.filter((r) => r.game === game)))
-  return { games: games.sort((a, b) => b.income - a.income || b.players - a.players), total: row('Total', rosters) }
-}
-
 const AWAY_MS = 30 * 86_400_000
 
 export function playerStats(state: AppState, now: number): { id: string; name: string; phone: string; aliases: string[]; visits: number; spent: number; last: number | null; away: boolean }[] {

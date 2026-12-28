@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { analyseGames, highlights } from './analytics'
+import { analyseGames, firstYear, highlights, yearReport } from './analytics'
 import { defaultState } from './persistence'
 import type { AppState, Roster } from './model'
 
@@ -66,4 +66,15 @@ test('the highlights: where to invest is who grows, not only who is big', () => 
   }), NOW, 30)
   const h = highlights(games)
   expect([h.invest, h.biggest, h.smallest, h.idle].map((g) => g?.game)).toEqual(['Cresce', 'Grande', 'Menor', 'Parado'])
+})
+
+test('the year: twelve months with the games of each, and the whole of it', () => {
+  const state = store({ rosters: [roster('Magic', 2, 12), roster('Lorcana', 3, 4), roster('Magic', 30, 8), roster('Magic', 400, 30), roster('Magic', 1, 9, { cancelledAt: NOW })] })
+  const { months, year } = yearReport(state, 2026, NOW)
+  expect(months).toHaveLength(12)
+  expect(months[11]).toMatchObject({ month: '2026-12', games: [{ game: 'Magic', players: 12 }, { game: 'Lorcana', players: 4 }], total: { tournaments: 2, players: 16, income: 140 } })
+  expect(months[0]).toMatchObject({ games: [], total: { tournaments: 0, players: 0 } })
+  expect(year.games[0]).toMatchObject({ game: 'Magic', tournaments: 2, players: 20, average: 10, income: 180, months: 2 })
+  expect(year.total).toMatchObject({ tournaments: 3, players: 24, months: 2 })
+  expect(firstYear(state, NOW)).toBe(2025)
 })

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { applyCommand, championshipInputFromPreset, type Command } from './commands'
 import type { AppState, NewId } from './model'
 import { defaultState, parseState } from './persistence'
-import { debtsOf, fitRoster, monthReport, parseNames, parseTom, pendencies, playerHistory, playerStats, refunds } from './roster'
+import { debtsOf, fitRoster, parseNames, parseTom, pendencies, playerHistory, playerStats, refunds } from './roster'
 
 const DAY = 86_400_000
 const NOW = new Date(2026, 11, 10, 14).getTime()
@@ -94,7 +94,6 @@ describe('a tournament called off before starting', () => {
     expect(next.championships).toEqual([])
     expect(pendencies(next, NOW + 5 * DAY)).toEqual([])
     expect(refunds(next).map((r) => [r.name, r.fee])).toEqual([['Ana', 20]])
-    expect(monthReport(next, '2026-12').games).toEqual([])
     expect(playerHistory(next, playerId(next, 'Ana'), NOW)).toMatchObject({ visits: 0, paid: 0, items: [{ status: 'cancelled' }] })
     expect(parseState(JSON.parse(JSON.stringify(next)), NOW, newId).rosters[0]!.cancelledAt).toBe(NOW)
     const given = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: false })
@@ -123,16 +122,6 @@ describe('the history of a player', () => {
 })
 
 describe('reports', () => {
-  test('by game in a month: tournaments, registrations, average and what was paid', () => {
-    const { s, id } = setup()
-    let next = add(s, id, ['Ana', 'Bia', 'Caio'])
-    next = run(next, { type: 'roster/pay', id, playerId: playerId(next, 'Ana'), paid: true })
-    const report = monthReport(next, '2026-12')
-    expect(report.games).toEqual([{ game: 'Magic: The Gathering', tournaments: 1, players: 3, average: 3, income: 20 }])
-    expect(report.total).toMatchObject({ players: 3, income: 20 })
-    expect(monthReport(next, '2026-11').games).toEqual([])
-  })
-
   test('by player: visits, what was paid and who stopped coming', () => {
     const { s, id } = setup()
     let next = add(s, id, ['Ana'])

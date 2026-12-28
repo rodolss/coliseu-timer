@@ -161,3 +161,52 @@ export function highlights(games: GameAnalysis[]) {
     idle: idle[0] ?? null
   }
 }
+
+export interface ReportRow {
+  game: string
+  logo: string | null
+  tournaments: number
+  /** null when no tournament told its players. */
+  players: number | null
+  average: number | null
+  /** Paid registrations, in reais. */
+  income: number
+  /** In how many months of the year it was played. */
+  months: number
+}
+export interface Report {
+  games: ReportRow[]
+  total: ReportRow
+}
+
+/** A year: each of its twelve months and the whole of it, by game, the biggest public first. */
+export function yearReport(state: AppState, year: number, now: number): { months: ({ month: string } & Report)[]; year: Report } {
+  const mine = played(state).filter((p) => p.at <= now && new Date(p.at).getFullYear() === year)
+  const monthOf = (p: Played): string => localDate(p.at).slice(0, 7)
+  const row = (game: string, list: Played[]): ReportRow => {
+    const told = known(list)
+    const logo = GAME_LOGOS.find((g) => g.label === game)?.id
+    return {
+      game,
+      logo: logo ? `logo:${logo}` : null,
+      tournaments: list.length,
+      players: told.length || list.length === 0 ? told.reduce((a, b) => a + b, 0) : null,
+      average: mean(told),
+      income: list.reduce((sum, p) => sum + p.income, 0),
+      months: new Set(list.map(monthOf)).size
+    }
+  }
+  const report = (list: Played[]): Report => ({
+    games: [...new Set(list.map((p) => p.game))]
+      .map((game) => row(game, list.filter((p) => p.game === game)))
+      .sort((a, b) => (b.players ?? 0) - (a.players ?? 0) || b.tournaments - a.tournaments || a.game.localeCompare(b.game, 'pt-BR')),
+    total: row('Total', list)
+  })
+  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`)
+  return { months: months.map((month) => ({ month, ...report(mine.filter((p) => monthOf(p) === month)) })), year: report(mine) }
+}
+
+/** The year of the first tournament the store kept, or this one. */
+export function firstYear(state: AppState, now: number): number {
+  return Math.min(new Date(now).getFullYear(), ...played(state).map((p) => new Date(p.at).getFullYear()))
+}

@@ -172,6 +172,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Pago ou não | `PaySwitch` | Sempre o mesmo switch verde com "Pago" ou "Não pago" ao lado, em qualquer tela. Nunca etiqueta nem botão |
 | Situação de um jogo | `.status-pill` | `--ok` crescendo, `--info` estável, `--warn` pouca gente, `--danger` caindo ou parado, `--muted` sem dados. Sempre com o motivo em números embaixo |
 | Meses em miniatura | `.analytics__months` | Seis colunas, o mês atual em vermelho; cada uma diz o valor ao passar o mouse |
+| Ano em 12 quadradinhos | `.year` com `.year__month` | Um botão por mês, com os jogos (logo, nome, inscrições). O mês atual tem o nome em vermelho; o escolhido, a borda. O resumo embaixo é do ano, ou do mês escolhido |
 | Tabela que se ordena | `.reports__table` com `.sort-btn` | Clicar no nome da coluna ordena; a seta mostra o sentido. Filtros em `.segmented`, com a quantidade |
 | Cancelar o que não vai acontecer | `.champ__cancel` | Discreto, no canto; a confirmação diz o que some e de quem é o dinheiro a devolver. O outro botão é "Voltar", nunca "Cancelar" |
 | Lista vazia | `.empty-state` | Diz o que aparece ali e oferece o primeiro passo |
