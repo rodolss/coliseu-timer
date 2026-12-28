@@ -1,4 +1,4 @@
-import { pendencies } from '@shared/roster'
+import { balances } from '@shared/roster'
 import { useEffect, useState, type ReactNode } from 'react'
 import { isPauseAllActive } from '@shared/alarms'
 import { formatClock } from '@shared/format'
@@ -144,7 +144,7 @@ export function PanelView() {
     { id: 'calendar', label: 'Calendário', icon: <CalendarIcon />, badge: todayCount || undefined },
     { id: 'models', label: 'Modelos', icon: <StackIcon /> },
     { id: 'history', label: 'Histórico', icon: <ChartIcon /> },
-    { id: 'pending', label: 'Pendências', icon: <FlagIcon />, badge: pendencies(state, now).length || undefined },
+    { id: 'pending', label: 'Pendências', icon: <FlagIcon />, badge: balances(state, now).length || undefined },
     { id: 'reports', label: 'Relatórios', icon: <TrophyIcon /> },
     { id: 'settings', label: 'Configurações', icon: <GearIcon /> }
   ]

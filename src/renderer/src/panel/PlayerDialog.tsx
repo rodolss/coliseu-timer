@@ -47,8 +47,10 @@ export function PlayerDialog({ id, state, now, onClose }: { id: string; state: A
   if (!h) return null
   const shown = h.items.filter((i) => view === 'all' || i.status === view)
   const debts = h.items.filter((i) => i.status === 'due')
+  const back = h.items.filter((i) => i.status === 'cancelled' && i.paidAt !== null).reduce((sum, i) => sum + (i.fee ?? 0), 0)
   const pay = (item: Registration, paid: boolean) => dispatch({ type: 'roster/pay', id: item.rosterId, playerId: id, paid })
   const facts: [string, string][] = [
+    ...(back > 0 ? [['A receber da loja', money(back)] as [string, string]] : []),
     ['Primeira vez', h.first === null ? '—' : fullDate(h.first)],
     ['Última vez', h.last === null ? '—' : `${fullDate(h.last)} (${ago(h.last, now)})`],
     ['Joga mais', h.favourite ? `${h.favourite.game} (${h.favourite.count}×)` : '—'],

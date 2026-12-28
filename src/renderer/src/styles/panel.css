@@ -2817,8 +2817,7 @@
   max-width: 14rem;
 }
 
-.roster__list,
-.pending {
+.roster__list {
   display: grid;
   gap: var(--space-2);
   margin: 0;
@@ -3345,22 +3344,6 @@
   max-width: 60rem;
 }
 
-.pending__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.pending__tools .input {
-  flex: 1;
-  min-width: 14rem;
-}
-
-.pending__tools .segmented {
-  flex: 1.2;
-  min-width: 20rem;
-}
-
 .pending__name {
   padding: 0;
   border: 0;
@@ -3375,27 +3358,21 @@
   text-decoration: underline;
 }
 
-.scard__head .pending__name {
-  font-size: var(--text-lg);
+.pending td {
+  font-weight: 600;
 }
 
-.pending__total {
+.pending th:last-child,
+.pending td:last-child {
+  width: 3rem;
+}
+
+.pending__owes {
   color: var(--phase-warn);
-  font-family: var(--font-num);
-  font-size: var(--text-xl);
 }
 
-.pending__fee {
-  margin-left: auto;
-  font-weight: 700;
-}
-
-.pending__more {
-  justify-self: start;
-}
-
-.pending__refunds {
-  margin-top: var(--space-6);
+.pending__gets {
+  color: var(--blue);
 }
 
 .stat--due .stat__value {
@@ -3446,11 +3423,6 @@
 
 .person__when {
   margin-left: var(--space-3);
-}
-
-.pending {
-  gap: var(--space-4);
-  margin-top: var(--space-4);
 }
 
 .roster__tabs {

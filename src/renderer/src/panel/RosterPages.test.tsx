@@ -22,35 +22,34 @@ beforeEach(() => {
 })
 
 describe('Pendências', () => {
-  test('each person once, with the total and each tournament to pay', () => {
-    render(<PendingPage state={state} now={NOW} />)
-    expect(screen.getByText('1 pessoa · R$ 40 a receber')).toBeInTheDocument()
-    fireEvent.click(within(screen.getByRole('listitem', { name: 'Bruno' })).getAllByRole('button', { name: 'Pago' })[0]!)
-    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'x', playerId: 'b', paid: true })
+  test('one line for each person: what they owe and what they get back', () => {
+    const called = { ...roster('z', NOW, [{ playerId: 'a', paidAt: NOW }, { playerId: 'b', paidAt: NOW }]), cancelledAt: NOW }
+    render(<PendingPage state={{ ...state, rosters: [...state.rosters, called] }} now={NOW} />)
+    expect(screen.getByText('2 pessoas · R$ 40 devidos à loja · R$ 40 a devolver')).toBeInTheDocument()
+    expect(screen.getAllByRole('row').slice(1).map((r) => r.textContent)).toEqual(['BrunoR$ 40R$ 20', 'Ana—R$ 20'])
+    expect(screen.queryByRole('button', { name: 'Pago' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver histórico de Ana' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Ana' })).getByRole('button', { name: 'Devolvido' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'z', playerId: 'a', paid: false })
   })
 
-  test('each tournament says its game, and the name opens the whole history', () => {
+  test('the icon opens the whole history, where it is paid', () => {
     render(<PendingPage state={state} now={NOW} />)
-    expect(screen.getByText('Pokémon · Commander')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Ver histórico de Bruno' }))
     const dialog = screen.getByRole('dialog', { name: 'Bruno' })
-    expect(within(dialog).getAllByRole('row')).toHaveLength(3)
+    expect(within(dialog).getByText('Pokémon')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Pago' })[0]!)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'x', playerId: 'b', paid: true })
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Pagos' }))
     expect(within(dialog).getByText('Nada por aqui.')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Pagou tudo (R$ 40)' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'y', playerId: 'b', paid: true })
   })
 
-  test('who paid a tournament called off waits for the money back', () => {
-    render(<PendingPage state={{ ...state, rosters: [{ ...state.rosters[0]!, cancelledAt: NOW }] }} now={NOW} />)
-    fireEvent.click(within(screen.getByRole('region', { name: 'A devolver' })).getByRole('button', { name: 'Devolvido' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'x', playerId: 'a', paid: false })
-  })
-
   test('the search narrows by name', () => {
     render(<PendingPage state={state} now={NOW} />)
     fireEvent.change(screen.getByLabelText('Buscar nome'), { target: { value: 'ana' } })
-    expect(screen.queryByRole('listitem', { name: 'Bruno' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Bruno')).not.toBeInTheDocument()
   })
 })
 

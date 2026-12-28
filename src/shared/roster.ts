@@ -113,6 +113,26 @@ export function refunds(state: AppState): (Debt & { playerId: string; name: stri
     )
 }
 
+export interface Balance {
+  playerId: string
+  name: string
+  /** What they owe the store, and in how many registrations. */
+  owes: { total: number; count: number }
+  /** What the store gives back to them. */
+  gets: { total: number; count: number }
+}
+
+/** Everyone with something to settle, the biggest debt first. */
+export function balances(state: AppState, now: number): Balance[] {
+  const none = { total: 0, count: 0 }
+  const byPlayer = new Map<string, Balance>(pendencies(state, now).map((p) => [p.playerId, { playerId: p.playerId, name: p.name, owes: { total: p.total, count: p.items.length }, gets: none }]))
+  for (const r of refunds(state)) {
+    const b = byPlayer.get(r.playerId) ?? { playerId: r.playerId, name: r.name, owes: none, gets: none }
+    byPlayer.set(r.playerId, { ...b, gets: { total: b.gets.total + (r.fee ?? 0), count: b.gets.count + 1 } })
+  }
+  return [...byPlayer.values()].sort((a, b) => b.owes.total - a.owes.total || b.gets.total - a.gets.total || a.name.localeCompare(b.name, 'pt-BR'))
+}
+
 export interface Registration extends Debt {
   paidAt: number | null
   /** How many were on that tournament's list. */
