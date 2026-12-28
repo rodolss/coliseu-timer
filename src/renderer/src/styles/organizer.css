@@ -2369,14 +2369,6 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 /* ================================================================ Calendário & Configurações as pages */
 
-.page--calendar .page__body {
-  padding-top: var(--space-5);
-}
-
-.page--calendar .cal__grid {
-  min-height: 0;
-}
-
 .page--settings .settings-layout {
   max-width: 68rem;
   min-height: 0;
@@ -2444,11 +2436,6 @@ button.chip-btn:is(.chip-btn--on, .chip-btn--off, .chip-btn--add):hover {
 
 .page--settings .settings-section {
   gap: var(--space-4);
-}
-
-.cal__hint {
-  margin-left: var(--space-4);
-  color: var(--faint, var(--faint));
 }
 
 /* ---------------------------------------------------------------- Sub-windows in the same language */

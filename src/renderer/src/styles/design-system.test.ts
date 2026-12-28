@@ -28,7 +28,7 @@ describe('the design system guide', () => {
 
   test('the panel takes its letters, corners and colours from the scale', () => {
     const hex = new Map([...root].filter(([, v]) => /^#/.test(v)).map(([k, v]) => [v.toLowerCase(), k]))
-    const loose = ['panel', 'organizer', 'format-rules', 'theme', 'widget'].flatMap((name) => {
+    const loose = ['panel', 'organizer', 'calendar', 'format-rules', 'theme', 'widget'].flatMap((name) => {
       const sheet = css(name).replace(/(:root|@property --[\w-]+) \{[\s\S]*?\n\}/g, '')
       const sizes = [...sheet.matchAll(/font-size: ([\d.]+)rem/g)].filter((m) => Number(m[1]) <= 2.1).map((m) => m[0])
       const corners = [...sheet.matchAll(/border-radius: [\d.]+rem/g)].map((m) => m[0])

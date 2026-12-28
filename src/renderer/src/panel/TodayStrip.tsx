@@ -5,17 +5,20 @@ import { boardEntries, localDate, type BoardEntry } from '@shared/schedule'
 import { CalendarIcon } from '../components/icons'
 import { imageSrc } from '../media'
 
-/** "em 1h 20min", "em 45 min": how long until something happens. */
-function until(ms: number): string {
+/** "em 1h 20min", "em 45 min", "em 3 dias": how long until something happens. */
+export function until(ms: number): string {
   const minutes = Math.max(0, Math.ceil(ms / 60_000))
   if (minutes < 60) return `em ${minutes} min`
+  const days = Math.floor(minutes / (24 * 60))
   const h = Math.floor(minutes / 60)
+  if (days >= 3) return `em ${days} dias`
+  if (days >= 1) return `em ${days} ${days === 1 ? 'dia' : 'dias'}${h % 24 ? ` e ${h % 24}h` : ''}`
   const m = minutes % 60
   return m ? `em ${h}h ${m}min` : `em ${h}h`
 }
 
 /** What a calendar tournament of today is doing, in a few words, and its colour. */
-function stateOf(entry: BoardEntry, now: number): { text: string; tone: 'info' | 'live' | 'neutral' } {
+export function stateOf(entry: BoardEntry, now: number): { text: string; tone: 'info' | 'live' | 'neutral' } {
   if (entry.status === 'running') return { text: 'Em andamento', tone: 'live' }
   if (entry.status === 'checkin') {
     // Past its start time and not started yet: the organizer is the one to start it.

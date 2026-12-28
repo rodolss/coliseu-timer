@@ -3,6 +3,7 @@ import type { EventInput } from '@shared/commands'
 import { gameOf } from '@shared/game-formats'
 import type { AppState, ScheduledEvent } from '@shared/model'
 import { eventDates, localDate, localTime, priceLabel } from '@shared/schedule'
+import { CANCELLED_LINK } from '@shared/commands'
 import { dispatch } from '../api'
 import { toast } from '../components/toast'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
@@ -10,12 +11,18 @@ import { Frame } from '../components/Frame'
 import { HelpTip, type HelpItem } from '../components/HelpTip'
 import { ChevronIcon, PlusIcon } from '../components/icons'
 import { imageSrc } from '../media'
+import '../styles/calendar.css'
+import { CalendarAgenda } from './CalendarAgenda'
 import { FormatPicker } from './FormatPicker'
 import { FormBlock, GameTiles, SummaryCard } from './TournamentParts'
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 const WEEKDAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+/** Tournaments that fit in a day of the month; the rest open beside it. */
+const MAX_IN_DAY = 3
+/** Weeks always in sight from today on. */
+const WEEKS_AHEAD = 3
 const CHECKIN_CHOICES = [15, 30, 45, 60]
 const REPEAT_HELP: readonly HelpItem[] = [
   ['Uma vez', 'Acontece só na data escolhida.'],
@@ -90,22 +97,47 @@ function monthWeeks(year: number, month: number): string[][] {
 export function CalendarDialog({ state, now, onClose, page = false }: { state: AppState; now: number; onClose: () => void; page?: boolean }) {
   const today = localDate(now)
   const [month, setMonth] = useState(() => ({ year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() }))
+  /** Which way the month came from: 1 = forward. */
+  const [way, setWay] = useState(0)
+  const [only, setOnly] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
   const [editing, setEditing] = useState<Editing>(null)
 
   // As a window, the form takes its place; as a page, it opens over the month.
   if (editing && !page) return <EventForm state={state} editing={editing} onDone={() => setEditing(null)} />
 
+  const thisMonth = month.year === dayOf(today).getFullYear() && month.month === dayOf(today).getMonth()
   const weeks = monthWeeks(month.year, month.month)
+  // Near the end of the month, the first weeks of the next one too: what matters is ahead.
+  if (thisMonth) {
+    while (weeks.length - weeks.findIndex((w) => w.includes(today)) < WEEKS_AHEAD) {
+      const last = dayOf(weeks.at(-1)![6]!)
+      weeks.push(Array.from({ length: 7 }, (_, i) => localDate(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1 + i, 12).getTime())))
+    }
+  }
   const from = localTime(weeks[0]![0]!)
   const to = localTime(weeks[weeks.length - 1]![6]!, '23:59')
   // What happens on each day of the grid, by start time.
   const byDay = new Map<string, ScheduledEvent[]>()
+  // How many tournaments of each game are in sight, to choose one.
+  const perGame = new Map<string, number>()
   for (const e of state.schedule) {
-    for (const date of eventDates(e, from, to)) byDay.set(date, [...(byDay.get(date) ?? []), e])
+    for (const date of eventDates(e, from, to)) {
+      // That day was cancelled on the live screen.
+      if (state.scheduleLinks[`${e.id}@${date}`] === CANCELLED_LINK) continue
+      if (e.presetId) perGame.set(e.presetId, (perGame.get(e.presetId) ?? 0) + 1)
+      if (!only || e.presetId === only) byDay.set(date, [...(byDay.get(date) ?? []), e])
+    }
   }
+  const total = [...perGame.values()].reduce((a, b) => a + b, 0)
+  const games = state.presets.filter((p) => perGame.has(p.id) || p.id === only)
   for (const list of byDay.values()) list.sort((a, b) => a.startTime.localeCompare(b.startTime))
-  const shift = (by: number) => setMonth(({ year, month: m }) => ({ year: new Date(year, m + by, 1).getFullYear(), month: new Date(year, m + by, 1).getMonth() }))
-  const thisMonth = month.year === dayOf(today).getFullYear() && month.month === dayOf(today).getMonth()
+  const goTo = (by: number, change: Parameters<typeof setMonth>[0]) => {
+    setWay(by)
+    setPicked(null)
+    setMonth(change)
+  }
+  const shift = (by: number) => goTo(by, ({ year, month: m }) => ({ year: new Date(year, m + by, 1).getFullYear(), month: new Date(year, m + by, 1).getMonth() }))
 
   return (
     <Frame
@@ -129,75 +161,112 @@ export function CalendarDialog({ state, now, onClose, page = false }: { state: A
       }
     >
       <div className="cal">
+        <div className="cal__main">
         <header className="cal__head">
+          <h3 className="cal__month" data-testid="calendar-month">
+            {MONTHS[month.month]} <span>{month.year}</span>
+          </h3>
           <button type="button" className="btn btn--ghost btn--icon" aria-label="Mês anterior" onClick={() => shift(-1)}>
             <ChevronIcon turn="left" />
           </button>
-          <h3 className="cal__month" data-testid="calendar-month">
-            {MONTHS[month.month]} {month.year}
-          </h3>
           <button type="button" className="btn btn--ghost btn--icon" aria-label="Próximo mês" onClick={() => shift(1)}>
             <ChevronIcon turn="right" />
           </button>
-          <button type="button" className="btn btn--sm" disabled={thisMonth} onClick={() => setMonth({ year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() })}>
+          <button type="button" className="btn btn--sm" disabled={thisMonth} onClick={() => goTo(0, { year: dayOf(today).getFullYear(), month: dayOf(today).getMonth() })}>
             Hoje
           </button>
-          <span className="cal__hint">Clique num dia para agendar · clique num torneio para editar</span>
+          {games.length > 0 && (
+            <div className="cal__games" role="group" aria-label="Mostrar só um jogo">
+              <button type="button" className="cal__game" aria-pressed={only === null} onClick={() => setOnly(null)}>
+                Todos <b>{total}</b>
+              </button>
+              {games.map((p) => (
+                <button key={p.id} type="button" className="cal__game" style={{ '--c': p.color } as CSSProperties} aria-pressed={only === p.id} aria-label={`Só ${p.name}: ${perGame.get(p.id) ?? 0}`} title={p.name} onClick={() => setOnly(only === p.id ? null : p.id)}>
+                  {p.image ? <img src={imageSrc(p.image)} alt="" /> : p.name}
+                  <b>{perGame.get(p.id) ?? 0}</b>
+                </button>
+              ))}
+            </div>
+          )}
         </header>
 
-        <div className="cal__grid" role="grid">
+        <div className="cal__weekdays">
           {WEEKDAYS_SHORT.map((d) => (
             <span key={d} className="cal__weekday" data-testid="weekday">
               {d}
             </span>
           ))}
+        </div>
+        <div key={`${month.year}-${month.month}`} className="cal__grid" role="grid" style={{ '--way': way, gridTemplateRows: weeks.map((w) => (w[6]! < today ? 'minmax(min-content, 0.4fr)' : 'minmax(6.3rem, 1fr)')).join(' ') } as CSSProperties}>
           {weeks.flat().map((date) => {
             const inMonth = dayOf(date).getMonth() === month.month
             const past = date < today
             const events = byDay.get(date) ?? []
+            const shown = events.length > MAX_IN_DAY ? events.slice(0, MAX_IN_DAY - 1) : events
+            const colour = events.length ? (state.presets.find((p) => p.id === events[0]!.presetId)?.color ?? 'var(--red)') : null
             return (
               <div
                 key={date}
-                className={`cal__day${inMonth ? '' : ' cal__day--out'}${past ? ' cal__day--past' : ''}${date === today ? ' cal__day--today' : ''}`}
+                className={`cal__day${inMonth ? '' : ' cal__day--out'}${past ? ' cal__day--past' : ''}${date === today ? ' cal__day--today' : ''}${colour ? ' cal__day--busy' : ''}${date === picked ? ' cal__day--picked' : ''}`}
+                style={colour ? ({ '--c': colour } as CSSProperties) : undefined}
                 data-testid={`day-${date}`}
                 aria-current={date === today ? 'date' : undefined}
               >
                 {past ? (
-                  <span className="cal__num">{dayOf(date).getDate()}</span>
+                  <span className="cal__past">
+                    <span className="cal__num">{dayOf(date).getDate()}</span>
+                  </span>
                 ) : (
                   // The whole empty area of a day schedules a tournament there.
                   <button type="button" className="cal__add" aria-label={`Agendar torneio em ${dayName(date)}`} onClick={() => setEditing({ kind: 'new', date })}>
-                    <span className="cal__num">{dayOf(date).getDate()}</span>
+                    <span className="cal__num">
+                      {dayOf(date).getDate()}
+                      {!inMonth && dayOf(date).getDate() === 1 && <small> {MONTHS[dayOf(date).getMonth()]!.slice(0, 3).toLowerCase()}</small>}
+                    </span>
                     <span className="cal__plus" aria-hidden="true">
                       +
                     </span>
                   </button>
                 )}
                 <div className="cal__events">
-                  {events.map((e) => {
+                  {shown.map((e) => {
                     const preset = state.presets.find((p) => p.id === e.presetId)
                     return (
                       <button
                         key={e.id}
                         type="button"
                         className={`cal__event${e.featured ? ' cal__event--featured' : ''}`}
-                        style={{ '--c': preset?.color ?? '#e10600' } as CSSProperties}
+                        style={{ '--c': preset?.color ?? 'var(--red)' } as CSSProperties}
                         title={`${e.featured ? 'Destaque · ' : ''}${e.name} · ${preset?.name ?? ''} · ${priceLabel(e.priceCents).toLowerCase()}${e.note ? ` · ${e.note}` : ''}${e.weekly ? ` · ${repeatLabel(e)}` : ''}`}
                         onClick={() => setEditing({ kind: 'edit', event: e })}
                       >
-                        {preset?.image && <img src={imageSrc(preset.image)} alt="" />}
                         <span>
                           {e.featured && '★ '}
-                          {e.startTime} {e.name}
+                          <time>{e.startTime}</time> {e.name}
                         </span>
                       </button>
                     )
                   })}
+                  {shown.length < events.length && (
+                    <button type="button" className="cal__more" aria-label={`Ver os ${events.length} torneios de ${dayName(date)}`} onClick={() => setPicked(date)}>
+                      mais {events.length - shown.length}
+                    </button>
+                  )}
                 </div>
               </div>
             )
           })}
         </div>
+        </div>
+        <CalendarAgenda
+          state={state}
+          now={now}
+          preset={only}
+          day={picked ? { date: picked, events: byDay.get(picked) ?? [] } : null}
+          onDay={setPicked}
+          onOpen={(event) => setEditing({ kind: 'edit', event })}
+          onNew={() => setEditing({ kind: 'new', date: today })}
+        />
       </div>
       {editing && page && <EventForm state={state} editing={editing} onDone={() => setEditing(null)} />}
     </Frame>

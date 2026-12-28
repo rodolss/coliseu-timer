@@ -1,16 +1,20 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Dialog } from '@renderer/components/Dialog'
 import { HelpTip } from '@renderer/components/HelpTip'
 import { CalendarIcon, GearIcon, LinkIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, TrophyIcon, TvIcon } from '@renderer/components/icons'
 import { Menu, MenuItem } from '@renderer/components/Menu'
 import { toast, Toaster } from '@renderer/components/toast'
+import { AgendaItem, NextUp } from '@renderer/panel/CalendarAgenda'
 import { PrizeFields } from '@renderer/panel/PrizeFields'
 import { SettingsCard, SettingsRow, Stepper } from '@renderer/panel/settings-ui'
 import { Switch } from '@renderer/panel/TvSettingsDialog'
 import '@renderer/styles/panel.css'
 import '@renderer/styles/organizer.css'
+import '@renderer/styles/calendar.css'
 import { NO_PRIZE, type PrizeConfig } from '@shared/prize'
 import type { Scene } from '../scene'
+import type { ScheduledEvent } from '@shared/model'
+import { imageSrc } from '@renderer/media'
 import { store } from '../1.10.0/store'
 import './vitrine.css'
 
@@ -30,6 +34,62 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
     {children}
   </section>
 )
+
+/** A Friday at 14:00, so that the picture is always the same. */
+const NOW = new Date(2026, 11, 4, 14, 0).getTime()
+
+function CalendarPart() {
+  const s = store()
+  const event = (i: number, over: Partial<ScheduledEvent>): ScheduledEvent => ({ id: `v${i}`, presetId: s.presets[i]!.id, name: 'Standard', date: '2026-12-04', startTime: '19:00', checkinMinutes: 30, note: '', priceCents: 3000, weekly: false, until: null, ...over })
+  const [next, ...others] = [event(1, {}), event(0, { name: 'Pré-Release', startTime: '10:00', featured: true, priceCents: 18000 }), event(2, { startTime: '16:00' }), event(3, { name: 'Constructed', startTime: '18:30', priceCents: 0 })]
+  const startAt = NOW + 5 * 3600_000
+  const color = (e: ScheduledEvent) => ({ '--c': s.presets.find((p) => p.id === e.presetId)!.color }) as CSSProperties
+  return (
+    <Part title="Calendário">
+      <div className="ds__calendar">
+        <NextUp state={s} now={NOW} entry={{ key: 'v', event: next!, startAt, checkinAt: startAt - 30 * 60_000, status: 'scheduled', championship: null }} onOpen={() => undefined} />
+        <div className="agenda__day">
+          <h3>Amanhã</h3>
+          {others.map((e) => (
+            <AgendaItem key={e.id} state={s} event={e} onOpen={() => undefined} />
+          ))}
+        </div>
+        <div className="ds__days">
+          <div className="cal__games">
+            <button type="button" className="cal__game" aria-pressed="true">
+              Todos <b>4</b>
+            </button>
+            {s.presets.slice(0, 2).map((p) => (
+              <button key={p.id} type="button" className="cal__game" aria-pressed="false" aria-label={p.name}>
+                {p.image ? <img src={imageSrc(p.image)} alt="" /> : p.name} <b>1</b>
+              </button>
+            ))}
+          </div>
+          {[
+            ['4', 'cal__day--today', [next!]],
+            ['5', '', others]
+          ].map(([num, mod, list]) => (
+            <div key={num as string} className={`cal__day cal__day--busy ${mod as string}`} style={color((list as ScheduledEvent[])[0]!)}>
+              <span className="cal__past">
+                <span className="cal__num">{num as string}</span>
+              </span>
+              <div className="cal__events">
+                {(list as ScheduledEvent[]).map((e) => (
+                  <button key={e.id} type="button" className={`cal__event${e.featured ? ' cal__event--featured' : ''}`} style={color(e)}>
+                    <span>
+                      {e.featured && '★ '}
+                      <time>{e.startTime}</time> {e.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Part>
+  )
+}
 
 function View() {
   const [open, setOpen] = useState(false)
@@ -204,6 +264,7 @@ function View() {
           </div>
         </div>
       </Part>
+      <CalendarPart />
       {open && (
         <Dialog
           kicker="Magic"

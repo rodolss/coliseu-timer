@@ -91,3 +91,28 @@ body:has(.ds),
   grid-template-columns: 1fr 1fr;
   gap: var(--space-6);
 }
+
+.ds__calendar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.ds__calendar h3 {
+  margin: 0;
+  font: 700 var(--text-md) var(--font-display);
+}
+
+.ds__days {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ds__days .cal__games {
+  margin: 0;
+}
+
+.ds__days .cal__day {
+  min-height: 7.4rem;
+}

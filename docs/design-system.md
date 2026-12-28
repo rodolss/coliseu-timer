@@ -148,7 +148,10 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Adicionar uma linha | `.prize-packs__plus` com "+" | Ao lado do "×" da última linha, só quando ela estiver preenchida |
 | O que está nas TVs | `.chip-btn` com `--on`, `--off` ou `--add` | Verde: está na TV; amarelo: em nenhuma; azul: colocar algo lá. O conteúdo no ar usa `.share`, com Trocar e Remover dentro |
 | Conteúdo que o programa já tem | `.share-ready` | Antes das janelas em "Compartilhar Conteúdo"; se não der para mostrar, o botão fica desligado e o texto diz o motivo |
-| Sorteio | `DrawArena` | A batalha no Coliseu, na TV e na janela do sorteio; o nome só aparece no fim. O cenário vem do Blender (`scripts/arena/coliseu.py`), os lutadores são SVG |
+| Sorteio | `DrawArena` | A batalha no Coliseu, na TV e na janela do sorteio; o nome só aparece no fim. Tudo vem do Blender: o cenário (`scripts/arena/coliseu.py`) e os 8 lutadores com pele em pixel art (`scripts/arena/fighters.py`). Os golpes e piruetas ficam em `arena-moves.ts`; os sons, em `scripts/arena/sounds.ts` |
+| Mês com torneios | `.cal__day` e `.cal__event` | O dia pega um pouco da cor do jogo; semanas passadas encolhem e as próximas três estão sempre à vista. Até 3 por dia; o resto em "mais 2", que abre ao lado |
+| Escolher um jogo para ver | `.cal__game` | Logo e quantidade; "Todos" primeiro. Só aparecem os jogos que têm algo ali |
+| O que vem a seguir | `NextUp` (`.next-up`) e `AgendaItem` (`.agenda__item`) | Só o primeiro é grande, com o logo e quanto falta; os outros em linhas, por dia. Clicar abre para editar |
 | Ação em forma de texto | `.link-btn` | Nunca para a ação principal |
 | Campo | `.input` dentro de `.field` | Rótulo sempre visível; dica curta em `.field-hint` |
 | Escolher entre 2 a 4 opções | `.segmented` com `role="radiogroup"` | Todas à vista; o texto de cada uma não quebra em duas linhas. O destaque vermelho desliza até a escolhida |

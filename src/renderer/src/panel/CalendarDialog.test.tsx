@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { CANCELLED_LINK } from '@shared/commands'
 import type { AppState, ScheduledEvent } from '@shared/model'
 import { installFakeApi, makeState } from '../test-utils'
 import { CalendarDialog } from './CalendarDialog'
@@ -64,6 +65,12 @@ describe('the month as a calendar', () => {
     expect(screen.getByTestId('calendar-month')).toHaveTextContent('Outubro 2026')
     fireEvent.click(screen.getByRole('button', { name: 'Hoje' }))
     expect(screen.getByTestId('calendar-month')).toHaveTextContent('Novembro 2026')
+  })
+
+  test('near the end of the month the next weeks are in sight too', () => {
+    open({ ...state, schedule: [event({ id: 'p', date: '2026-12-10' })] })
+    expect(within(day('2026-12-10')).getByRole('button', { name: /Commander/ })).toBeInTheDocument()
+    expect(screen.queryByTestId('day-2026-12-13')).not.toBeInTheDocument()
   })
 
   test('past days cannot get new tournaments; today and later can', () => {
@@ -219,6 +226,66 @@ describe('featured tournaments', () => {
     const chip = within(day('2026-12-12')).getByRole('button', { name: /Regional/ })
     expect(chip).toHaveClass('cal__event--featured')
     expect(chip).toHaveTextContent('★')
+  })
+})
+
+describe('what comes next, beside the month', () => {
+  const pokemon = () => state.presets.find((p) => p.name === 'POKEMON')!
+  const busy = (): AppState => ({
+    ...state,
+    schedule: [
+      event({ id: 'w', weekly: true }),
+      event({ id: 'p', name: 'Pré-release', date: '2026-11-29', startTime: '10:00', priceCents: 3000 }),
+      event({ id: 'k', presetId: pokemon().id, name: 'Standard', date: '2026-11-30' })
+    ]
+  })
+  const agenda = () => screen.getByRole('complementary', { name: 'Próximos torneios' })
+
+  test('the next tournament in front, then the days after it; clicking opens it', () => {
+    open(busy())
+    const next = within(agenda()).getByRole('button', { name: /Próximo torneio/ })
+    expect(next).toHaveTextContent('Pré-release')
+    expect(next).toHaveTextContent('Amanhã, 10:00')
+    expect(next).toHaveTextContent('R$ 30,00')
+    expect(within(agenda()).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Segunda · 30/11', 'Sexta · 04/12', 'Sexta · 11/12', 'Sexta · 18/12', 'Sexta · 25/12'])
+    fireEvent.click(next)
+    expect(screen.getByRole('dialog', { name: 'Editar Pré-release' })).toBeInTheDocument()
+  })
+
+  test('one far ahead still shows as the next one', () => {
+    open({ ...state, schedule: [event({ id: 'far', name: 'Regional', date: '2027-03-06' })] })
+    expect(within(agenda()).getByRole('button', { name: /Próximo torneio/ })).toHaveTextContent('Regional')
+  })
+
+  test('choosing a game leaves only its tournaments, on the month and beside it', () => {
+    open(busy())
+    fireEvent.click(screen.getByRole('button', { name: 'Só POKEMON: 1' }))
+    expect(screen.queryByRole('button', { name: /19:00 Commander/ })).not.toBeInTheDocument()
+    expect(within(day('2026-11-30')).getByRole('button', { name: /19:00 Standard/ })).toBeInTheDocument()
+    expect(within(agenda()).getByRole('button', { name: /Próximo torneio/ })).toHaveTextContent('Standard')
+    fireEvent.click(screen.getByRole('button', { name: /^Todos/ }))
+    expect(within(day('2026-11-13')).getByRole('button', { name: /19:00 Commander/ })).toBeInTheDocument()
+  })
+
+  test('a day with many shows two and how many more; they open beside the month', () => {
+    open({ ...state, schedule: ['A', 'B', 'C', 'D'].map((name, i) => event({ id: name, name, date: '2026-11-29', startTime: `1${i}:00` })) })
+    expect(within(day('2026-11-29')).queryByRole('button', { name: /12:00 C/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver os 4 torneios de domingo, 29/11' }))
+    const list = screen.getByRole('complementary', { name: 'Torneios do dia' })
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toHaveLength(5)
+    fireEvent.click(within(list).getByRole('button', { name: 'Ver próximos' }))
+    expect(agenda()).toBeInTheDocument()
+  })
+
+  test('an empty calendar invites the first tournament', () => {
+    open()
+    fireEvent.click(within(agenda()).getByRole('button', { name: 'Agendar torneio' }))
+    expect(screen.getByLabelText('Data')).toHaveValue('2026-11-28')
+  })
+
+  test('a day cancelled on the live screen is off the calendar', () => {
+    open({ ...state, schedule: [event({ id: 'p', date: '2026-11-29' })], scheduleLinks: { 'p@2026-11-29': CANCELLED_LINK } })
+    expect(within(day('2026-11-29')).queryByRole('button', { name: /Commander/ })).not.toBeInTheDocument()
   })
 })
 
