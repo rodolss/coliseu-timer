@@ -55,6 +55,7 @@ describe('Jogadores', () => {
     const crowd = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: `Pessoa ${String(i).padStart(2, '0')}`, phone: '', aliases: [] }))
     const many = makeState({ players: crowd, rosters: [roster('1', NOW - DAY, crowd.map((p) => ({ playerId: p.id, paidAt: NOW }))), roster('2', NOW - 40 * DAY, [{ playerId: 'p5', paidAt: NOW }])] })
     render(<PlayersPage state={many} now={NOW} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Todo o período' }))
     const spent = within(screen.getByRole('region', { name: 'Quem mais gastou' })).getAllByRole('listitem')
     expect(spent).toHaveLength(10)
     expect(spent[0]).toHaveTextContent('1ºPessoa 05R$ 40')
@@ -66,9 +67,11 @@ describe('Jogadores', () => {
   test('the period changes who came and spent, never who owes', () => {
     render(<PlayersPage state={state} now={NOW + 22 * DAY} />)
     const rank = () => screen.getByRole('region', { name: 'Quem mais participa' })
-    expect(rank()).toHaveTextContent('1ºBruno2 torneios')
-    fireEvent.click(screen.getByRole('radio', { name: '30 dias' }))
+    // It opens on the last 30 days.
+    expect(screen.getByRole('radio', { name: '30 dias' })).toBeChecked()
     expect(rank()).toHaveTextContent('Bruno1 torneio')
+    fireEvent.click(screen.getByRole('radio', { name: 'Todo o período' }))
+    expect(rank()).toHaveTextContent('1ºBruno2 torneios')
     expect(rows('Devendo')[0]).toMatch(/^BrunoR\$ 402/)
   })
 

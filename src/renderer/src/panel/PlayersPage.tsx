@@ -6,7 +6,7 @@ import { balances, nameKey, playerStats } from '@shared/roster'
 import { ChevronIcon, HistoryIcon } from '../components/icons'
 import { MonthColumns } from '../components/MonthColumns'
 import { Page } from '../components/Page'
-import { PeriodPicker } from '../components/PeriodPicker'
+import { DEFAULT_DAYS, PeriodPicker } from '../components/PeriodPicker'
 import { ago, PlayerDialog } from './PlayerDialog'
 
 const money = (n: number): string => prizeAmount(n, 'money')
@@ -35,7 +35,7 @@ const TOP = 10
 
 /** Who owes, first; everyone who ever registered behind "Ver mais"; and beside them, who comes and spends the most. */
 export function PlayersPage({ state, now }: { state: AppState; now: number }) {
-  const [days, setDays] = useState(Infinity)
+  const [days, setDays] = useState(DEFAULT_DAYS)
   const [more, setMore] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const pending = new Map(balances(state, now).map((b) => [b.playerId, b]))

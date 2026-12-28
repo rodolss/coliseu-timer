@@ -1,3 +1,6 @@
+/** Pages open on what is recent. */
+export const DEFAULT_DAYS = 30
+
 const PERIODS: [number, string][] = [
   [30, '30 dias'],
   [90, '3 meses'],

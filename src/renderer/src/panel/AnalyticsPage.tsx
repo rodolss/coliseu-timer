@@ -8,7 +8,7 @@ import { Dialog } from '../components/Dialog'
 import { ChartIcon } from '../components/icons'
 import { MonthColumns } from '../components/MonthColumns'
 import { Page } from '../components/Page'
-import { PeriodPicker } from '../components/PeriodPicker'
+import { DEFAULT_DAYS, PeriodPicker } from '../components/PeriodPicker'
 import { MonthReport } from './MonthReport'
 import { ago } from './PlayerDialog'
 import { TournamentHistory } from './TournamentHistory'
@@ -86,7 +86,7 @@ function Highlight({ label, game, detail, empty }: { label: string; game: GameAn
 }
 
 function Games({ state, now }: { state: AppState; now: number }) {
-  const [days, setDays] = useState<number>(90)
+  const [days, setDays] = useState(DEFAULT_DAYS)
   const [open, setOpen] = useState<string | null>(null)
   const games = analyseGames(state, now, days)
   const { invest, biggest, smallest, idle } = highlights(games)

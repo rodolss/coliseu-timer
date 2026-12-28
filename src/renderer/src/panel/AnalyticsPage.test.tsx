@@ -13,7 +13,7 @@ const state = makeState({
 
 test('where to invest, who has more and less public, and who is stopped', () => {
   render(<AnalyticsPage state={state} now={NOW} />)
-  fireEvent.click(screen.getByRole('radio', { name: '30 dias' }))
+  expect(screen.getByRole('radio', { name: '30 dias' })).toBeChecked()
   const highlight = (name: string) => screen.getByRole('group', { name })
   expect(highlight('Onde investir')).toHaveTextContent('MagicPúblico médio +50%')
   expect(highlight('Maior público')).toHaveTextContent('Magic24 inscrições em 2 torneios')
