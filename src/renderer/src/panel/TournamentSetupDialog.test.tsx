@@ -68,7 +68,7 @@ describe('step by step', () => {
   test('with names already on the list, it opens on them', async () => {
     const { dispatch } = await open(listed(), people)
     expect(current()).toHaveTextContent('Inscritos e pagamentos')
-    expect(screen.getByText('2 inscritos · 1 pago')).toBeInTheDocument()
+    expect(screen.getByText('2 inscritos · 1 pago · 0 no app')).toBeInTheDocument()
     expect(screen.getByText('Entrada R$ 20')).toBeInTheDocument()
     // The pot and the prizes stay beside the names.
     const pot = within(screen.getByRole('complementary', { name: 'Pote e premiação' }))

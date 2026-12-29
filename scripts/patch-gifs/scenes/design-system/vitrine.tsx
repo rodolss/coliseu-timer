@@ -5,8 +5,10 @@ import { CalendarIcon, GearIcon, LinkIcon, MoreIcon, PencilIcon, PlusIcon, Trash
 import { Menu, MenuItem } from '@renderer/components/Menu'
 import { toast, Toaster } from '@renderer/components/toast'
 import { AgendaItem, NextUp } from '@renderer/panel/CalendarAgenda'
+import { PaySwitch } from '@renderer/panel/PaySwitch'
 import { PrizeFields } from '@renderer/panel/PrizeFields'
 import { SettingsCard, SettingsRow, Stepper } from '@renderer/panel/settings-ui'
+import { SignupSwitch } from '@renderer/panel/SignupSwitch'
 import { Switch } from '@renderer/panel/TvSettingsDialog'
 import '@renderer/styles/panel.css'
 import '@renderer/styles/organizer.css'
@@ -96,6 +98,8 @@ function View() {
   const [kind, setKind] = useState('Reais')
   const [on, setOn] = useState(true)
   const [n, setN] = useState(3)
+  const [signedUp, setSignedUp] = useState(true)
+  const [paid, setPaid] = useState(true)
   const [prize, setPrize] = useState<PrizeConfig>({ ...NO_PRIZE, unit: 'boosters', entry: 20, storePercent: 10, packs: { kinds: [{ name: 'Play Booster', price: 20 }, { name: 'Set Booster', price: 12 }], round: 'up' } })
   return (
     <main className="ds">
@@ -232,6 +236,13 @@ function View() {
           </div>
         </div>
         <Switch label="Mostrar o relógio" description="A hora certa no canto da TV" checked={on} onChange={setOn} />
+        <ul className="roster__list" aria-label="Inscritos">
+          <li className="roster__row">
+            <span className="roster__name">Ana Souza</span>
+            <SignupSwitch signedUp={signedUp} onChange={setSignedUp} />
+            <PaySwitch paid={paid} onChange={setPaid} />
+          </li>
+        </ul>
         {['', ' setup__link--set'].map((tone) => (
           <div key={tone} className={`setup__link${tone}`}>
             <strong>

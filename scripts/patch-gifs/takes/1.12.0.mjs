@@ -25,9 +25,9 @@ export const takes = [
     await t.type('Nina Prado', 70)
     await t.click('text:Adicionar', 600)
     await t.sleep(1000)
-    await t.click('.roster__row[aria-label="Bruno Lima"] .roster__pay', 800)
+    await t.click('.roster__row[aria-label="Bruno Lima"] .roster__pay:not(.roster__pay--app)', 800)
     await t.sleep(900)
-    await t.click('.roster__row[aria-label="Duda Alves"] .roster__pay', 700)
+    await t.click('.roster__row[aria-label="Duda Alves"] .roster__pay:not(.roster__pay--app)', 700)
     await t.sleep(1500)
   }),
   take('boosters', async (t) => {

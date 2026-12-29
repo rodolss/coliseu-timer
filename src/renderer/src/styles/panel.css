@@ -2873,6 +2873,25 @@
   background: var(--ok);
 }
 
+/* The two switches of a row stay in columns, whatever their words. */
+.roster__row .roster__pay span {
+  min-width: 4.2rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.roster__row .roster__pay--app span {
+  min-width: 5.6rem;
+}
+
+.roster__pay--signed {
+  color: var(--blue);
+}
+
+.roster__pay--app .switch:checked {
+  background: var(--blue);
+}
+
 .champ__roster {
   display: flex;
   flex-wrap: wrap;

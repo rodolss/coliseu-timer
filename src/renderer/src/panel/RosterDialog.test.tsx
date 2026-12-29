@@ -9,7 +9,7 @@ const players = [
   { id: 'a', name: 'Ana Souza', phone: '', aliases: [] },
   { id: 'b', name: 'Bruno Lima', phone: '', aliases: [] }
 ]
-const roster = { id: 'c1', name: 'Commander', game: 'Magic: The Gathering', createdAt: NOW, fee: 20, entries: [{ playerId: 'a', paidAt: NOW }, { playerId: 'b', paidAt: null }] }
+const roster = { id: 'c1', name: 'Commander', game: 'Magic: The Gathering', createdAt: NOW, fee: 20, entries: [{ playerId: 'a', paidAt: NOW, signedUpAt: NOW }, { playerId: 'b', paidAt: null }] }
 const old = { ...roster, id: 'old', createdAt: NOW - 7 * 86_400_000, entries: [{ playerId: 'b', paidAt: null }] }
 const state = makeState({ championships: [champ], players, rosters: [roster, old] })
 
@@ -23,7 +23,7 @@ const row = (name: string) => within(screen.getByRole('listitem', { name }))
 describe('the list of a tournament', () => {
   test('counts who is registered and paid, and what came in', () => {
     open()
-    expect(screen.getByTestId('roster-summary')).toHaveTextContent('2 inscritos · 1 pago · Entrada R$ 20')
+    expect(screen.getByTestId('roster-summary')).toHaveTextContent('2 inscritos · 1 pago · 1 no app · Entrada R$ 20')
   })
 
   test('names are always in alphabetical order, whoever came first and whatever the accents', () => {
@@ -41,6 +41,16 @@ describe('the list of a tournament', () => {
     expect(row('Ana Souza').getByRole('switch', { name: 'Pago' })).toBeChecked()
     fireEvent.click(row('Ana Souza').getByRole('switch', { name: 'Pago' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'roster/pay', id: 'c1', playerId: 'a', paid: false })
+  })
+
+  test('another switch marks who already signed up in the official app', () => {
+    open()
+    expect(row('Bruno Lima').getByRole('switch', { name: 'Inscrito no app' })).not.toBeChecked()
+    fireEvent.click(row('Bruno Lima').getByRole('switch', { name: 'Inscrito no app' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/signup', id: 'c1', playerId: 'b', signedUp: true })
+    expect(row('Ana Souza').getByRole('switch', { name: 'Inscrito no app' })).toBeChecked()
+    fireEvent.click(row('Ana Souza').getByRole('switch', { name: 'Inscrito no app' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'roster/signup', id: 'c1', playerId: 'a', signedUp: false })
   })
 
   test('says who owes from before, and clears it right there', () => {

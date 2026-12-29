@@ -55,6 +55,8 @@ export type Command =
   | { type: 'roster/add'; id: string; people: Person[] }
   | { type: 'roster/remove'; id: string; playerId: string }
   | { type: 'roster/pay'; id: string; playerId: string; paid: boolean }
+  /** Whether the player already signed up in the tournament's official app. */
+  | { type: 'roster/signup'; id: string; playerId: string; signedUp: boolean }
   | { type: 'roster/fee'; id: string; fee: number | null }
   /** Closes the registrations, so the tournament can start; or opens them again before it does. */
   | { type: 'roster/close'; id: string }
@@ -385,6 +387,8 @@ function reduce(state: AppState, cmd: Command, now: number, newId: NewId): AppSt
       return syncPlayers(mapRoster(state, cmd.id, (r) => ({ ...r, entries: r.entries.filter((e) => e.playerId !== cmd.playerId) })), cmd.id)
     case 'roster/pay':
       return mapRoster(state, cmd.id, (r) => ({ ...r, entries: r.entries.map((e) => (e.playerId === cmd.playerId ? { ...e, paidAt: cmd.paid ? now : null } : e)) }))
+    case 'roster/signup':
+      return mapRoster(state, cmd.id, (r) => ({ ...r, entries: r.entries.map((e) => (e.playerId === cmd.playerId ? { ...e, signedUpAt: cmd.signedUp ? now : null } : e)) }))
     case 'roster/fee':
       return setRosterFee(state, cmd.id, cmd.fee, now)
     case 'roster/close':

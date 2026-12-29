@@ -3,6 +3,7 @@ import { playersLabel } from '@shared/format'
 import type { AppState } from '@shared/model'
 import { prizeAmount } from '@shared/prize'
 import { PaySwitch } from './PaySwitch'
+import { SignupSwitch } from './SignupSwitch'
 import { debtsOf, fitRoster, parseNames, parseTom, rosterRoom, type Person } from '@shared/roster'
 import { dispatch } from '../api'
 import { CloseIcon } from '../components/icons'
@@ -113,7 +114,7 @@ export function RosterFee({ id, state }: { id: string; state: AppState | null })
   )
 }
 
-/** Who is on the list, in alphabetical order, who paid (a switch) and what they owe from before; names come off when asked. */
+/** Who is on the list, in alphabetical order, who signed up in the official app and who paid (a switch each) and what they owe from before; names come off when asked. */
 export function RosterList({ id, state, now, remove = false }: { id: string; state: AppState | null; now: number; remove?: boolean }) {
   const entries = state?.rosters.find((r) => r.id === id)?.entries ?? []
   if (!state || entries.length === 0) return <p className="empty-hint__text">Ninguém inscrito ainda.</p>
@@ -132,6 +133,7 @@ export function RosterList({ id, state, now, remove = false }: { id: string; sta
                 </button>
               ))}
             </span>
+            <SignupSwitch signedUp={!!entry.signedUpAt} onChange={(signedUp) => dispatch({ type: 'roster/signup', id, playerId: entry.playerId, signedUp })} />
             <PaySwitch paid={entry.paidAt !== null} onChange={(paid) => dispatch({ type: 'roster/pay', id, playerId: entry.playerId, paid })} />
             {remove && (
               <button type="button" className="btn btn--ghost btn--icon" aria-label={`Remover ${label}`} title="Tirar da lista" onClick={() => dispatch({ type: 'roster/remove', id, playerId: entry.playerId })}>

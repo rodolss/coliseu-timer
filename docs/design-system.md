@@ -156,7 +156,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Campo | `.input` dentro de `.field` | Rótulo sempre visível; dica curta em `.field-hint` |
 | Escolher entre 2 a 4 opções | `.segmented` com `role="radiogroup"` | Todas à vista; o texto de cada uma não quebra em duas linhas. O destaque vermelho desliza até a escolhida |
 | Escolher entre opções que se reconhecem pela imagem | `.draw-dialog__kinds` com `role="radiogroup"` | Cartões lado a lado: imagem, nome e uma frase curta. A escolhida tem a borda vermelha |
-| Ligar e desligar | `.switch` (linha inteira: `Switch`) | Vale na hora. Vermelho quando ligado nos ajustes; verde em pagamentos, com o estado escrito ao lado ("Pago") |
+| Ligar e desligar | `.switch` (linha inteira: `Switch`) | Vale na hora. Vermelho quando ligado nos ajustes; verde em pagamentos e azul na inscrição do app, com o estado escrito ao lado ("Pago", "Inscrito") |
 | Explicar opções | `HelpTip` ("?") | Ao lado do rótulo; uma frase por opção, com exemplo em números quando ajudar |
 | Situação do torneio | `.status-pill` | `--live`, `--paused`, `--warn`, `--danger`, `--info` ou `--muted` |
 | Faixa de algo importante a preencher | `.setup__link` | No topo; amarela enquanto falta, verde quando está pronta |
@@ -171,6 +171,7 @@ Pílulas usam `999px`; botões de ícone, `50%`.
 | Números no alto da página | `.stat-grid` com `.stat` | De 3 a 4; `.stat--due` em amarelo para o que falta receber |
 | Histórico de uma pessoa | `PlayerDialog` | Abre no ícone de histórico (`HistoryIcon`) em Jogadores. A lista fica só com os números; pagamentos e cadastro ficam lá dentro |
 | Pago ou não | `PaySwitch` | Sempre o mesmo switch verde com "Pago" ou "Não pago" ao lado, em qualquer tela. Nunca etiqueta nem botão |
+| Inscrito no app oficial | `SignupSwitch` | Switch azul com "Inscrito" ou "Não inscrito" ao lado, à esquerda do pagamento na lista do torneio. É só controle da loja: não aparece na TV. Nas contagens, escreva "no app", porque "inscritos" já é quem está na lista |
 | Situação de um jogo | `.status-pill` | `--ok` crescendo, `--info` estável, `--warn` pouca gente, `--danger` caindo ou parado, `--muted` sem dados. Sempre com o motivo em números embaixo |
 | Meses em miniatura | `MonthColumns` | Seis colunas (`wide` escreve nomes e valores), o mês atual em vermelho; cada uma diz o valor ao passar o mouse |
 | Ano em 12 quadradinhos | `.year` com `.year__month` | Um botão por mês, com os jogos (logo, nome, inscrições). O mês atual tem o nome em vermelho; o escolhido, a borda. O resumo embaixo é do ano, ou do mês escolhido |

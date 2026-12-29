@@ -72,6 +72,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
   const roster = state?.rosters.find((r) => r.id === c.id)
   const entries = roster?.entries ?? []
   const paid = entries.filter((e) => e.paidAt !== null).length
+  const signedUp = entries.filter((e) => e.signedUpAt).length
   const hasList = entries.length > 0
 
   const capacity = state?.settings.storeCapacity ?? DEFAULT_CAPACITY
@@ -273,7 +274,7 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               )}
               {hasList && (
                 <p className="roster__summary">
-                  {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'}
+                  {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · {signedUp} no app
                 </p>
               )}
               {hasList && <p className="setup__income">Entrada {money((fee ?? 0) * paid)}</p>}
@@ -338,7 +339,12 @@ export function TournamentSetupDialog({ championship: c, now, onClose, when = nu
               title={c.name}
               rows={[
                 { label: 'Jogadores', value: players ? playersLabel(players) : 'Não informado' },
-                ...(hasList ? [{ label: 'Pagos', value: `${paid} de ${entries.length}` }] : []),
+                ...(hasList
+                  ? [
+                      { label: 'Pagos', value: `${paid} de ${entries.length}` },
+                      { label: 'Inscritos no app', value: `${signedUp} de ${entries.length}` }
+                    ]
+                  : []),
                 { label: 'Rodadas', value: `${rounds} no suíço` },
                 { label: 'Mesas', value: range ? tablesLabel(range) : 'Não informado' },
                 { label: 'Prêmios', value: split ? `Pote ${prizeAmount(split.pot, prize.unit)}` : players === null && !(prize.entry === 0 && prize.fixedPot === null) ? 'Conforme os jogadores' : 'Sem premiação' }

@@ -427,7 +427,7 @@ function parsePlayer(raw: unknown): Player | null {
 function parseRoster(raw: unknown): Roster | null {
   if (!isObj(raw) || !isNonEmptyString(raw.id) || typeof raw.name !== 'string' || !isNum(raw.createdAt)) return null
   const entries = Array.isArray(raw.entries)
-    ? raw.entries.flatMap((e) => (isObj(e) && isNonEmptyString(e.playerId) ? [{ playerId: e.playerId, paidAt: isNum(e.paidAt) ? e.paidAt : null }] : []))
+    ? raw.entries.flatMap((e) => (isObj(e) && isNonEmptyString(e.playerId) ? [{ playerId: e.playerId, paidAt: isNum(e.paidAt) ? e.paidAt : null, ...(isNum(e.signedUpAt) ? { signedUpAt: e.signedUpAt } : {}) }] : []))
     : []
   return { id: raw.id, name: raw.name, game: strOr(raw.game, raw.name), createdAt: raw.createdAt, fee: isNum(raw.fee) && raw.fee >= 0 ? raw.fee : null, entries, ...(isNum(raw.cancelledAt) ? { cancelledAt: raw.cancelledAt } : {}) }
 }

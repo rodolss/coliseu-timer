@@ -13,6 +13,7 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
   const roster = state.rosters.find((r) => r.id === id)
   const entries = roster?.entries ?? []
   const paid = entries.filter((e) => e.paidAt !== null).length
+  const signedUp = entries.filter((e) => e.signedUpAt).length
   // Closed before the start, names are locked; once it has started, late players get in.
   const locked = c ? registrationStage(c) === 'closed' : false
   const split = c ? prizeSplit(c.players, c.prize) : null
@@ -52,7 +53,7 @@ export function RosterDialog({ id, state, now, onClose }: { id: string; state: A
           </p>
         )}
         <p className="roster__summary" data-testid="roster-summary">
-          {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · Entrada {money((roster?.fee ?? 0) * paid)}
+          {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'} · {paid} {paid === 1 ? 'pago' : 'pagos'} · {signedUp} no app · Entrada {money((roster?.fee ?? 0) * paid)}
         </p>
         {labels && (
           <p className="field-hint">

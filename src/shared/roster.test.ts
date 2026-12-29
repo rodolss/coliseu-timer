@@ -50,6 +50,17 @@ describe('the list of a tournament', () => {
     expect(next.rosters[0]!.entries).toHaveLength(1)
   })
 
+  test('marks who already signed up in the official app, apart from the payment, and it is kept', () => {
+    const { s, id } = setup()
+    let next = add(s, id, ['Ana', 'Bia'])
+    next = run(next, { type: 'roster/signup', id, playerId: playerId(next, 'Ana'), signedUp: true })
+    expect(next.rosters[0]!.entries.map((e) => [e.signedUpAt ?? null, e.paidAt])).toEqual([[NOW, null], [null, null]])
+    const reopened = parseState(JSON.parse(JSON.stringify(next)), NOW, newId)
+    expect(reopened.rosters[0]!.entries.map((e) => e.signedUpAt ?? null)).toEqual([NOW, null])
+    next = run(next, { type: 'roster/signup', id, playerId: playerId(next, 'Ana'), signedUp: false })
+    expect(next.rosters[0]!.entries[0]!.signedUpAt).toBeNull()
+  })
+
   test('paid and not paid, removal, and the fee', () => {
     const { s, id } = setup()
     let next = add(s, id, ['Ana', 'Bia'])

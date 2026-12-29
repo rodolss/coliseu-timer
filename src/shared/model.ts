@@ -84,6 +84,8 @@ export interface RosterEntry {
   playerId: string
   /** When the registration was marked as paid, or null. */
   paidAt: number | null
+  /** When the store marked that the player signed up in the tournament's official app (read the QR code). Only for its own control. */
+  signedUpAt?: number | null
 }
 
 export interface Roster {
